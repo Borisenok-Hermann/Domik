@@ -1,4 +1,4 @@
-# Domik (Домик) 2.2 – deine Musik für zu Hause
+# Domik (Домик) 2.3 – deine Musik für zu Hause
 
 Domik läuft auf dem Mac mini, liest deine Musik aus iCloud Drive und streamt sie an iPhone, MacBook und Windows-PC (Safari oder Firefox).
 
@@ -50,6 +50,7 @@ Unterwegs: siehe **Zahnrad → Zugang von unterwegs**. Dort zeigt Domik Schritt 
 **Familie**
 - **Profile:** Tipp auf das runde Profilbild oben links. Jedes Profil hat eigene Lieblingssongs, Playlists, Verlauf und Jahresrückblick. Bei mehreren Profilen fragt Domik auf jedem Gerät einmal „Wer hört?“.
 - **Familien-Playlists:** „Für die Familie“ bei Playlists oder ⋯ → „Für die Familie freigeben“ – alle Profile sehen und füllen sie.
+- **Design:** Zahnrad → Design. **Aurora** (neu, Liquid Glass): bewegter Hintergrund und Akzentfarbe passend zum laufenden Cover, gleitende Glas-Pille in der Tab-Leiste, Player mit drehendem Farbhintergrund. Schaltet sich auf neueren Geräten automatisch ein. **Klassisch**: schlicht und sparsam – automatisch auf iOS 16 und älter.
 - **Großschrift:** Zahnrad → Großschrift (gilt nur auf diesem Gerät – ideal fürs iPhone X).
 - **Sparmodus:** automatisch auf iOS 16 und älter.
 
