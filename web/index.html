@@ -549,7 +549,7 @@ applyLite();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.1";
+const VERSION = "2.1.1";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -745,35 +745,47 @@ function applyMoodEdits(set, id) { (S.user.moods[id] || []).forEach(m => m[0] ==
 function albumMoods(a) { return applyMoodEdits(genreMoods(a.genre), a.id); }
 const isSpoken = t => { const m = S.user.moods[t.albumId] || []; if (m.includes("spoken")) return true; if (m.includes("-spoken")) return false;
   const g = String(t.genre || (A[t.albumId] || {}).genre || "").toLowerCase(); return SPOKEN.some(x => g.includes(x)); };
-/* Stimmung aus der Klanganalyse: f = [BPM, Energie, Helligkeit, Rhythmus] */
+/* Stimmung aus der Klanganalyse: f = [BPM, Energie, Helligkeit, Rhythmus].
+   Energie, Helligkeit und Rhythmus werden mit der eigenen Sammlung verglichen (Rang 0–1),
+   weil fertig abgemischte Musik fast immer „laut“ ist – feste Grenzen würden kaum greifen. */
+let RANKS = null;
+function computeRanks() {
+  const fs = S.lib.music.tracks.filter(t => t.f && !isSpoken(t)).map(t => t.f);
+  RANKS = fs.length >= 25 ? [1, 2, 3].map(i => fs.map(f => f[i]).sort((a, b) => a - b)) : null;
+}
+function rk(v, i) {
+  const arr = RANKS[i - 1]; let lo = 0, hi = arr.length;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (arr[m] < v) lo = m + 1; else hi = m; }
+  return lo / arr.length;
+}
+function feat(f) { return RANKS ? [f[0], rk(f[1], 1), rk(f[2], 2), rk(f[3], 3)] : f; }
 function featureMoods(f) {
-  const [bpm, e, b, r] = f, out = new Set();
-  if (e >= .6 && bpm >= 112 && r >= .35) out.add("energy");
-  if (r >= .45 && bpm >= 100 && bpm <= 135 && e >= .5) out.add("party");
-  if (e >= .4 && bpm >= 98 && b >= .35 && r >= .3) out.add("happy");
-  if (e < .55 && bpm < 112 && r < .6) out.add("relax");
-  if (e < .5 && r < .45 && bpm >= 70 && bpm < 130) out.add("focus");
-  if (e < .38 && bpm < 100 && b < .5) out.add("sleep");
-  if (e >= .25 && e < .6 && bpm < 105 && b < .55) out.add("love");
-  if (e < .5 && bpm < 100 && b < .45) out.add("sad");
+  const [bpm, e, b, r] = feat(f), out = new Set();
+  if (e >= .6 && bpm >= 108 && r >= .4) out.add("energy");
+  if (r >= .55 && bpm >= 98 && bpm <= 135 && e >= .5) out.add("party");
+  if (e >= .4 && bpm >= 98 && b >= .4) out.add("happy");
+  if (e < .45 && bpm < 118) out.add("relax");
+  if (e < .55 && r < .45 && bpm >= 70 && bpm < 130) out.add("focus");
+  if (e < .2 && bpm < 105) out.add("sleep");
+  if (e >= .15 && e < .6 && bpm < 108 && b < .6) out.add("love");
+  if (e < .45 && bpm < 105 && b < .45) out.add("sad");
   return out;
 }
 function trackBaseMoods(t) {
   const a = A[t.albumId] || {};
   if (isSpoken(t)) return applyMoodEdits(new Set(), t.albumId);
-  let g = genreMoods(t.genre || a.genre);
-  if (t.f) {
-    const [bpm, e, , r] = t.f;
-    if (e < .45 || bpm < 95) { g.delete("energy"); g.delete("party"); }
-    if (e > .7 && r > .5) { g.delete("sleep"); g.delete("relax"); g.delete("focus"); }
-    if (e > .5) g.delete("sleep");
-    if (!g.size) g = featureMoods(t.f);
-  }
-  return applyMoodEdits(g, t.albumId);
+  const g = genreMoods(t.genre || a.genre);
+  if (!t.f) return applyMoodEdits(g, t.albumId);
+  // Klang entscheidet, das Genre ergänzt nur, was zum Klang passt
+  const [bpm, e, , r] = feat(t.f), out = featureMoods(t.f);
+  const ok = {energy:e >= .5 && bpm >= 100, party:r >= .4 && bpm >= 95 && e >= .4, happy:e >= .3, relax:e < .6,
+              focus:e < .65, sleep:e < .3 && bpm < 110, love:e < .7 && bpm < 120, sad:e < .55};
+  g.forEach(k => { if (ok[k]) out.add(k); });
+  return applyMoodEdits(out, t.albumId);
 }
 function describeF(f) {
   if (!f) return "";
-  const [bpm, e, , r] = f;
+  const [bpm, e, , r] = feat(f);
   return `${bpm} BPM · ${e >= .65 ? "kraftvoll" : e < .35 ? "ruhig" : "ausgewogen"}${r >= .6 ? " · tanzbar" : ""}`;
 }
 /* Song-Radio: ähnliche Titel nach Klang, Genre, Stimmung */
@@ -841,6 +853,7 @@ function understand(q) {
 function trackMoods(t) { return applyMoodEdits(trackBaseMoods(t), t.id); }
 let MOODIX = {};
 function computeMoods() {
+  computeRanks();
   MOODIX = {}; MOODS.forEach(m => MOODIX[m.k] = []);
   S.lib.music.tracks.forEach(t => trackMoods(t).forEach(k => MOODIX[k] && MOODIX[k].push(t.id)));
 }
