@@ -474,6 +474,15 @@ class Library:
             # ---------------- Musik ----------------
             mroots = self.roots("music")
             status["music"] = bool(mroots)
+            denied = False
+            for r in [self.root] + mroots:            # darf Domik die Ordner überhaupt lesen?
+                try:
+                    os.listdir(r)
+                except PermissionError:
+                    denied = True
+            status["denied"] = denied
+            if denied:
+                log("⚠ Kein Zugriff auf iCloud Drive – bitte Festplattenvollzugriff für python3 erlauben (siehe Anleitung)")
             tracks = []
             albums = {}
             new_cache = {}
@@ -1508,7 +1517,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/status":
             return self.send_json({"name": APP_NAME, "version": VERSION, "auth": bool(self.password),
                                    "ok": self.authed(), "scanning": self.lib.scanning,
-                                   "musicOk": bool(self.lib.data.get("folders", {}).get("music"))})
+                                   "musicOk": bool(self.lib.data.get("folders", {}).get("music")) and not self.lib.data.get("folders", {}).get("denied")})
         if not self.authed():
             return self.send_json({"error": "Passwort nötig"}, 401)
         if path == "/api/library":

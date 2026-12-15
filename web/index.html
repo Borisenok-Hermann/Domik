@@ -678,6 +678,10 @@ function render() {
   markPlaying();
 }
 function emptyState() {
+  if (S.lib.folders.denied) return `<div class="aibox" style="margin-top:10px"><div class="lbl">${I.folder}Kein Zugriff auf iCloud Drive</div>
+    <div style="margin:8px 0 6px;font-weight:650;font-size:17px">macOS lässt Domik deine Musik noch nicht lesen.</div>
+    <div class="sub" style="line-height:1.55">Einmalig am <b>Mac mini</b> erlauben:<br>1. Systemeinstellungen → Datenschutz & Sicherheit → <b>Festplattenvollzugriff</b><br>2. Auf „+“ klicken, ⇧⌘G drücken und eingeben:<br><code style="color:var(--text);word-break:break-all;font-size:13px">/Library/Developer/CommandLineTools/usr/bin/python3</code><br>3. Hinzufügen, Schalter einschalten<br>4. Im Menüleisten-Symbol ♫ „Domik neu starten“ wählen (oder den Mac neu starten)</div>
+    <div class="btns"><button class="btn solid" data-act="rescan">${I.refresh}Nochmal prüfen</button></div></div>`;
   if (!S.lib.folders.music) {
     const n = (S.lib.names || {}).music, name = Array.isArray(n) ? n[0] : n;
     return `<div class="empty"><b>${name ? `Ordner „${esc(name)}“ nicht gefunden` : "Noch kein Ordner gewählt"}</b>Tippe oben auf das Zahnrad und wähle deinen Musik-Ordner aus iCloud Drive.</div>`;
