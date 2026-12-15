@@ -38,7 +38,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "Domik"
-VERSION = "2.0"
+VERSION = "2.1"
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = os.path.join(HERE, "web")
 
@@ -540,6 +540,7 @@ class Library:
                         a["year"] = str(tags["year"])[:4]
                     if aid not in covers and os.path.exists(os.path.join(own_dir, aid + ".jpg")):
                         covers[aid] = ("file", os.path.join(own_dir, aid + ".jpg"))
+                        albums[aid]["hd"] = True
                     if aid not in covers:
                         img = find_folder_image(os.path.dirname(full))
                         if img:
@@ -699,7 +700,7 @@ class OnlineCovers:
                 return 0, b""
 
     def _search(self, params):
-        params = dict(params, country="de", limit="15")
+        params = dict({"country": "de", "limit": "15"}, **params)
         code, body = self._get("https://itunes.apple.com/search?" + urllib.parse.urlencode(params))
         if code == 403 or code == 429:
             return None  # zu viele Anfragen
@@ -1415,10 +1416,300 @@ class Alarm:
                 threading.Thread(target=self.fire, daemon=True).start()
 
 
+# ---------------------------------------------------------------------------
+# Bibliothek verbessern: Abgleich mit dem iTunes-Katalog (Tags + hochauflösende Cover)
+# Ergebnisse sind Vorschläge – übernommen wird nur, was der Nutzer bestätigt.
+# ---------------------------------------------------------------------------
+
+def image_size(b):
+    """Breite/Höhe aus PNG- oder JPEG-Daten lesen (ohne Bibliothek)."""
+    try:
+        if b[:8] == b"\x89PNG\r\n\x1a\n":
+            return struct.unpack(">II", b[16:24])
+        if b[:2] == b"\xff\xd8":
+            i = 2
+            while i < len(b) - 9:
+                if b[i] != 0xFF:
+                    i += 1
+                    continue
+                marker = b[i + 1]
+                if marker in (0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF):
+                    h, w = struct.unpack(">HH", b[i + 5:i + 9])
+                    return w, h
+                i += 2 + struct.unpack(">H", b[i + 2:i + 4])[0]
+    except Exception:
+        pass
+    return None
+
+
+CYR = re.compile(r"[Ѐ-ӿ]")
+GENERIC_TITLE = re.compile(r"^(track|titel|audio|unbekannt|unknown|untitled)?\s*\d*$", re.I)
+
+
+def album_id(album_artist, album):
+    return short_id("a:" + album_artist.lower() + "|" + album.lower())
+
+
+def clean_coll(name):
+    return re.sub(r"\s+-\s+(EP|Single)$", "", str(name or "")).strip()
+
+
+class Enricher:
+    def __init__(self):
+        self.file = os.path.join(DATA_DIR, "vorschlaege.json")
+        self.lock = threading.Lock()
+        try:
+            with open(self.file, encoding="utf-8") as fh:
+                self.data = json.load(fh)
+        except Exception:
+            self.data = {}
+        for k, v in (("albums", {}), ("tracks", {}), ("ignored", []), ("done", [])):
+            self.data.setdefault(k, v)
+        self.running, self.total, self.count, self.current = False, 0, 0, ""
+        self.lib = None
+
+    def save(self):
+        with self.lock:
+            tmp = self.file + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as fh:
+                json.dump(self.data, fh, ensure_ascii=False)
+            os.replace(tmp, self.file)
+
+    def start(self, lib, redo=False):
+        if self.running:
+            return
+        self.lib = lib
+        with lib.lock:
+            albums = [dict(a) for a in lib.data["music"]["albums"]]
+            tracks = {t["id"]: dict(t) for t in lib.data["music"]["tracks"]}
+        if redo:
+            self.data["done"] = []
+        jobs = [a for a in albums if a["id"] not in self.data["done"]]
+        self.total, self.count, self.running = len(jobs), 0, True
+        threading.Thread(target=self._run, args=(jobs, tracks), daemon=True).start()
+
+    def _search(self, params, cyr):
+        res = None
+        for country in (["ru", "de"] if cyr else ["de", "us"]):
+            r = None
+            for _ in range(3):
+                r = ONLINE._search(dict(params, country=country))
+                if r is not None:
+                    break
+                time.sleep(60)                     # Apple bremst – kurz warten
+            time.sleep(3.2)
+            if r:
+                res = (res or []) + r
+                if any(True for _ in r):
+                    break
+        return res or []
+
+    def _lookup(self, cid, cyr):
+        for country in (["ru", "de"] if cyr else ["de", "us"]):
+            code, body = ONLINE._get("https://itunes.apple.com/lookup?" + urllib.parse.urlencode(
+                {"id": cid, "entity": "song", "country": country, "limit": "200"}))
+            time.sleep(3.2)
+            if code == 200:
+                try:
+                    songs = [r for r in json.loads(body.decode("utf-8")).get("results", []) if r.get("wrapperType") == "track"]
+                    if songs:
+                        return songs
+                except Exception:
+                    pass
+        return []
+
+    @staticmethod
+    def _fields(song, coll=None):
+        f = {"title": song.get("trackName", ""), "artist": song.get("artistName", ""),
+             "album": clean_coll(song.get("collectionName", "")),
+             "albumartist": (coll or {}).get("artistName") or song.get("collectionArtistName") or song.get("artistName", ""),
+             "year": (song.get("releaseDate") or "")[:4], "genre": song.get("primaryGenreName", "")}
+        if song.get("trackNumber"):
+            f["track"] = str(song["trackNumber"])
+        if song.get("discCount", 1) > 1 and song.get("discNumber"):
+            f["disc"] = str(song["discNumber"])
+        return {k: v for k, v in f.items() if v}
+
+    def _cover_px(self, aid):
+        src = self.lib.covers.get(aid)
+        if not src:
+            return 0
+        kind, p = src
+        try:
+            if kind == "file":
+                with open(p, "rb") as fh:
+                    b = fh.read(200000)
+            else:
+                b = read_tags(p, want_cover=True).get("_pic", (None, b""))[1][:200000]
+            s = image_size(b)
+            return min(s) if s else 0
+        except Exception:
+            return 0
+
+    def _run(self, jobs, tracks):
+        try:
+            for a in jobs:
+                self.current = "%s – %s" % (a["artist"], a["title"])
+                try:
+                    self._album(a, [tracks[i] for i in a["tracks"] if i in tracks])
+                except Exception as e:
+                    log("Abgleich fehlgeschlagen:", a["title"], e)
+                with self.lock:
+                    self.data["done"].append(a["id"])
+                self.count += 1
+                if self.count % 5 == 0:
+                    self.save()
+        finally:
+            self.running, self.current = False, ""
+            self.save()
+            log("Bibliothek verbessern: Abgleich fertig.")
+
+    def _album(self, a, tlist):
+        if not tlist:
+            return
+        g = str(a.get("genre", "")).lower()
+        if any(x in g for x in ("hörspiel", "hörbuch", "audiobook", "spoken")):
+            return
+        cyr = bool(CYR.search(a["artist"] + a["title"]))
+        unknown_artist = norm(a["artist"]) in ("unbekannt", "unknown", "")
+        single_mode = unknown_artist or a["title"] in ("Einzelne Titel", "") or len(tlist) == 1
+        if not single_mode:
+            res = self._search({"term": a["artist"] + " " + a["title"], "media": "music", "entity": "album", "limit": "15"}, cyr)
+            best, score = None, 0
+            for r in res:
+                sa = similar(clean_coll(r.get("collectionName")), a["title"])
+                sb = similar(r.get("artistName", ""), a["artist"])
+                tc = 1 - min(1, abs((r.get("trackCount") or 0) - len(tlist)) / max(len(tlist), 1))
+                sc = 0.5 * sa + 0.35 * sb + 0.15 * tc
+                if sa >= 0.6 and sb >= 0.5 and sc > score:
+                    best, score = r, sc
+            if best and score >= 0.72:
+                songs = self._lookup(best["collectionId"], cyr)
+                cover = re.sub(r"/\d+x\d+bb\.(jpg|png)$", "/1400x1400bb.jpg", best.get("artworkUrl100") or "")
+                with self.lock:
+                    self.data["albums"][a["id"]] = {"score": round(score, 2), "cover": cover, "px": self._cover_px(a["id"]),
+                                                    "name": clean_coll(best.get("collectionName")), "artist": best.get("artistName", ""),
+                                                    "year": (best.get("releaseDate") or "")[:4]}
+                used = set()
+                for t in tlist:
+                    bm, bs = None, 0
+                    for s in songs:
+                        if s.get("trackId") in used:
+                            continue
+                        st = similar(s.get("trackName", ""), t["title"])
+                        num = t.get("track") and s.get("trackNumber") == t["track"] and (s.get("discNumber") or 1) == (t.get("disc") or 1)
+                        sc = st * 0.7 + (0.3 if num else 0)
+                        if GENERIC_TITLE.match(t["title"]) and num:
+                            sc = max(sc, 0.8)
+                        if sc > bs:
+                            bm, bs = s, sc
+                    if bm and bs >= 0.55:
+                        used.add(bm.get("trackId"))
+                        with self.lock:
+                            self.data["tracks"][t["id"]] = {"score": round(bs * score, 2), "f": self._fields(bm, best)}
+                return
+        # einzelne Titel suchen
+        for t in tlist[:40]:
+            term = t["title"] if unknown_artist else t["artist"] + " " + t["title"]
+            res = self._search({"term": term, "media": "music", "entity": "song", "limit": "10"}, bool(CYR.search(term)))
+            best, score = None, 0
+            for r in res:
+                st = similar(r.get("trackName", ""), t["title"])
+                sb = 1.0 if unknown_artist else similar(r.get("artistName", ""), t["artist"])
+                sc = 0.65 * st + 0.35 * sb
+                if st >= 0.85 and sb >= 0.7 and sc > score:
+                    best, score = r, sc
+            if best:
+                f = self._fields(best)
+                if a["title"] == "Einzelne Titel" or len(tlist) == 1:
+                    with self.lock:
+                        self.data["tracks"][t["id"]] = {"score": round(score * (0.85 if unknown_artist else 1), 2), "f": f,
+                                                        "cover": re.sub(r"/\d+x\d+bb\.(jpg|png)$", "/1400x1400bb.jpg", best.get("artworkUrl100") or "")}
+
+    def view(self, lib):
+        """Vorschläge, verglichen mit dem aktuellen Stand (Übernommenes verschwindet automatisch)."""
+        with lib.lock:
+            tracks = {t["id"]: t for t in lib.data["music"]["tracks"]}
+            albums = {a["id"]: a for a in lib.data["music"]["albums"]}
+        ign = set(self.data["ignored"])
+        out_t = {}
+        for tid, s in list(self.data["tracks"].items()):
+            t = tracks.get(tid)
+            if not t or tid in ign:
+                continue
+            a = albums.get(t["albumId"], {})
+            cur = {"title": t["title"], "artist": t["artist"], "album": t["album"], "albumartist": a.get("artist", ""),
+                   "year": str(t.get("year") or a.get("year") or ""), "genre": t.get("genre", ""),
+                   "track": str(t.get("track") or ""), "disc": str(t.get("disc") or "1")}
+            diff = {k: v for k, v in s["f"].items() if str(v) != str(cur.get(k, "")) and not (k == "disc" and str(v) == "1")}
+            if diff:
+                out_t[tid] = {"score": s["score"], "diff": diff, "cur": {k: cur.get(k, "") for k in diff}}
+        out_a = {}
+        for aid, s in self.data["albums"].items():
+            if aid in albums and aid not in ign and s.get("cover") and (s.get("px", 0) < 1000) and not albums[aid].get("hd"):
+                out_a[aid] = {"cover": s["cover"], "px": s.get("px", 0), "score": s["score"]}
+        for tid, s in self.data["tracks"].items():      # Cover für einzelne Titel
+            t = tracks.get(tid)
+            if t and s.get("cover") and tid not in ign and t["albumId"] not in out_a and t["albumId"] in albums and not albums[t["albumId"]].get("cover"):
+                out_a[t["albumId"]] = {"cover": s["cover"], "px": 0, "score": s["score"]}
+        return {"running": self.running, "total": self.total, "count": self.count, "current": self.current,
+                "checked": len(self.data["done"]), "tracks": out_t, "albums": out_a}
+
+    def apply(self, lib, tids, aids):
+        with lib.lock:
+            tracks = {t["id"]: t for t in lib.data["music"]["tracks"]}
+            albums = {a["id"]: a for a in lib.data["music"]["albums"]}
+        new_aid = {}
+        for tid in tids:
+            s = self.data["tracks"].get(tid)
+            t = tracks.get(tid)
+            if not s or not t:
+                continue
+            merged = dict(USER.data["overrides"].get(tid, {}), **s["f"])
+            USER.set_override(tid, merged)
+            a = albums.get(t["albumId"], {})
+            new_aid[t["albumId"]] = album_id(merged.get("albumartist") or merged.get("artist") or a.get("artist", ""),
+                                            merged.get("album") or t["album"])
+        # Albumangaben auch für Titel übernehmen, die im Katalog nicht gefunden wurden – sonst zerfällt das Album
+        album_f = {}
+        for tid in tids:
+            t, sg = tracks.get(tid), self.data["tracks"].get(tid)
+            if t and sg:
+                album_f.setdefault(t["albumId"], {k: sg["f"][k] for k in ("album", "albumartist", "year", "genre") if k in sg["f"]})
+        for aid, af in album_f.items():
+            for tid in (albums.get(aid) or {}).get("tracks", []):
+                if tid not in tids and af:
+                    USER.set_override(tid, dict(USER.data["overrides"].get(tid, {}), **af))
+        own = os.path.join(DATA_DIR, "eigene-cover")
+        os.makedirs(own, exist_ok=True)
+        got = 0
+        for aid in aids:
+            url = (self.data["albums"].get(aid) or {}).get("cover")
+            if not url:
+                url = next((s.get("cover") for tid, s in self.data["tracks"].items() if s.get("cover") and tracks.get(tid, {}).get("albumId") == aid), None)
+            if not url:
+                continue
+            code, img = ONLINE._get(url)
+            if code == 200 and len(img) > 5000:
+                for target in {aid, new_aid.get(aid, aid)}:
+                    with open(os.path.join(own, target + ".jpg"), "wb") as fh:
+                        fh.write(img)
+                got += 1
+            time.sleep(0.5)
+        threading.Thread(target=lib.scan, daemon=True).start()
+        return {"ok": True, "tracks": len(tids), "covers": got}
+
+    def ignore(self, ids):
+        with self.lock:
+            self.data["ignored"] = sorted(set(self.data["ignored"]) | set(ids))
+        self.save()
+
+
 ONLINE = None
 USER = None
 ANALYZER = None
 LYRICS = None
+ENRICH = None
 MAC = None
 ALARM = None
 FOLDERS_FILE = os.path.join(DATA_DIR, "ordner.json")
@@ -1558,6 +1849,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(USER.review(self.profile(), year, self.lib))
         if path == "/api/mac":
             return self.send_json(MAC.status())
+        if path == "/api/enrich":
+            return self.send_json(ENRICH.view(self.lib))
         if path == "/api/alarm":
             return self.send_json(dict(ALARM.cfg, available=MAC.available))
         if path == "/api/browse":
@@ -1640,6 +1933,15 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({"ok": True})
         if path == "/api/mac":
             return self.send_json(MAC.command(self.read_body()))
+        if path == "/api/enrich/start":
+            ENRICH.start(self.lib, bool(self.read_body().get("redo")))
+            return self.send_json({"ok": True})
+        if path == "/api/enrich/apply":
+            b = self.read_body()
+            return self.send_json(ENRICH.apply(self.lib, [str(x) for x in b.get("tracks") or []], [str(x) for x in b.get("covers") or []]))
+        if path == "/api/enrich/ignore":
+            ENRICH.ignore([str(x) for x in self.read_body().get("ids") or []])
+            return self.send_json({"ok": True})
         if path == "/api/alarm":
             b = self.read_body()
             if b.get("test"):
@@ -1844,10 +2146,11 @@ def main():
         print("  Ist iCloud Drive auf diesem Mac eingeschaltet?\n")
         sys.exit(1)
 
-    global ONLINE, USER, ANALYZER, LYRICS, MAC, ALARM
+    global ONLINE, USER, ANALYZER, LYRICS, MAC, ALARM, ENRICH
     ONLINE = OnlineCovers()
     ANALYZER = Analyzer()
     LYRICS = Lyrics()
+    ENRICH = Enricher()
     MAC = MacPlayer()
     ALARM = Alarm(MAC)
     USER = UserData()

@@ -549,7 +549,7 @@ applyLite();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.0";
+const VERSION = "2.1";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -649,7 +649,7 @@ function cur() { const st = S.stacks[S.tab]; return st[st.length - 1]; }
 function push(view) { cur().y = scrollY; S.stacks[S.tab].push(view); render(); scrollTo(0,0); }
 function pop() { const st = S.stacks[S.tab]; if (st.length > 1) { st.pop(); render(); scrollTo(0, cur().y || 0); } }
 const VIEW_NAMES = {home:"Jetzt hören", library:"Mediathek", playlists:"Playlists", search:"Suche", albums:"Alben", artists:"Interpreten",
-  tracks:"Titel", genres:"Genres", moods:"Nach Laune", offline:"Heruntergeladen", cleanup:"Aufräumen", alarm:"Wecker", favorites:"Lieblingssongs", settings:"Einstellungen", recent:"Zuletzt hinzugefügt"};
+  tracks:"Titel", genres:"Genres", moods:"Nach Laune", offline:"Heruntergeladen", cleanup:"Aufräumen", enrich:"Verbessern", alarm:"Wecker", favorites:"Lieblingssongs", settings:"Einstellungen", recent:"Zuletzt hinzugefügt"};
 function backBtn(right = "") {
   const st = S.stacks[S.tab]; if (st.length < 2) return "";
   const prev = st[st.length - 2];
@@ -667,7 +667,7 @@ function render() {
   const v = cur();
   if ((S.user.profiles || []).length > 1 && !load("whoAsked")) { app.innerHTML = vWho(); $("#dock").classList.add("hidden"); return; }
   $("#dock").classList.remove("hidden");
-  const views = {offline:vOffline, cleanup:vCleanup, alarm:vAlarm, home:vHome, library:vLibrary, playlists:vPlaylists, search:vSearch, albums:vAlbums, artists:vArtists, tracks:vTracks,
+  const views = {enrich:vEnrich, offline:vOffline, cleanup:vCleanup, alarm:vAlarm, home:vHome, library:vLibrary, playlists:vPlaylists, search:vSearch, albums:vAlbums, artists:vArtists, tracks:vTracks,
     genres:vGenres, genre:vGenre, moods:vMoods, mood:vMood, favorites:vFavorites, album:vAlbum, artist:vArtist, playlist:vPlaylist, recent:vRecent,
     settings:vSettings, browse:vBrowse};
   S.lz = {};
@@ -970,6 +970,7 @@ function vLibrary() {
     ${navRow("open", I.download, 140, "Heruntergeladen", [...OFF].filter(id => T[id]).length, 'data-v="offline"')}</div>
     <div class="list nav" style="margin-top:14px">
     ${navRow("review", I.trophy, 265, "Jahresrückblick " + new Date().getFullYear(), "")}
+    ${navRow("openEnrich", I.image, 210, "Bibliothek verbessern", "")}
     ${navRow("open", I.broom, 180, "Aufräumen (Doppelte)", duplicates().length || "", 'data-v="cleanup"')}
     ${navRow("openAlarm", I.alarm, 30, "Wecker", "")}</div>
     <h2>Zuletzt hinzugefügt</h2><div class="grid">${newestAlbums(6).map(a => albumTile(a)).join("")}</div>`;
@@ -1599,6 +1600,58 @@ document.addEventListener("input", e => {
 });
 document.addEventListener("click", e => { const d = e.target.closest("#alDays .chip"); if (d) d.classList.toggle("on"); });
 
+/* ================= Bibliothek verbessern (Abgleich mit iTunes-Katalog) ================= */
+const FLABEL = {title:"Titel", artist:"Interpret", album:"Album", albumartist:"Album-Interpret", year:"Jahr", genre:"Genre", track:"Nr.", disc:"CD"};
+async function openEnrich() { try { S.enrich = await api("/api/enrich"); } catch (e) { return; } push({v:"enrich"}); }
+setInterval(async () => {
+  if (cur().v !== "enrich" || !S.enrich || !S.enrich.running || document.hidden || $(".overlay:not(.closing)")) return;
+  try { S.enrich = await api("/api/enrich"); const y = scrollY; render(); scrollTo(0, y); } catch (e) {}
+}, 3000);
+function vEnrich() {
+  const e = S.enrich || {tracks:{}, albums:{}};
+  const tids = Object.keys(e.tracks), aids = Object.keys(e.albums);
+  const safe = tids.filter(id => e.tracks[id].score >= .85);
+  let h = backBtn() + `<h1>Bibliothek verbessern</h1>
+    <div class="sub" style="margin:-10px 0 14px">Domik vergleicht deine Alben mit dem iTunes-Katalog von Apple und schlägt richtige Titel, Interpreten, Jahr, Genre und hochauflösende Cover vor. Übernommen wird nur, was du bestätigst – deine Dateien bleiben unverändert.</div>`;
+  if (e.running) {
+    const pct = e.total ? Math.round(e.count / e.total * 100) : 0;
+    h += `<div class="aibox"><div class="lbl">${I.spark}Abgleich läuft</div><div style="margin:8px 0 6px;font-weight:650">${e.count} von ${e.total} Alben geprüft · ${pct} %</div>
+      <div class="resume-bar" style="height:6px"><i style="width:${pct}%"></i></div><div class="sub" style="margin-top:8px">${esc(e.current || "")}</div>
+      <div class="sub" style="margin-top:6px;font-size:12.5px">Apple erlaubt etwa 10 Alben pro Minute – du kannst die App ruhig schließen, der Mac arbeitet weiter.</div></div>`;
+  } else {
+    h += `<div class="btns"><button class="btn solid" data-act="enrichStart">${I.spark}${e.checked ? "Neue Alben prüfen" : "Abgleich starten"}</button>${e.checked ? `<button class="btn" data-act="enrichRedo">Alles neu prüfen</button>` : ""}</div>`;
+  }
+  if (!tids.length && !aids.length) {
+    h += e.checked && !e.running ? `<div class="empty"><b>Alles bestens ✨</b>${plural(e.checked, "Album", "Alben")} geprüft – keine Verbesserungen gefunden.</div>` : "";
+    return h;
+  }
+  h += `<div class="aibox" style="margin-top:14px"><div style="font-weight:700;font-size:17px">${plural(tids.length, "Korrektur", "Korrekturen")} · ${plural(aids.length, "besseres Cover", "bessere Cover")}</div>
+    <div class="btns">${safe.length ? `<button class="btn solid" data-act="enrichApply" data-which="safe">✓ ${plural(safe.length, "sichere übernehmen", "sichere übernehmen")}</button>` : ""}<button class="btn" data-act="enrichApply" data-which="all">Alles übernehmen</button></div></div>`;
+  const groups = {};
+  tids.forEach(id => { const t = T[id]; if (t) (groups[t.albumId] = groups[t.albumId] || []).push(id); });
+  aids.forEach(aid => { groups[aid] = groups[aid] || []; });
+  Object.keys(groups).sort((a, b) => cmp((A[a] || {}).artist || "", (A[b] || {}).artist || "")).forEach(aid => {
+    const a = A[aid]; if (!a) return;
+    const cov = e.albums[aid], ids = groups[aid];
+    h += `<div style="margin-top:26px;display:flex;align-items:center;gap:12px">
+      <div style="width:64px;flex:0 0 64px">${albumArt(aid, 160)}</div>
+      ${cov ? `<span style="color:var(--dim)">→</span><div style="width:64px;flex:0 0 64px"><div class="art"><div class="ph ic" style="--h:210">${I.image}</div><img src="${esc(cov.cover.replace("1400x1400", "300x300"))}" alt="" loading="lazy" onerror="this.remove()"></div></div>` : ""}
+      <div style="flex:1;min-width:0"><div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.title)}</div><div class="sub">${esc(a.artist)}${cov ? ` · Cover ${cov.px ? cov.px + " px → 1400 px" : "neu"}` : ""}</div></div></div>
+      <div class="btns" style="margin:10px 0 8px"><button class="chip" data-act="enrichAlbum" data-id="${aid}">✓ Album übernehmen</button><button class="chip" data-act="enrichIgnore" data-ids="${[aid, ...ids].join(",")}">Ignorieren</button></div>`;
+    if (ids.length) h += `<div class="list">${ids.map(id => { const s = e.tracks[id], t = T[id];
+      return `<div class="li" style="align-items:flex-start"><div class="meta"><div class="a" style="white-space:normal">${esc(t.title)}${s.score < .85 ? ` <span class="badge-s">unsicher</span>` : ""}</div>
+        ${Object.keys(s.diff).map(k => `<div class="b" style="white-space:normal">${FLABEL[k] || k}: <s style="opacity:.6">${esc(s.cur[k] || "–")}</s> → <b style="color:var(--text)">${esc(s.diff[k])}</b></div>`).join("")}</div>
+        <button class="more" style="color:#34c759" data-act="enrichOne" data-id="${id}" aria-label="Übernehmen">${I.check}</button><button class="more" data-act="enrichIgnore" data-ids="${id}" aria-label="Ignorieren">${I.close}</button></div>`; }).join("")}</div>`;
+  });
+  return h;
+}
+async function enrichApply(tids, aids) {
+  toast("Wird übernommen …", 1500);
+  const r = await api("/api/enrich/apply", {tracks:tids, covers:aids});
+  await waitScan(); S.enrich = await api("/api/enrich"); render();
+  toast(`✓ ${plural(r.tracks || 0, "Titel", "Titel")} korrigiert${r.covers ? ", " + plural(r.covers, "Cover", "Cover") + " ersetzt" : ""}`, 2600);
+}
+
 /* ================= Hörspiel: weiterhören ================= */
 async function toggleSpoken(aid) {
   const t = {albumId:aid, genre:(A[aid] || {}).genre};
@@ -1991,6 +2044,13 @@ document.addEventListener("click", async ev => {
     case "profiles": profileMenu(); break;
     case "review": openReview(); break;
     case "openAlarm": openAlarm(); break;
+    case "openEnrich": openEnrich(); break;
+    case "enrichStart": case "enrichRedo": await api("/api/enrich/start", {redo:d.act === "enrichRedo"}); S.enrich = await api("/api/enrich"); render(); toast("Abgleich gestartet – läuft im Hintergrund", 2000); break;
+    case "enrichApply": { const e = S.enrich, t = Object.keys(e.tracks).filter(id => d.which === "all" || e.tracks[id].score >= .85);
+      const a = Object.keys(e.albums).filter(id => d.which === "all" || e.albums[id].score >= .85); await enrichApply(t, a); break; }
+    case "enrichAlbum": { const e = S.enrich; await enrichApply(Object.keys(e.tracks).filter(id => T[id] && T[id].albumId === d.id), e.albums[d.id] ? [d.id] : []); break; }
+    case "enrichOne": await enrichApply([d.id], []); break;
+    case "enrichIgnore": await api("/api/enrich/ignore", {ids:d.ids.split(",")}); S.enrich = await api("/api/enrich"); render(); break;
     case "alarmOn": { if (!S.alarm.available) { toast("Nur verfügbar, wenn Domik auf einem Mac läuft"); break; } if (await saveAlarm({on:!S.alarm.on})) render(); break; }
     case "alarmSave": if (await saveAlarm({on:true})) { render(); toast(`⏰ Wecker gestellt auf ${S.alarm.time} Uhr`); } break;
     case "alarmTest": if (await saveAlarm()) { await api("/api/alarm", {test:true}); toast("Der Mac spielt jetzt – zum Stoppen: Wiedergabe auf → Mac → Pause", 3500); } break;

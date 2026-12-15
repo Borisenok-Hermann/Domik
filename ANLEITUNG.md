@@ -1,4 +1,4 @@
-# Domik (Домик) 2.0 – deine Musik für zu Hause
+# Domik (Домик) 2.1 – deine Musik für zu Hause
 
 Domik läuft auf dem Mac mini, liest deine Musik aus iCloud Drive und streamt sie an iPhone, MacBook und Windows-PC (Safari oder Firefox).
 
@@ -58,6 +58,7 @@ Unterwegs: **Tailscale** auf Mac und iPhone (kostenlos), dann `http://mac-mini:8
 - **Wecker:** Mediathek → Wecker. Uhrzeit, Tage, Musik (Stimmung, Playlist, Lieblingssongs), wird langsam lauter. Er klingelt über den Mac – ein iPhone kann eine Web-App im Ruhezustand nicht aufwecken.
 
 **Pflege**
+- **Bibliothek verbessern:** Mediathek → „Bibliothek verbessern“ → „Abgleich starten“. Domik vergleicht jedes Album mit dem iTunes-Katalog von Apple und schlägt korrigierte Titel, Interpreten, Album, Jahr, Genre, Titelnummern und hochauflösende Cover (1400 × 1400) vor. Du siehst jede Änderung als „alt → neu“ und übernimmst einzeln, pro Album oder alle sicheren auf einmal. Unsichere Treffer sind markiert. Der Abgleich läuft im Hintergrund am Mac (ca. 10 Alben pro Minute – mehr erlaubt Apple nicht). Korrekturen speichert Domik auf dem Mac, deine Dateien bleiben unverändert; über ⋯ → „Infos bearbeiten“ → „Zurücksetzen“ machst du einzelne rückgängig.
 - **Infos bearbeiten:** ⋯ → „Infos bearbeiten“ (Titel, Interpret, Album, Jahr, Genre, Nummer) bzw. beim Album „Album bearbeiten“ und „Cover ändern“. Domik speichert Korrekturen auf dem Mac – deine Originaldateien bleiben unverändert.
 - **Aufräumen:** findet doppelte Titel; „Ausblenden“ versteckt sie nur in Domik (nichts wird gelöscht), jederzeit wieder einblendbar.
 - **Offline:** ⋯ → „Aufs Gerät laden“ bei Titel, Album oder Playlist. Die Musik liegt dann im Speicher der App auf dem iPhone und spielt ohne Mac. Damit Domik auch **ohne Verbindung startet**, muss es über https geöffnet sein – z. B. mit `tailscale serve --bg 8642` am Mac und der angezeigten https-Adresse.
