@@ -1,4 +1,4 @@
-# Domik (Домик) 2.1 – deine Musik für zu Hause
+# Domik (Домик) 2.2 – deine Musik für zu Hause
 
 Domik läuft auf dem Mac mini, liest deine Musik aus iCloud Drive und streamt sie an iPhone, MacBook und Windows-PC (Safari oder Firefox).
 
@@ -32,7 +32,7 @@ Damit nichts erst aus der Cloud geladen werden muss: Ordner im Finder per Rechts
 ## 3. Aufs iPhone
 
 In Safari `http://Mac-mini.local:8642` öffnen (die genaue Adresse kopiert das Menüleisten-Symbol) → Teilen → **Zum Home-Bildschirm**.
-Unterwegs: **Tailscale** auf Mac und iPhone (kostenlos), dann `http://mac-mini:8642`.
+Unterwegs: siehe **Zahnrad → Zugang von unterwegs**. Dort zeigt Domik Schritt für Schritt, was fehlt (Tailscale am Mac, aufs iPhone, https, Passwort), schaltet https mit einem Tipp ein und bietet alle Adressen zum Kopieren und Teilen an. Tailscale ist für private Nutzung kostenlos (bis 6 Personen).
 
 ## 4. Was Domik kann
 

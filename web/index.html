@@ -549,7 +549,7 @@ applyLite();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.1.1";
+const VERSION = "2.2";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -649,7 +649,7 @@ function cur() { const st = S.stacks[S.tab]; return st[st.length - 1]; }
 function push(view) { cur().y = scrollY; S.stacks[S.tab].push(view); render(); scrollTo(0,0); }
 function pop() { const st = S.stacks[S.tab]; if (st.length > 1) { st.pop(); render(); scrollTo(0, cur().y || 0); } }
 const VIEW_NAMES = {home:"Jetzt hören", library:"Mediathek", playlists:"Playlists", search:"Suche", albums:"Alben", artists:"Interpreten",
-  tracks:"Titel", genres:"Genres", moods:"Nach Laune", offline:"Heruntergeladen", cleanup:"Aufräumen", enrich:"Verbessern", alarm:"Wecker", favorites:"Lieblingssongs", settings:"Einstellungen", recent:"Zuletzt hinzugefügt"};
+  tracks:"Titel", genres:"Genres", moods:"Nach Laune", offline:"Heruntergeladen", cleanup:"Aufräumen", enrich:"Verbessern", remoteAccess:"Unterwegs", alarm:"Wecker", favorites:"Lieblingssongs", settings:"Einstellungen", recent:"Zuletzt hinzugefügt"};
 function backBtn(right = "") {
   const st = S.stacks[S.tab]; if (st.length < 2) return "";
   const prev = st[st.length - 2];
@@ -667,7 +667,7 @@ function render() {
   const v = cur();
   if ((S.user.profiles || []).length > 1 && !load("whoAsked")) { app.innerHTML = vWho(); $("#dock").classList.add("hidden"); return; }
   $("#dock").classList.remove("hidden");
-  const views = {enrich:vEnrich, offline:vOffline, cleanup:vCleanup, alarm:vAlarm, home:vHome, library:vLibrary, playlists:vPlaylists, search:vSearch, albums:vAlbums, artists:vArtists, tracks:vTracks,
+  const views = {remoteAccess:vRemote, enrich:vEnrich, offline:vOffline, cleanup:vCleanup, alarm:vAlarm, home:vHome, library:vLibrary, playlists:vPlaylists, search:vSearch, albums:vAlbums, artists:vArtists, tracks:vTracks,
     genres:vGenres, genre:vGenre, moods:vMoods, mood:vMood, favorites:vFavorites, album:vAlbum, artist:vArtist, playlist:vPlaylist, recent:vRecent,
     settings:vSettings, browse:vBrowse};
   S.lz = {};
@@ -1131,6 +1131,8 @@ function vSettings() {
     <button class="li" data-act="toggleAnalysis"><span class="ico" style="--h:190">${I.wave}</span><div class="meta"><div class="a">Musik anhören & analysieren</div><div class="b">${analysisText()}</div></div><span class="switch ${S.lib.analysis && S.lib.analysis.on ? "on" : ""}"></span></button>
     <button class="li" data-act="reanalyze" style="color:var(--accent)"><div class="meta"><div class="a">Alles neu analysieren</div></div></button></div>
     <div class="sub" style="margin:10px 4px 0">Läuft komplett auf deinem Mac – nichts wird ins Internet geschickt. Domik misst Tempo, Energie, Klangfarbe und Rhythmus und nutzt das für Stimmungen, Song-Radio und die Suche.</div>
+    <h2>Zugang</h2><div class="list">
+    <button class="li" data-act="openRemote"><span class="ico" style="--h:210">${I.share}</span><div class="meta"><div class="a">Zugang von unterwegs</div><div class="b">Tailscale, Adressen und Passwort</div></div><span class="chev">${I.chev}</span></button></div>
     <h2>Profil</h2><div class="list">
     <button class="li" data-act="profiles"><span class="avatar" style="--h:${meProfile().color};width:34px;height:34px;font-size:18px">${meProfile().emoji}</span><div class="meta"><div class="a">${esc(meProfile().name)}</div><div class="b">${plural((S.user.profiles || []).length, "Profil", "Profile")} · tippen zum Wechseln</div></div><span class="chev">${I.chev}</span></button>
     <button class="li" data-act="openAlarm"><span class="ico" style="--h:30">${I.alarm}</span><div class="meta"><div class="a">Wecker</div><div class="b">Mit Musik vom Mac aufwachen</div></div><span class="chev">${I.chev}</span></button></div>
@@ -1665,6 +1667,32 @@ async function enrichApply(tids, aids) {
   toast(`✓ ${plural(r.tracks || 0, "Titel", "Titel")} korrigiert${r.covers ? ", " + plural(r.covers, "Cover", "Cover") + " ersetzt" : ""}`, 2600);
 }
 
+/* ================= Zugang von unterwegs ================= */
+async function openRemote() { try { S.remoteInfo = await api("/api/remote"); } catch (e) { return; } push({v:"remoteAccess"}); }
+function addrRow(label, url, sub, ok) {
+  return `<div class="li"><span class="ico" style="--h:${ok ? 145 : 210}">${ok ? I.check : I.phone}</span><div class="meta"><div class="b">${esc(label)}</div><div class="a" style="font-size:15px;white-space:normal;word-break:break-all">${esc(url)}</div>${sub ? `<div class="b" style="white-space:normal">${sub}</div>` : ""}</div>
+    <button class="chip" data-act="copyUrl" data-url="${esc(url)}">Kopieren</button></div>`;
+}
+function vRemote() {
+  const r = S.remoteInfo || {};
+  const step = (done, txt) => `<div style="display:flex;gap:10px;margin:8px 2px;align-items:flex-start"><span style="color:${done ? "#34c759" : "var(--dim2)"};font-size:18px;line-height:1.2">${done ? "✓" : "○"}</span><div style="${done ? "opacity:.6" : ""}">${txt}</div></div>`;
+  let h = backBtn() + `<h1>Zugang von unterwegs</h1><div class="sub" style="margin:-10px 0 14px">Mit Tailscale erreichst du Domik überall – verschlüsselt und nur für deine eigenen Geräte. Am Speedport musst du nichts ändern.</div>`;
+  h += `<div class="aibox"><div class="lbl">${I.spark}Einrichtung</div>
+    ${step(r.installed, `<b>Tailscale auf dem Mac mini installieren</b><br><span class="sub">App von tailscale.com oder aus dem Mac App Store, dann anmelden.</span>`)}
+    ${step(r.running, `<b>Tailscale auf dem Mac mini verbunden</b>${r.installed && !r.running ? `<br><span class="sub">Tailscale-App am Mac öffnen und auf „Connect“ klicken.</span>` : ""}`)}
+    ${step(false, `<b>Tailscale aufs iPhone</b> (App Store) und mit demselben Konto anmelden – für das iPhone deines Vaters genauso, oder ihn unter „Users → Invite“ einladen.`)}
+    ${step(r.https, `<b>Sichere https-Adresse einschalten</b> (empfohlen)${r.running && !r.https ? `<div class="btns" style="margin:8px 0 0"><button class="btn solid" data-act="enableHttps">${I.spark}https jetzt einschalten</button></div>` : ""}`)}
+    ${step(r.password, `<b>Passwort für Domik</b><br><span class="sub">${r.password ? "Ist gesetzt – fremde Geräte kommen nicht rein." : "Noch keins gesetzt."}</span><div class="btns" style="margin:8px 0 0"><button class="btn" data-act="setPassword">${r.password ? "Passwort ändern" : "Passwort festlegen"}</button>${r.password ? `<button class="btn" data-act="clearPassword" style="color:#ff453a">Entfernen</button>` : ""}</div>`)}
+    <div class="btns" style="margin-top:12px"><button class="btn" data-act="openRemote">${I.refresh}Nochmal prüfen</button></div></div>`;
+  h += `<h2>Adressen</h2><div class="list">`;
+  if (r.httpsUrl) h += addrRow("Unterwegs (empfohlen)", r.httpsUrl, "Für den Home-Bildschirm – funktioniert zu Hause und unterwegs.", true);
+  if (r.tsUrl && r.running) h += addrRow("Unterwegs über Tailscale", r.tsUrl, r.ip ? "oder http://" + esc(r.ip) + ":" + location.port : "", true);
+  (r.lanUrls || []).forEach(u => h += addrRow("Nur im Heimnetz", u, "", false));
+  h += `</div><div class="btns"><button class="btn" data-act="shareUrl" data-url="${esc(r.httpsUrl || r.tsUrl || (r.lanUrls || [])[0] || location.origin)}">${I.share}Adresse teilen</button></div>`;
+  h += `<div class="sub" style="margin:10px 4px">Tipp: Wenn du die https-Adresse benutzt, lösche das alte Domik-Symbol vom Home-Bildschirm und füge es über die neue Adresse neu hinzu. Dann funktioniert Domik zu Hause und unterwegs gleich.</div>`;
+  return h;
+}
+
 /* ================= Hörspiel: weiterhören ================= */
 async function toggleSpoken(aid) {
   const t = {albumId:aid, genre:(A[aid] || {}).genre};
@@ -2058,6 +2086,15 @@ document.addEventListener("click", async ev => {
     case "review": openReview(); break;
     case "openAlarm": openAlarm(); break;
     case "openEnrich": openEnrich(); break;
+    case "openRemote": if (cur().v === "remoteAccess") { S.remoteInfo = await api("/api/remote"); render(); toast("Aktualisiert", 1000); } else openRemote(); break;
+    case "copyUrl": try { await navigator.clipboard.writeText(d.url); toast("Adresse kopiert", 1400); } catch (e) { toast(d.url, 4000); } break;
+    case "shareUrl": if (navigator.share) navigator.share({title:"Domik", url:d.url}).catch(() => {}); else { try { await navigator.clipboard.writeText(d.url); toast("Adresse kopiert", 1400); } catch (e) { toast(d.url, 4000); } } break;
+    case "enableHttps": { toast("Wird eingeschaltet …", 1500); const r = await api("/api/remote/https", {});
+      if (r.ok) { S.remoteInfo = await api("/api/remote"); render(); toast("✓ https ist an", 2000); }
+      else { toast(r.msg, 5000); if (r.link) window.open(r.link, "_blank", "noopener"); } break; }
+    case "setPassword": askText("Passwort für Domik", "", async pw => { await api("/api/remote/password", {password:pw}); S.remoteInfo = await api("/api/remote"); render();
+      toast("Passwort gespeichert – andere Geräte fragen beim nächsten Öffnen einmal danach", 3500); }, "Speichern"); break;
+    case "clearPassword": await api("/api/remote/password", {password:""}); S.remoteInfo = await api("/api/remote"); render(); toast("Passwort entfernt", 1500); break;
     case "enrichStart": case "enrichRedo": await api("/api/enrich/start", {redo:d.act === "enrichRedo"}); S.enrich = await api("/api/enrich"); render(); toast("Abgleich gestartet – läuft im Hintergrund", 2000); break;
     case "enrichApply": { const e = S.enrich, t = Object.keys(e.tracks).filter(id => d.which === "all" || e.tracks[id].score >= .85);
       const a = Object.keys(e.albums).filter(id => d.which === "all" || e.albums[id].score >= .85); await enrichApply(t, a); break; }

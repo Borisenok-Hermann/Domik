@@ -38,7 +38,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "Domik"
-VERSION = "2.1"
+VERSION = "2.2"
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = os.path.join(HERE, "web")
 
@@ -1737,6 +1737,7 @@ class Handler(BaseHTTPRequestHandler):
     server_version = "Domik/" + VERSION
     protocol_version = "HTTP/1.1"
     lib = None
+    port = 8642
     password = None
     tokens = set()
     cover_cache = {}
@@ -1781,11 +1782,11 @@ class Handler(BaseHTTPRequestHandler):
         return urllib.parse.unquote(self.headers.get("X-Domik-Profil") or "")
 
     def read_body(self):
-        n = int(self.headers.get("Content-Length") or 0)
-        if n <= 0 or n > 1_000_000:
+        raw = getattr(self, "_raw", b"")
+        if not raw or len(raw) > 1_000_000:
             return {}
         try:
-            return json.loads(self.rfile.read(n).decode("utf-8"))
+            return json.loads(raw.decode("utf-8"))
         except Exception:
             return {}
 
@@ -1851,6 +1852,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(MAC.status())
         if path == "/api/enrich":
             return self.send_json(ENRICH.view(self.lib))
+        if path == "/api/remote":
+            return self.send_json(remote_status(Handler.port))
         if path == "/api/alarm":
             return self.send_json(dict(ALARM.cfg, available=MAC.available))
         if path == "/api/browse":
@@ -1872,6 +1875,12 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urllib.parse.urlparse(self.path).path
+        # Anfrage-Inhalt immer vollständig lesen – sonst stört der Rest die nächste Anfrage (keep-alive)
+        n = int(self.headers.get("Content-Length") or 0)
+        if n > 16_000_000:
+            self.close_connection = True
+            return self.send_json({"error": "Zu groß"}, 413)
+        self._raw = self.rfile.read(n) if n > 0 else b""
         if path == "/api/login":
             body = self.read_body()
             if self.password and secrets.compare_digest(str(body.get("password", "")), self.password):
@@ -1922,10 +1931,9 @@ class Handler(BaseHTTPRequestHandler):
                 if os.path.exists(dst):
                     os.remove(dst)
             else:
-                n = int(self.headers.get("Content-Length") or 0)
-                if n <= 0 or n > 15_000_000:
+                img = self._raw
+                if not img or len(img) > 15_000_000:
                     return self.send_json({"error": "Bild zu groß"}, 413)
-                img = self.rfile.read(n)
                 small = make_small_cover(img, "eigen-" + secrets.token_hex(4), 1000)
                 with open(dst, "wb") as fh:
                     fh.write(small or img)
@@ -1933,6 +1941,35 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({"ok": True})
         if path == "/api/mac":
             return self.send_json(MAC.command(self.read_body()))
+        if path == "/api/remote/https":
+            return self.send_json(enable_https(Handler.port))
+        if path == "/api/remote/password":
+            pw = str(self.read_body().get("password") or "").strip()
+            pwfile = os.path.join(DATA_DIR, "passwort.txt")
+            if pw:
+                with open(pwfile, "w", encoding="utf-8") as fh:
+                    fh.write(pw)
+                os.chmod(pwfile, 0o600)
+                Handler.password = pw
+                tok = secrets.token_urlsafe(24)           # dieses Gerät bleibt angemeldet
+                Handler.tokens = {tok}
+                try:
+                    with open(os.path.join(DATA_DIR, "anmeldungen.json"), "w") as fh:
+                        json.dump([tok], fh)
+                except OSError:
+                    pass
+                body = b'{"ok": true}'
+                self.send_response(200)
+                self.send_header("Set-Cookie", "hf_token=%s; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax" % tok)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            if os.path.exists(pwfile):
+                os.remove(pwfile)
+            Handler.password = None
+            return self.send_json({"ok": True})
         if path == "/api/enrich/start":
             ENRICH.start(self.lib, bool(self.read_body().get("redo")))
             return self.send_json({"ok": True})
@@ -2110,6 +2147,71 @@ class Handler(BaseHTTPRequestHandler):
             pass
 
 
+# ---------------------------------------------------------------------------
+# Zugang von unterwegs (Tailscale)
+# ---------------------------------------------------------------------------
+
+def find_tailscale():
+    p = os.environ.get("DOMIK_TAILSCALE")          # nur zum Testen
+    if p:
+        return p
+    for cand in (shutil.which("tailscale"), "/Applications/Tailscale.app/Contents/MacOS/Tailscale",
+                 "/usr/local/bin/tailscale", "/opt/homebrew/bin/tailscale"):
+        if cand and os.path.exists(cand):
+            return cand
+    return None
+
+
+def remote_status(port):
+    ts = find_tailscale()
+    out = {"installed": bool(ts), "running": False, "name": "", "dns": "", "ip": "", "https": False, "httpsUrl": "",
+           "tsUrl": "", "lanUrls": ["http://%s:%d" % (a, port) for a in local_addresses()],
+           "password": bool(Handler.password)}
+    if not ts:
+        return out
+    try:
+        r = subprocess.run([ts, "status", "--json"], capture_output=True, text=True, timeout=8)
+        st = json.loads(r.stdout or "{}")
+        me = st.get("Self") or {}
+        out["running"] = st.get("BackendState") == "Running"
+        out["name"] = me.get("HostName", "")
+        out["dns"] = (me.get("DNSName") or "").rstrip(".")
+        ips = [i for i in (me.get("TailscaleIPs") or []) if "." in i]
+        out["ip"] = ips[0] if ips else ""
+        host = out["dns"].split(".")[0] if out["dns"] else out["name"]
+        if host:
+            out["tsUrl"] = "http://%s:%d" % (host, port)
+    except Exception:
+        return out
+    try:
+        r = subprocess.run([ts, "serve", "status", "--json"], capture_output=True, text=True, timeout=8)
+        sv = json.loads(r.stdout or "{}")
+        for hp, cfg in (sv.get("Web") or {}).items():
+            for h in (cfg.get("Handlers") or {}).values():
+                if (":%d" % port) in str(h.get("Proxy", "")):
+                    out["https"] = True
+                    out["httpsUrl"] = "https://" + hp.replace(":443", "")
+    except Exception:
+        pass
+    return out
+
+
+def enable_https(port):
+    ts = find_tailscale()
+    if not ts:
+        return {"ok": False, "msg": "Tailscale ist auf dem Mac nicht installiert."}
+    try:
+        r = subprocess.run([ts, "serve", "--bg", str(port)], capture_output=True, text=True, timeout=40)
+    except subprocess.TimeoutExpired:
+        return {"ok": False, "msg": "Tailscale wartet auf eine Freigabe. Öffne die Tailscale-Verwaltung im Browser und erlaube HTTPS, dann nochmal tippen."}
+    txt = (r.stdout + "\n" + r.stderr).strip()
+    link = re.search(r"https://login\.tailscale\.com/\S+", txt)
+    if r.returncode != 0:
+        return {"ok": False, "msg": "HTTPS muss in deinem Tailscale-Konto einmal erlaubt werden." if link else (txt[:300] or "Unbekannter Fehler"),
+                "link": link.group(0) if link else ""}
+    return {"ok": True}
+
+
 def local_addresses():
     addrs = []
     if sys.platform == "darwin":
@@ -2179,6 +2281,7 @@ def main():
     print("  Cover aus dem Internet:", "an" if ONLINE.enabled else "aus")
     lib.scan()
 
+    Handler.port = args.port
     server = ThreadingHTTPServer(("0.0.0.0", args.port), Handler)
     server.daemon_threads = True
     print("\n  Öffne auf iPhone, Mac oder PC (gleiches WLAN):")
