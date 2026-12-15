@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="ru">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -547,7 +547,7 @@ html.welle{--accent:hsl(var(--ah,45) 95% 58%);--acc2:hsl(calc(var(--ah,45) + 30)
 <div class="dock" id="dock">
   <div class="mini glass hidden" id="mini" role="button">
     <div class="art" id="miniArt"></div>
-    <div class="meta"><div class="a" id="miniT"></div><div class="b" id="miniA"></div></div>
+    <div class="meta" translate="no"><div class="a" id="miniT"></div><div class="b" id="miniA"></div></div>
     <button class="iconbtn" data-act="toggle" id="miniPlay" aria-label="Abspielen/Pause"></button>
     <button class="iconbtn" data-act="next" id="miniNext" aria-label="Nächster Titel"></button>
     <div class="prog"><i id="miniProg"></i></div>
@@ -561,7 +561,7 @@ html.welle{--accent:hsl(var(--ah,45) 95% 58%);--acc2:hsl(calc(var(--ah,45) + 30)
     <button class="closebtn" id="pClose" aria-label="Schließen"><div class="grab"></div></button>
     <div class="big"><div class="art" id="pArt"></div></div>
     <div class="pinfo">
-      <div class="meta"><div class="a" id="pT"></div><div class="b" id="pA"></div></div>
+      <div class="meta" translate="no"><div class="a" id="pT"></div><div class="b" id="pA"></div></div>
       <button class="iconbtn hidden" id="pDis" aria-label="Nicht mögen"></button>
       <button class="iconbtn" id="pFav" aria-label="Favorit"></button>
       <button class="iconbtn" id="pMore" aria-label="Mehr"></button>
@@ -701,18 +701,237 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.4";
+const VERSION = "2.5";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
 const fmt = t => { if (!isFinite(t) || t < 0) t = 0; t = Math.floor(t); const h = Math.floor(t/3600), m = Math.floor(t%3600/60), s = t%60;
   return (h ? h + ":" + String(m).padStart(2,"0") : m) + ":" + String(s).padStart(2,"0"); };
 const initials = s => (String(s).trim().split(/\s+/).slice(0,2).map(w => w[0] || "").join("") || "♪").toUpperCase();
-const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
 const cmp = (a, b) => String(a).localeCompare(String(b), "de", {sensitivity:"base"});
-function toast(msg, ms = 2600) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), ms); }
+function toast(msg, ms = 2600) { const t = $("#toast"); t.textContent = tr(msg); t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), ms); }
 function store(k, v) { try { localStorage.setItem("hf_" + k, JSON.stringify(v)); } catch (e) {} }
 function load(k) { try { return JSON.parse(localStorage.getItem("hf_" + k)); } catch (e) { return null; } }
+/* ================= Sprache: Русский / Deutsch ================= */
+const LANG = () => load("lang") || "ru";
+const isRu = () => LANG() === "ru";
+const LOC = () => isRu() ? "ru-RU" : "de-DE";
+const RU_PLURAL = {
+  "Titel":["трек","трека","треков"], "Titeln":["трек","трека","треков"], "Album":["альбом","альбома","альбомов"], "Alben":["альбом","альбома","альбомов"],
+  "Minute":["минута","минуты","минут"], "Minuten":["минута","минуты","минут"], "Tag":["день","дня","дней"], "Tagen":["день","дня","дней"],
+  "Mal":["раз","раза","раз"], "Profil":["профиль","профиля","профилей"], "Profile":["профиль","профиля","профилей"],
+  "Korrektur":["исправление","исправления","исправлений"], "Korrekturen":["исправление","исправления","исправлений"],
+  "besseres Cover":["обложка получше","обложки получше","обложек получше"], "Cover":["обложка","обложки","обложек"],
+  "Lieblingssong":["любимая песня","любимые песни","любимых песен"], "Lieblingssongs":["любимая песня","любимые песни","любимых песен"],
+  "passender Titel":["подходящий трек","подходящих трека","подходящих треков"], "Titel gehört":["трек прослушан","трека прослушано","треков прослушано"],
+  "sichere übernehmen":["надёжное — применить","надёжных — применить","надёжных — применить"], "Sekunden":["секунда","секунды","секунд"],
+};
+function ruForm(n, f) { n = Math.abs(n) % 100; const d = n % 10; return n > 10 && n < 20 ? f[2] : d === 1 ? f[0] : d >= 2 && d <= 4 ? f[1] : f[2]; }
+function plural(n, one, many) {
+  if (isRu() && RU_PLURAL[one]) return n + " " + ruForm(n, RU_PLURAL[one]);
+  return n + " " + (n === 1 ? one : many);
+}
+const RU = {
+  "Jetzt hören":"Слушать", "Mediathek":"Медиатека", "Playlists":"Плейлисты", "Suche":"Поиск", "Meine Welle":"Моя волна",
+  "Meine Welle einstellen":"Настроить мою волну", "Einstellen":"Настроить", "Endlos Musik nach deinem Geschmack":"Бесконечная музыка на ваш вкус",
+  "Beschäftigung":"Занятие", "Charakter":"Характер", "Stimmung":"Настроение", "Keine":"Нет", "Alle":"Все", "Aufwachen":"Пробуждение", "Sport":"Спорт",
+  "Arbeit & Lernen":"Работа и учёба", "Unterwegs":"В дороге", "Party":"Вечеринка", "Einschlafen":"Засыпание", "Gemischt":"Смешанное", "Lieblinge":"Любимое",
+  "Unbekanntes":"Незнакомое", "Beliebt":"Популярное", "Fröhlich":"Весёлое", "Energie":"Энергия", "Ruhig":"Спокойное", "Romantisch":"Романтика",
+  "Nachdenklich":"Задумчивое", "Zurücksetzen":"Сбросить", "Los geht's":"Поехали", "Für dich":"Для вас", "Playlist des Tages":"Плейлист дня",
+  "Lieblinge und Neues, jeden Tag frisch":"Любимое и новое, каждый день свежее", "Déjà-vu":"Дежавю", "Lange nicht gehört – erinnerst du dich?":"Давно не слушали — помните?",
+  "Neu bei dir":"Новое у вас", "Frisch hinzugefügt, noch nicht gehört":"Недавно добавлено, ещё не слушали", "Versteck":"Тайник",
+  "Ungehörte Schätze deiner Lieblingskünstler":"Неслушанные сокровища любимых исполнителей", "Nach Laune":"По настроению", "Gute Laune":"Хорошее настроение",
+  "Entspannt":"Расслабление", "Konzentration":"Концентрация", "Weiterhören":"Продолжить", "Zuletzt gespielt":"Недавно играло", "Mixe":"Миксы",
+  "Alles zufällig":"Всё вперемешку", "Lieblings-Mix":"Любимый микс", "Neu entdecken":"Открыть новое", "Selten gehörte Titel":"Редко слушаемые треки",
+  "Rückblick":"Итоги", "Dein Jahr":"Ваш год", "(App Store) und mit demselben Konto anmelden – für das iPhone deines Vaters genauso, oder ihn unter „Users → Invite“ einladen.":"(App Store) и войдите с тем же аккаунтом — для iPhone вашего отца так же, или пригласите его через „Users → Invite“.", "iCloud Drive/Musik":"iCloud Drive/Музыка", "Top-Songs, Minuten und mehr":"Топ-песни, минуты и многое другое", "Zuletzt hinzugefügt":"Недавно добавлено",
+  "Meistgespielt":"Чаще всего", "Gefällt dir Domik?":"Нравится Domik?", "Kostenlos, werbefrei und mit Liebe gebaut.":"Бесплатно, без рекламы и с любовью.",
+  "Weiterempfehlen":"Рекомендовать", "Kaffee spendieren":"Угостить кофе", "Passt gerade":"Сейчас подходит", "Passt gerade:":"Сейчас подходит:",
+  "Domik hört deine Musik an":"Domik слушает вашу музыку", "Lieblingssongs":"Любимые песни", "Interpreten":"Исполнители", "Alben":"Альбомы", "Titel":"Треки",
+  "Genres":"Жанры", "Heruntergeladen":"Загружено", "Jahresrückblick":"Итоги года", "Bibliothek verbessern":"Улучшить медиатеку", "Aufräumen (Doppelte)":"Уборка (дубликаты)",
+  "Aufräumen":"Уборка", "Wecker":"Будильник", "Album":"Альбом", "Interpret":"Исполнитель", "Genre":"Жанр", "Jahr":"Год", "Playlist":"Плейлист",
+  "Abspielen":"Слушать", "Zufällig":"Вперемешку", "Zufällig abspielen":"Слушать вперемешку", "Alben":"Альбомы", "Top-Titel":"Лучшие треки",
+  "Neue Playlist":"Новый плейлист", "Für die Familie":"Для семьи", "Familie":"Семья", "Familien-Playlist":"Семейный плейлист",
+  "Lege eine Playlist an und füge Titel über ⋯ → „Zur Playlist hinzufügen“ hinzu.":"Создайте плейлист и добавляйте треки через ⋯ → «Добавить в плейлист».",
+  "Noch leer":"Пока пусто", "Füge Titel oder ganze Alben über ⋯ → „Zur Playlist hinzufügen“ hinzu.":"Добавляйте треки или альбомы через ⋯ → «Добавить в плейлист».",
+  "Noch keine Lieblingssongs":"Пока нет любимых песен", "Tippe beim Abspielen auf das Herz oder im Menü ⋯ auf „Zu Lieblingssongs“.":"Нажмите на сердце во время воспроизведения или в меню ⋯ — «В любимые».",
+  "Was möchtest du hören?":"Что хотите послушать?", "Durchsucht Titel, Interpreten und Alben.":"Ищет треки, исполнителей и альбомы.", "Nichts gefunden":"Ничего не найдено",
+  "Stimmungen":"Настроения", "Domik versteht":"Domik понял", "Passende Musik abspielen":"Включить подходящую музыку",
+  "Dazu habe ich noch nichts Passendes gefunden":"Пока ничего подходящего не нашлось", "– die Klanganalyse läuft noch":"— анализ звука ещё идёт",
+  "⏩ schnell":"⏩ быстро", "🐢 langsam":"🐢 медленно", "🔊 kraftvoll":"🔊 мощно", "🔉 leise":"🔉 тихо", "💃 tanzbar":"💃 танцевально",
+  "Tippen zum Abspielen · Domik ordnet nach Genre zu, du kannst über ⋯ → „Stimmung zuordnen“ nachhelfen.":"Нажмите, чтобы слушать · Domik распределяет по звуку и жанру, поправить можно через ⋯ → «Задать настроение».",
+  "Noch keine Titel":"Пока нет треков", "Öffne bei einem Album oder Titel das Menü ⋯ und wähle „Stimmung zuordnen“.":"Откройте меню ⋯ у альбома или трека и выберите «Задать настроение».",
+  "Keine Genres gefunden":"Жанры не найдены", "Deine Musikdateien haben noch keine Genre-Angaben.":"В ваших файлах пока нет данных о жанре.",
+  "Sortieren nach":"Сортировать по", "Sortieren":"Сортировка", "Zurück":"Назад", "Mehr":"Ещё", "Fertig":"Готово", "Schließen":"Закрыть",
+  "Einstellungen":"Настройки", "Musik-Ordner":"Папки с музыкой", "Ordner hinzufügen":"Добавить папку",
+  "Du kannst mehrere Ordner aus iCloud Drive hinzufügen, z. B. für Hörspiele.":"Можно добавить несколько папок из iCloud Drive, например для аудиоспектаклей.",
+  "Speichern & aktualisieren":"Сохранить и обновить", "Cover":"Обложки", "Cover aus dem Internet laden":"Загружать обложки из интернета",
+  "Fehlende Album-Cover von Apple holen":"Брать недостающие обложки у Apple", "Fehlende Cover erneut suchen":"Снова искать недостающие обложки",
+  "Eigene Bilder haben Vorrang: Lege eine":"Свои картинки важнее: положите", "in den Album-Ordner.":"в папку альбома.",
+  "Klanganalyse (KI)":"Анализ звука (ИИ)", "Musik anhören & analysieren":"Слушать и анализировать музыку", "Alles neu analysieren":"Проанализировать всё заново",
+  "Läuft komplett auf deinem Mac – nichts wird ins Internet geschickt. Domik misst Tempo, Energie, Klangfarbe und Rhythmus und nutzt das für Stimmungen, Song-Radio und die Suche.":"Работает полностью на вашем Mac — ничего не отправляется в интернет. Domik измеряет темп, энергию, тембр и ритм и использует это для настроений, радио и поиска.",
+  "Zugang":"Доступ", "Zugang von unterwegs":"Доступ вне дома", "Tailscale, Adressen und Passwort":"Tailscale, адреса и пароль", "Profil":"Профиль",
+  "Mit Musik vom Mac aufwachen":"Просыпаться под музыку с Mac", "Klang & Darstellung":"Звук и оформление", "Großschrift":"Крупный шрифт",
+  "Größere Schrift und Knöpfe":"Крупнее текст и кнопки", "Übergang zwischen Titeln":"Переход между треками", "Design":"Оформление", "Equalizer":"Эквалайзер",
+  "Sparmodus für ältere iPhones":"Экономный режим для старых iPhone", "Auf diesem iPhone empfohlen":"Рекомендуется на этом iPhone",
+  "Weniger Effekte, läuft flüssiger":"Меньше эффектов, работает плавнее", "Die Einstellungen hier gelten nur für dieses Gerät.":"Эти настройки действуют только на этом устройстве.",
+  "Über Domik":"О Domik", "Domik weiterempfehlen":"Рекомендовать Domik", "Link an Familie und Freunde schicken":"Отправить ссылку семье и друзьям",
+  "Einen Kaffee spendieren":"Угостить кофе", "Per PayPal unterstützen":"Поддержать через PayPal", "Mit Liebe gebaut von Dennis Hermann":"С любовью от Дениса Германа",
+   "Welle – schwarz, klar, Meine Welle im Mittelpunkt":"Волна — чёрный, чистый, «Моя волна» в центре",
+  "Aurora – Liquid Glass, Farben aus dem Cover":"Аврора — жидкое стекло, цвета из обложки", "Klassisch – schlicht und sparsam":"Классика — просто и экономно",
+  "Welle (neu)":"Волна (новое)", "Aurora":"Аврора", "Klassisch":"Классика", "Aus":"Выкл.", "An":"Вкл.",
+  "Liedtext wird gesucht …":"Ищем текст песни …", "🎻 Instrumental – kein Text":"🎻 Инструментал — без текста",
+  "Keine Internetverbindung am Mac – später nochmal versuchen":"У Mac нет интернета — попробуйте позже", "Für diesen Titel wurde kein Liedtext gefunden":"Текст для этого трека не найден",
+  "Liedtext: lrclib.net":"Текст: lrclib.net", "Als Nächstes":"Далее", "Leeren":"Очистить", "Läuft gerade":"Сейчас играет", "Keine weiteren Titel":"Больше нет треков",
+  "Song-Radio starten":"Включить радио по треку", "Nicht mögen (nicht mehr in Meine Welle)":"Не нравится (убрать из Моей волны)", "Als Nächstes spielen":"Играть следующим",
+  "Später spielen":"Играть позже", "Zur Playlist hinzufügen …":"Добавить в плейлист …", "Zu Lieblingssongs":"В любимые", "Aus Lieblingssongs entfernen":"Убрать из любимых",
+  "Zum Album":"К альбому", "Zum Interpreten":"К исполнителю", "Stimmung zuordnen …":"Задать настроение …", "Aufs Gerät laden":"Загрузить на устройство",
+  "Vom Gerät entfernen":"Удалить с устройства", "Infos bearbeiten …":"Изменить данные …", "Aus Playlist entfernen":"Убрать из плейлиста",
+  "Alle zu Lieblingssongs":"Все в любимые", "Als Hörspiel behandeln":"Считать аудиоспектаклем", "Nicht als Hörspiel behandeln":"Не считать аудиоспектаклем",
+  "Album bearbeiten …":"Изменить альбом …", "Cover ändern …":"Сменить обложку …", "Umbenennen":"Переименовать", "Playlist löschen":"Удалить плейлист",
+  "Für die Familie freigeben":"Открыть для семьи", "Nur für mich (nicht mehr teilen)":"Только для меня (не делиться)", "Wirklich löschen?":"Точно удалить?",
+  "Ja, Playlist löschen":"Да, удалить плейлист", "Abbrechen":"Отмена", "Neue Playlist …":"Новый плейлист …", "Neue Familien-Playlist …":"Новый семейный плейлист …",
+  "Hinzufügen zu":"Добавить в", "Neue Familien-Playlist":"Новый семейный плейлист", "Erstellen":"Создать", "Speichern":"Сохранить", "Playlist umbenennen":"Переименовать плейлист",
+  "Stimmung für diesen Titel":"Настроение этого трека", "Stimmung fürs ganze Album":"Настроение всего альбома", "Wer hört?":"Кто слушает?",
+  "Neues Profil …":"Новый профиль …", "Dieses Profil bearbeiten …":"Изменить этот профиль …", "Neues Profil":"Новый профиль", "Profil bearbeiten":"Изменить профиль",
+  "Name":"Имя", "Bild":"Картинка", "Farbe":"Цвет", "Anlegen":"Создать", "Löschen":"Удалить",
+  "Jedes Profil hat eigene Lieblingssongs, Playlists und Vorschläge.":"У каждого профиля свои любимые песни, плейлисты и рекомендации.",
+  "Schlaf-Timer":"Таймер сна", "Timer ausschalten":"Выключить таймер", "Am Ende des Titels":"В конце трека", "Titelende":"Конец трека",
+  "Wiedergabe auf":"Воспроизведение на", "Dieses Gerät":"Это устройство", "Mac mini (Lautsprecher)":"Mac mini (динамики)", "Mac mini – nur auf dem Mac verfügbar":"Mac mini — доступно только на Mac",
+  "am Mac":"на Mac", "Mac":"Mac", "Infos bearbeiten":"Изменить данные", "Titel-Nr.":"№ трека", "Album-Interpret":"Исполнитель альбома",
+  "Die Änderung speichert Domik auf dem Mac – deine Originaldatei bleibt unverändert.":"Domik сохраняет изменения на Mac — исходный файл не меняется.",
+  "Album bearbeiten":"Изменить альбом", "Titel. Die Dateien bleiben unverändert.":"трекам. Файлы не меняются.", "Gilt für alle":"Применяется ко всем",
+  "Gleicher Titel vom gleichen Interpreten. „Ausblenden“ versteckt den Titel nur in Domik – es wird nichts gelöscht.":"Одинаковый трек одного исполнителя. «Скрыть» прячет трек только в Domik — ничего не удаляется.",
+  "Alles sauber ✨":"Всё чисто ✨", "Keine doppelten Titel gefunden.":"Дубликатов не найдено.", "Ausblenden":"Скрыть", "Einblenden":"Показать", "Ausgeblendet":"Скрытые",
+  "Bibliothek verbessern ":"Улучшить медиатеку", "Abgleich starten":"Начать сверку", "Neue Alben prüfen":"Проверить новые альбомы", "Alles neu prüfen":"Проверить всё заново",
+  "Abgleich läuft":"Идёт сверка", "Alles übernehmen":"Применить всё", "✓ Album übernehmen":"✓ Применить альбом", "Ignorieren":"Игнорировать", "unsicher":"неточно",
+  "Alles bestens ✨":"Всё отлично ✨", "Übernehmen":"Применить",
+  "Domik vergleicht deine Alben mit dem iTunes-Katalog von Apple und schlägt richtige Titel, Interpreten, Jahr, Genre und hochauflösende Cover vor. Übernommen wird nur, was du bestätigst – deine Dateien bleiben unverändert.":"Domik сверяет ваши альбомы с каталогом iTunes от Apple и предлагает правильные названия, исполнителей, год, жанр и обложки в высоком разрешении. Применяется только то, что вы подтвердите — файлы не меняются.",
+  "Apple erlaubt etwa 10 Alben pro Minute – du kannst die App ruhig schließen, der Mac arbeitet weiter.":"Apple разрешает около 10 альбомов в минуту — приложение можно закрыть, Mac продолжит работу.",
+  "Wecker an":"Будильник вкл.", "Wecker aus":"Будильник выкл.", "Weckt dich mit Musik vom Mac":"Будит музыкой с Mac", "Tippen zum Einschalten":"Нажмите, чтобы включить",
+  "Tage":"Дни", "Musik":"Музыка", "Jetzt testen":"Проверить сейчас", "Mo":"Пн", "Di":"Вт", "Mi":"Ср", "Do":"Чт", "Fr":"Пт", "Sa":"Сб", "So":"Вс",
+  "☀️ Gute Laune":"☀️ Хорошее настроение", "🌿 Entspannt":"🌿 Расслабление", "⚡ Energie":"⚡ Энергия", "❤️ Lieblingssongs":"❤️ Любимые песни", "🔀 Alles zufällig":"🔀 Всё вперемешку",
+  "Lautstärke am Ende:":"Громкость в конце:", "Langsam lauter werden:":"Плавно громче:",
+  "Hinweis: Ein iPhone kann eine Web-App nicht im Ruhezustand aufwecken – deshalb klingelt der Wecker am Mac. Zum Ausschalten im Player „Wiedergabe auf“ → Mac → Pause, oder Domik am Mac stoppen.":"Важно: iPhone не может разбудить веб-приложение в режиме сна — поэтому будильник звонит на Mac. Выключить: в плеере «Воспроизведение на» → Mac → Пауза.",
+  "Der Wecker spielt über die Lautsprecher deines Mac mini (oder dessen AirPlay-Ausgabe). Dafür muss Domik auf einem Mac laufen.":"Будильник играет через динамики Mac mini (или его выход AirPlay). Для этого Domik должен работать на Mac.",
+  "Mit Tailscale erreichst du Domik überall – verschlüsselt und nur für deine eigenen Geräte. Am Speedport musst du nichts ändern.":"С Tailscale Domik доступен везде — зашифровано и только для ваших устройств. Роутер настраивать не нужно.",
+  "Einrichtung":"Настройка", "Tailscale auf dem Mac mini installieren":"Установить Tailscale на Mac mini", "App von tailscale.com oder aus dem Mac App Store, dann anmelden.":"Приложение с tailscale.com или из Mac App Store, затем войти.",
+  "Tailscale auf dem Mac mini verbunden":"Tailscale на Mac mini подключён", "Tailscale-App am Mac öffnen und auf „Connect“ klicken.":"Откройте Tailscale на Mac и нажмите «Connect».",
+  "Tailscale aufs iPhone":"Tailscale на iPhone", "Sichere https-Adresse einschalten":"Включить защищённый адрес https", "(empfohlen)":"(рекомендуется)",
+  "https jetzt einschalten":"Включить https", "Passwort für Domik":"Пароль для Domik", "Ist gesetzt – fremde Geräte kommen nicht rein.":"Установлен — чужие устройства не войдут.",
+  "Noch keins gesetzt.":"Пока не установлен.", "Passwort festlegen":"Установить пароль", "Passwort ändern":"Сменить пароль", "Entfernen":"Убрать",
+  "Nochmal prüfen":"Проверить ещё раз", "Adressen":"Адреса", "Unterwegs (empfohlen)":"Вне дома (рекомендуется)", "Unterwegs über Tailscale":"Вне дома через Tailscale",
+  "Nur im Heimnetz":"Только в домашней сети", "Kopieren":"Копировать", "Adresse teilen":"Поделиться адресом",
+  "Für den Home-Bildschirm – funktioniert zu Hause und unterwegs.":"Для экрана «Домой» — работает дома и вне дома.",
+  "Tipp: Wenn du die https-Adresse benutzt, lösche das alte Domik-Symbol vom Home-Bildschirm und füge es über die neue Adresse neu hinzu. Dann funktioniert Domik zu Hause und unterwegs gleich.":"Совет: если пользуетесь адресом https, удалите старый значок Domik с экрана «Домой» и добавьте заново по новому адресу.",
+  "Noch nichts geladen":"Пока ничего не загружено", "Öffne bei einem Album oder einer Playlist das Menü ⋯ und wähle „Aufs Gerät laden“.":"Откройте меню ⋯ у альбома или плейлиста и выберите «Загрузить на устройство».",
+  "Kein Zugriff auf iCloud Drive":"Нет доступа к iCloud Drive", "macOS lässt Domik deine Musik noch nicht lesen.":"macOS пока не даёт Domik читать вашу музыку.",
+  "Einmalig am":"Один раз на", "Festplattenvollzugriff":"Полный доступ к диску", "Noch kein Ordner gewählt":"Папка ещё не выбрана", "Noch keine Musik":"Пока нет музыки",
+  "Tippe oben auf das Zahnrad und wähle deinen Musik-Ordner aus iCloud Drive.":"Нажмите на шестерёнку вверху и выберите папку с музыкой в iCloud Drive.",
+  "Lege MP3-, M4A- oder FLAC-Dateien in deinen Musik-Ordner.":"Положите файлы MP3, M4A или FLAC в папку с музыкой.",
+  "Diesen Ordner nehmen":"Выбрать эту папку", "Keine Unterordner":"Нет вложенных папок", "Bitte Passwort eingeben":"Введите пароль", "Passwort":"Пароль", "Anmelden":"Войти",
+  "Server nicht erreichbar":"Сервер недоступен", "Läuft Domik auf dem Mac mini?":"Запущен ли Domik на Mac mini?",
+  "Dein Song des Jahres":"Ваша песня года", "Deine Top-Songs":"Ваши топ-песни", "Die liefen am meisten":"Звучали чаще всего", "Deine Top-Interpreten":"Ваши топ-исполнители",
+  "Dein Sound":"Ваш звук", "Übers Jahr":"За год", "Dein Hör-Typ":"Ваш тип слушателя", "Danke fürs Hören! 🎶":"Спасибо, что слушаете! 🎶", "Teilen":"Поделиться", "Top-Songs":"Топ-песни",
+  "Nachteule":"Сова", "Frühaufsteher":"Жаворонок", "Tagmensch":"Дневной человек", "Du hörst am liebsten, wenn andere schlafen.":"Вы любите слушать, когда другие спят.",
+  "Dein Tag beginnt mit Musik.":"Ваш день начинается с музыки.", "Musik begleitet dich durch den Tag.":"Музыка сопровождает вас весь день.",
+  "Mai":"Май", 
+  "Jan":"Янв", "Feb":"Фев", "Mär":"Мар", "Apr":"Апр", "Jun":"Июн", "Jul":"Июл", "Aug":"Авг", "Sep":"Сен", "Okt":"Окт", "Nov":"Ноя", "Dez":"Дек",
+  "Flach":"Ровно", "Bass+":"Бас+", "Höhen+":"Высокие+", "Sprache":"Речь", "Rock":"Рок", "Pop":"Поп", "Jazz":"Джаз", "Klassik":"Классика", "Loudness":"Громкость", "Nachts":"Ночью", "Eigene":"Своя",
+  "Heimnetz":"Домашняя сеть", "Weiterhören · ":"Продолжить · ", "Fortsetzen":"Продолжить", "gehört":"прослушано", "Hörspiel":"Аудиоспектакль",
+  "Auf diesem Mac nicht verfügbar":"На этом Mac недоступно", "Hört gerade zu …":"Слушает …", "Profil wechseln":"Сменить профиль", "Aktualisieren":"Обновить",
+  "Nicht mögen":"Не нравится", "Abspielen/Pause":"Пуск/пауза", "Nächster Titel":"Следующий трек", "Vorheriger Titel":"Предыдущий трек", "Favorit":"Избранное", "Liedtext":"Текст песни", "Ergebnis":"Результат", "Verbessern":"Улучшить", "Für die Familie ":"Для семьи",
+  "Neue Playlist ":"Новый плейлист", "Alle entfernen":"Удалить всё", "Geräte":"Устройства",
+};
+/* Bruchstücke in zusammengesetzten Texten (längste zuerst) */
+const RU_PHRASES = Object.entries({
+  "zufällig gemischt":"вперемешку", "· sortiert nach":"· сортировка:", "sortiert nach":"сортировка:", "offline verfügbar":"доступны офлайн", "korrigiert":"исправлено",
+  "aufs Gerät …":"на устройство …", "auf diesem Gerät":"на этом устройстве", "geprüft – keine Verbesserungen gefunden.":"проверено — улучшений не найдено.",
+  "gibt es noch keine Wiedergaben in diesem Profil":"в этом профиле пока нет прослушиваний", "Titeln analysiert":"треков проанализировано", "Titeln":"треков",
+  "MB belegt":"МБ занято", "Minuten Musik":"минут музыки", " ersetzt":" заменено", "Alben geprüft":"альбомов проверено", "tippen zum Wechseln":"нажмите, чтобы сменить",
+  "nächster Titel wird vorgeladen":"следующий трек загружается заранее", "s ein-/ausblenden":"с плавно", "(Blenden nur am Mac/PC)":"(плавность только на Mac/ПК)",
+  "kostenlos und werbefrei":"бесплатно и без рекламы", "Dein Domik-Jahr":"Ваш год в Domik", "noch ":"ещё ", " von ":" из ", "Gute Laune":"Хорошее настроение",
+  "Lieblings-Genres:":"Любимые жанры:", "Meistens:":"Чаще всего:", "Am meisten im":"Больше всего в", "Weiterhören":"Продолжить", "Familien-Playlist":"Семейный плейлист",
+  "Playlist":"Плейлист", "Cover":"Обложка", "neu":"новая", "kraftvoll":"мощно", "ruhig":"спокойно", "ausgewogen":"сбалансированно", "tanzbar":"танцевально",
+  "an ":"за ", "unsicher":"неточно", "Konzentration":"Концентрация", "Entspannt":"Расслабление", "Energie":"Энергия", "Einschlafen":"Засыпание", "Romantisch":"Романтика", "Nachdenklich":"Задумчивое",
+  "Lieblinge":"Любимое", "Unbekanntes":"Незнакомое", "Beliebt":"Популярное", "Fröhlich":"Весёлое", "Ruhig":"Спокойное", "Aufwachen":"Пробуждение", "Arbeit & Lernen":"Работа и учёба",
+  "Unterwegs":"В дороге", "Party":"Вечеринка", "Sport":"Спорт", "Dein Jahr":"Ваш год", "-Mix":"-микс", "Passt gerade:":"Сейчас подходит:", "Lieblingssongs":"Любимые песни", "Hallo":"Привет", "Mal":"раз",
+}).sort((a, b) => b[0].length - a[0].length);
+/* Ganze Sätze mit Platzhaltern */
+const RU_MON = {Januar:"январе", Februar:"феврале", März:"марте", April:"апреле", Mai:"мае", Juni:"июне", Juli:"июле", August:"августе", September:"сентябре", Oktober:"октябре", November:"ноябре", Dezember:"декабре"};
+const RU_PATTERNS = [
+  [/^Jahresrückblick (\d+)$/, "Итоги года $1"], [/^Am meisten im (\S+)$/, (m, mo) => "Больше всего в " + (RU_MON[mo] || mo)],
+  [/^Zu „(.+)“ hinzugefügt$/, "Добавлено в «$1»"], [/^(.+) Hallo (.+)!$/, "$1 Привет, $2!"], [/^⏰ Wecker gestellt auf (.+) Uhr$/, "⏰ Будильник на $1"],
+  [/^Keine Treffer für „(.+)“\.?$/, "Ничего не найдено по запросу «$1»"], [/^Für (\d+) gibt es noch keine Wiedergaben in diesem Profil$/, "За $1 год в этом профиле пока нет прослушиваний"],
+  [/^Musik stoppt in (\d+) Minuten$/, "Музыка остановится через $1 мин"], [/^(\d+) Minuten$/, "$1 мин"], [/^(\d+) min$/, "$1 мин"], [/^(\d+) Sekunden$/, "$1 сек"],
+  [/^Tempo ([\d,]+)×$/, "Темп $1×"], [/^(\d+) von (\d+) geladen …$/, "Загружено $1 из $2 …"], [/^(\d+) von (\d+) Alben geprüft · (\d+) %$/, "Проверено $1 из $2 альбомов · $3 %"],
+  [/^Hört gerade zu … (\d+) von (\d+) Titeln$/, "Слушает … $1 из $2 треков"], [/^(\d+) von (\d+) Titeln analysiert$/, "Проанализировано $1 из $2 треков"],
+  [/^Stimmung – (\d+) Titel$/, "Настроение"], [/^Domik (\d[\d.]*) · kostenlos und werbefrei$/, "Domik $1 · бесплатно и без рекламы"],
+  [/^🌊 Meine Welle – (.+)$/, "🌊 Моя волна – $1"], [/^🌊 Welle angepasst – (.+)$/, "🌊 Волна настроена – $1"], [/^📻 Radio zu „(.+)“$/, "📻 Радио по «$1»"],
+  [/^Noch keine Titel für „(.+)“ – ordne sie über ⋯ → Stimmung zu$/, "Пока нет треков для «$1» — задайте через ⋯ → Настроение"],
+  [/^Speicher voll oder Verbindung weg – (\d+) Titel geladen$/, "Память заполнена или нет связи — загружено $1"],
+];
+const RU_TOAST = {
+  "Zu Lieblingssongs hinzugefügt":"Добавлено в любимые", "Aus Lieblingssongs entfernt":"Убрано из любимых", "Wird als Nächstes gespielt":"Будет играть следующим",
+  "Wird später gespielt":"Будет играть позже", "👎 Kommt nicht mehr in deiner Welle":"👎 Больше не будет в вашей волне", "Bibliothek wird aktualisiert …":"Медиатека обновляется …",
+  "Bibliothek aktualisiert":"Медиатека обновлена", "Gespeichert – Bibliothek wird aktualisiert …":"Сохранено — медиатека обновляется …", "Fertig":"Готово",
+  "Ordner hinzugefügt – jetzt speichern":"Папка добавлена — теперь сохраните", "Falsches Passwort":"Неверный пароль", "Adresse kopiert":"Адрес скопирован",
+  "Schlaf-Timer aus":"Таймер сна выключен", "Stoppt nach diesem Titel":"Остановится после этого трека", "Schlaf-Timer: gute Nacht 🌙":"Таймер сна: спокойной ночи 🌙",
+  "Gespeichert – wird übernommen …":"Сохранено — применяется …", "Zurückgesetzt":"Сброшено", "Neues Cover gespeichert":"Новая обложка сохранена", "Cover wird hochgeladen …":"Обложка загружается …",
+  "Ausgeblendet":"Скрыто", "Wieder eingeblendet":"Снова показано", "Spielt jetzt am Mac mini":"Играет на Mac mini", "Spielt wieder auf diesem Gerät":"Снова играет на этом устройстве",
+  "Mac nicht erreichbar":"Mac недоступен", "Großschrift an":"Крупный шрифт вкл.", "Großschrift aus":"Крупный шрифт выкл.", "Sparmodus an":"Экономный режим вкл.", "Sparmodus aus":"Экономный режим выкл.",
+  "Entfernt":"Убрано", "Umbenannt":"Переименовано", "Playlist gelöscht":"Плейлист удалён", "Profil gelöscht":"Профиль удалён", "Vom Gerät entfernt":"Удалено с устройства",
+  "Schon alles auf diesem Gerät":"Всё уже на устройстве", "Es wird bereits geladen …":"Уже загружается …", "Abgleich gestartet – läuft im Hintergrund":"Сверка запущена — идёт в фоне",
+  "Wird übernommen …":"Применяется …", "Wird eingeschaltet …":"Включается …", "✓ https ist an":"✓ https включён", "Aktualisiert":"Обновлено", "Passwort entfernt":"Пароль удалён",
+  "Passwort gespeichert – andere Geräte fragen beim nächsten Öffnen einmal danach":"Пароль сохранён — другие устройства спросят его один раз",
+  "Noch zu wenig Musik für eine Welle":"Пока мало музыки для волны", "Zu wenig Musik für ein Radio":"Мало музыки для радио", "Text kopiert":"Текст скопирован",
+  "Klanganalyse läuft im Hintergrund":"Анализ звука идёт в фоне", "Klanganalyse aus":"Анализ звука выключен", "Domik hört deine Musik neu an …":"Domik заново слушает вашу музыку …",
+  "Cover werden im Hintergrund gesucht":"Обложки ищутся в фоне", "Cover-Suche aus":"Поиск обложек выключен", "Suche läuft im Hintergrund – Cover erscheinen nach und nach":"Поиск идёт в фоне — обложки появятся постепенно",
+  "Für diese Auswahl gibt es keine Titel":"Для этого выбора нет треков", "Nur verfügbar, wenn Domik auf einem Mac läuft":"Доступно, только если Domik работает на Mac",
+  "AirPlay nicht verfügbar":"AirPlay недоступен", "Equalizer wird hier nicht unterstützt":"Эквалайзер здесь не поддерживается",
+  "Titel konnte nicht geladen werden – evtl. noch in iCloud. Gleich nochmal versuchen.":"Трек не загрузился — возможно, ещё в iCloud. Попробуйте чуть позже.",
+  "Der Mac spielt jetzt – zum Stoppen: Wiedergabe auf → Mac → Pause":"Mac играет — остановить: Воспроизведение на → Mac → Пауза",
+  "Alle Profile sehen diese Playlist":"Все профили видят этот плейлист", "Nur noch in deinem Profil":"Теперь только в вашем профиле",
+  "Wird jetzt als Hörspiel behandelt: Stelle merken, 15 s spulen, Tempo":"Теперь это аудиоспектакль: запоминает место, перемотка 15 с, темп",
+  "Wird wieder als Musik behandelt":"Снова считается музыкой", "Sprache: Deutsch":"Sprache: Deutsch",
+};
+function trRu(text) {
+  const tt = text.trim(); if (!tt) return text;
+  const lead = text.slice(0, text.indexOf(tt[0])), trail = text.slice(text.lastIndexOf(tt[tt.length - 1]) + 1);
+  const wrap = x => lead + x + trail;
+  if (RU[tt]) return wrap(RU[tt]);
+  if (RU_TOAST[tt]) return wrap(RU_TOAST[tt]);
+  for (const [re, rep] of RU_PATTERNS) if (re.test(tt)) return wrap(tt.replace(re, rep));
+  if (/ · | – /.test(tt)) { const parts = tt.split(/( · | – )/); const out = parts.map(p => / · | – /.test(p) ? p : trRu(p)); const j = out.join(""); if (j !== tt) return wrap(j); }
+  let x = tt;
+  x = x.replace(/(\d+) (Titel gehört|passende Titel|bessere Cover|Lieblingssongs|Lieblingssong|Korrekturen|Korrektur|Profile|Profil|Titeln|Titel|Alben|Album|Minuten|Tagen|Tag|Mal)\b/g,
+    (m, n, w) => { const key = {"passende Titel":"passender Titel", "bessere Cover":"besseres Cover"}[w] || w; return RU_PLURAL[key] ? n + " " + ruForm(+n, RU_PLURAL[key]) : m; });
+  for (const [de, ru] of RU_PHRASES) if (x.includes(de)) x = x.split(de).join(ru);
+  return wrap(x);
+}
+const tr = s => isRu() ? trRu(String(s)) : s;
+window.tr = tr;
+/* Übersetzt sichtbare Texte; Titel, Interpreten usw. sind mit translate="no" geschützt */
+function translateTree(root) {
+  if (!isRu() || !root) return;
+  const skip = el => el.closest && el.closest('[translate="no"],script,style,textarea,input,code');
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {acceptNode:n => n.nodeValue.trim() && !skip(n.parentElement) ? 1 : 2});
+  const nodes = []; while (walk.nextNode()) nodes.push(walk.currentNode);
+  nodes.forEach(n => { const v = trRu(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; });
+  (root.querySelectorAll ? root.querySelectorAll("[placeholder],[aria-label]") : []).forEach(el => {
+    if (skip(el.parentElement || el) && el.getAttribute("translate") === "no") return;
+    for (const a of ["placeholder", "aria-label"]) { const v = el.getAttribute(a); if (v) { const t = trRu(v); if (t !== v) el.setAttribute(a, t); } }
+  });
+}
+let trBusy = false;
+new MutationObserver(ms => {
+  if (!isRu() || trBusy) return; trBusy = true;
+  try { ms.forEach(m => { m.addedNodes.forEach(n => { if (n.nodeType === 1) translateTree(n); else if (n.nodeType === 3 && n.parentElement && !n.parentElement.closest('[translate="no"]')) { const v = trRu(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; } });
+    if (m.type === "characterData" && m.target.parentElement && !m.target.parentElement.closest('[translate="no"]')) { const v = trRu(m.target.nodeValue); if (v !== m.target.nodeValue) m.target.nodeValue = v; } }); }
+  finally { trBusy = false; }
+}).observe(document.documentElement, {childList:true, subtree:true, characterData:true});
+document.documentElement.lang = isRu() ? "ru" : "de";
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => translateTree(document.body)); else setTimeout(() => translateTree(document.body));
+
 async function api(path, body) {
   const headers = {"X-Domik-Profil": encodeURIComponent(load("profile") || "")};
   if (body) headers["Content-Type"] = "application/json";
@@ -726,11 +945,11 @@ const coverUrl = (aid, size) => `/api/cover/${aid}?s=${size}`;
 function coverImg(aid, size = 160) { return A[aid] && A[aid].cover ? `<img src="${coverUrl(aid, size)}" loading="lazy" decoding="async" alt="" onerror="this.remove()">` : ""; }
 function albumArt(aid, size = 320) {
   const a = A[aid] || {title:"?", artist:""};
-  return `<div class="art"><div class="ph" style="--h:${hue(a.title + a.artist)}">${esc(a.title)}</div>${coverImg(aid, size)}</div>`;
+  return `<div class="art"><div class="ph" translate="no" style="--h:${hue(a.title + a.artist)}">${esc(a.title)}</div>${coverImg(aid, size)}</div>`;
 }
 function smallAlbumArt(aid, round) {
   const a = A[aid] || {title:"?", artist:""};
-  return `<div class="art ${round ? "round" : ""}"><div class="ph" style="--h:${hue(a.title + a.artist)}">${esc(initials(round ? a.artist : a.title))}</div>${coverImg(aid)}</div>`;
+  return `<div class="art ${round ? "round" : ""}"><div class="ph" translate="no" style="--h:${hue(a.title + a.artist)}">${esc(initials(round ? a.artist : a.title))}</div>${coverImg(aid)}</div>`;
 }
 function iconArt(icon, h, extra = "") { return `<div class="art ${extra}"><div class="ph ic" style="--h:${h}">${icon}</div></div>`; }
 function listArt(ids, fallbackIcon, h) {
@@ -1085,10 +1304,10 @@ function trackRow(t, i, o = {}) {
   const lead = o.num ? `<span class="no">${t.track || i + 1}</span>` : smallAlbumArt(t.albumId);
   const sub = o.num ? (t.artist !== (A[t.albumId] || {}).artist ? t.artist : "") : t.artist + " · " + t.album;
   return `<div class="li" data-play="${t.id}" data-ctx="${o.ctx || ""}">${lead}
-    <div class="meta"><div class="a">${FAV.has(t.id) ? `<span class="heart-s">${I.heartF}</span>` : ""}${esc(t.title)}${t.cloud ? I.cloud : ""}${OFF.has(t.id) ? `<span class="dl">${I.done}</span>` : ""}</div>${sub ? `<div class="b">${esc(sub)}</div>` : ""}</div>
+    <div class="meta" translate="no"><div class="a">${FAV.has(t.id) ? `<span class="heart-s">${I.heartF}</span>` : ""}${esc(t.title)}${t.cloud ? I.cloud : ""}${OFF.has(t.id) ? `<span class="dl">${I.done}</span>` : ""}</div>${sub ? `<div class="b">${esc(sub)}</div>` : ""}</div>
     <button class="more" data-more="track" data-id="${t.id}" data-ctx="${o.ctx || ""}" aria-label="Mehr">${I.more}</button></div>`;
 }
-const albumTile = (a, sub) => `<button class="tile" data-album="${a.id}">${albumArt(a.id)}<div class="t1">${esc(a.title)}</div><div class="t2">${esc(sub ?? a.artist)}</div></button>`;
+const albumTile = (a, sub) => `<button class="tile" data-album="${a.id}">${albumArt(a.id)}<div class="t1" translate="no">${esc(a.title)}</div><div class="t2" translate="no">${esc(sub ?? a.artist)}</div></button>`;
 const navRow = (act, icon, h, label, count, extra = "") => `<button class="li" data-act="${act}" ${extra}><span class="ico" style="--h:${h}">${icon}</span><div class="meta"><div class="a">${label}</div></div>${count !== "" ? `<span class="count">${count}</span>` : ""}<span class="chev">${I.chev}</span></button>`;
 function playButtons(act, data = "") {
   return `<div class="btns"><button class="btn" data-act="${act}" data-mode="play" ${data}>${I.play}Abspielen</button><button class="btn" data-act="${act}" data-mode="shuffle" ${data}>${I.shuffle}Zufällig</button></div>`;
@@ -1163,7 +1382,7 @@ function vAlbums() {
 }
 function vArtists() {
   return backBtn() + `<h1>Interpreten</h1><div class="list">${lazy(artists().map(ar => `<button class="li" data-artist="${esc(ar.name)}">${smallAlbumArt(ar.albums[0].id, true)}
-    <div class="meta"><div class="a">${esc(ar.name)}</div><div class="b">${plural(ar.albums.length, "Album", "Alben")}</div></div><span class="chev">${I.chev}</span></button>`))}</div>`;
+    <div class="meta"><div class="a" translate="no">${esc(ar.name)}</div><div class="b">${plural(ar.albums.length, "Album", "Alben")}</div></div><span class="chev">${I.chev}</span></button>`))}</div>`;
 }
 function vTracks() {
   return backBtn(sortBtn("tracks")) + `<h1>Titel</h1><div class="sub" style="margin:-10px 0 4px">${plural(S.lib.music.tracks.length, "Titel", "Titel")} · sortiert nach ${sortLabel("tracks")}</div>
@@ -1191,8 +1410,8 @@ function vFavorites() {
 function vAlbum(v) {
   const a = A[v.id]; if (!a) return backBtn();
   const ts = a.tracks.map(i => T[i]);
-  return backBtn(`<button class="iconbtn glass" data-more="album" data-id="${a.id}" aria-label="Mehr">${I.more}</button>`) + `<div class="hero">${albumArt(a.id, 640)}<div><div class="ttl">${esc(a.title)}</div>
-    <button class="art2" data-artist="${esc(a.artist)}">${esc(a.artist)}</button>
+  return backBtn(`<button class="iconbtn glass" data-more="album" data-id="${a.id}" aria-label="Mehr">${I.more}</button>`) + `<div class="hero">${albumArt(a.id, 640)}<div><div class="ttl" translate="no">${esc(a.title)}</div>
+    <button class="art2" translate="no" data-artist="${esc(a.artist)}">${esc(a.artist)}</button>
     <div class="sub" style="margin-top:4px">${[a.genre, a.year, plural(ts.length, "Titel", "Titel")].filter(Boolean).map(esc).join(" · ")}</div>
     ${(() => { const rid = a.tracks.find(i => S.user.resume[i]); return rid ? `<div class="btns" style="margin-bottom:0"><button class="btn solid" data-act="resumePlay" data-id="${rid}">${I.play}Weiterhören · ${esc(T[rid].title)}</button></div>` : ""; })()}
     ${playButtons("playCtx", `data-ctx="album:${a.id}"`)}</div></div>
@@ -1202,7 +1421,7 @@ function vArtist(v) {
   const ar = artists().find(x => x.name === v.artist); if (!ar) return backBtn();
   const ids = S.lib.music.tracks.filter(t => A[t.albumId] && A[t.albumId].artist === v.artist);
   const plays = ids.map(t => [t, (S.user.plays[t.id] || {}).n || 0]).filter(x => x[1]).sort((a,b) => b[1] - a[1]).slice(0, 5).map(x => x[0]);
-  return backBtn() + `<h1>${esc(v.artist)}</h1><div class="sub" style="margin:-10px 0 0">${plural(ar.albums.length, "Album", "Alben")} · ${plural(ids.length, "Titel", "Titel")}</div>
+  return backBtn() + `<h1 translate="no">${esc(v.artist)}</h1><div class="sub" style="margin:-10px 0 0">${plural(ar.albums.length, "Album", "Alben")} · ${plural(ids.length, "Titel", "Titel")}</div>
     ${playButtons("playArtist", `data-name="${esc(v.artist)}"`)}
     ${plays.length ? `<h2>Top-Titel</h2><div class="list">${plays.map((t,i) => trackRow(t, i)).join("")}</div>` : ""}
     <h2>Alben</h2><div class="grid">${ar.albums.map(a => albumTile(a, a.year || "")).join("")}</div>`;
@@ -1213,13 +1432,13 @@ function vPlaylists() {
   return headTitle("Playlists") + `<div class="btns" style="margin-top:0"><button class="btn solid" data-act="newPlaylist">${I.plus}Neue Playlist</button><button class="btn" data-act="newPlaylist" data-shared="1">${I.family}Für die Familie</button></div>
     <div class="list" style="margin-top:10px">
       <button class="li" data-act="open" data-v="favorites">${favArt()}<div class="meta"><div class="a">Lieblingssongs</div><div class="b">${plural(favN, "Titel", "Titel")}</div></div><span class="chev">${I.chev}</span></button>
-      ${pls.map(p => `<button class="li" data-pl="${p.id}">${listArt(p.tracks, I.playlist, hue(p.name))}<div class="meta"><div class="a">${esc(p.name)}${p.shared ? `<span class="badge-s">${I.family}Familie</span>` : ""}</div><div class="b">${plural(p.tracks.filter(i => T[i]).length, "Titel", "Titel")}</div></div><span class="chev">${I.chev}</span></button>`).join("")}
+      ${pls.map(p => `<button class="li" data-pl="${p.id}">${listArt(p.tracks, I.playlist, hue(p.name))}<div class="meta"><div class="a" translate="no">${esc(p.name)}${p.shared ? `<span class="badge-s">${I.family}Familie</span>` : ""}</div><div class="b">${plural(p.tracks.filter(i => T[i]).length, "Titel", "Titel")}</div></div><span class="chev">${I.chev}</span></button>`).join("")}
     </div>${pls.length ? "" : `<div class="sub" style="margin:16px 4px;text-align:center">Lege eine Playlist an und füge Titel über ⋯ → „Zur Playlist hinzufügen“ hinzu.</div>`}`;
 }
 function vPlaylist(v) {
   const p = plById(v.id); if (!p) return backBtn();
   const ids = p.tracks.filter(i => T[i]);
-  return backBtn(`<button class="iconbtn glass" data-more="playlist" data-id="${p.id}" aria-label="Mehr">${I.more}</button>`) + `<div class="hero">${listArt(ids, I.playlist, hue(p.name))}<div><div class="ttl">${esc(p.name)}</div>
+  return backBtn(`<button class="iconbtn glass" data-more="playlist" data-id="${p.id}" aria-label="Mehr">${I.more}</button>`) + `<div class="hero">${listArt(ids, I.playlist, hue(p.name))}<div><div class="ttl" translate="no">${esc(p.name)}</div>
     <div class="sub" style="margin-top:4px">${p.shared ? "Familien-Playlist" : "Playlist"} · ${plural(ids.length, "Titel", "Titel")}</div>${ids.length ? playButtons("playCtx", `data-ctx="pl:${p.id}"`) : ""}</div></div>` +
     (ids.length ? `<div class="list" style="margin-top:14px">${lazy(ids.map((id,i) => trackRow(T[id], i, {ctx:"pl:" + p.id})))}</div>`
       : `<div class="empty"><b>Noch leer</b>Füge Titel oder ganze Alben über ⋯ → „Zur Playlist hinzufügen“ hinzu.</div>`);
@@ -1250,9 +1469,9 @@ function searchResults() {
     ${ai.ids.length ? `<div class="sub">${plural(ai.ids.length, "passender Titel", "passende Titel")}</div><div class="btns"><button class="btn solid" data-act="playAi" data-mode="shuffle">${I.play}Passende Musik abspielen</button></div>`
       : `<div class="sub">Dazu habe ich noch nichts Passendes gefunden${S.lib.analysis && S.lib.analysis.pending ? " – die Klanganalyse läuft noch" : ""}.</div>`}</div>
     ${ai.ids.length ? `<div class="list" style="margin-top:10px">${lazy(ai.ids.slice(0, 60).map((id, i) => trackRow(T[id], i, {ctx:"ai"})), 30)}</div>` : ""}`;
-  if (ar.length) h += `<h2>Interpreten</h2><div class="list">${ar.map(a => `<button class="li" data-artist="${esc(a.name)}">${smallAlbumArt(a.albums[0].id, true)}<div class="meta"><div class="a">${esc(a.name)}</div></div><span class="chev">${I.chev}</span></button>`).join("")}</div>`;
+  if (ar.length) h += `<h2>Interpreten</h2><div class="list">${ar.map(a => `<button class="li" data-artist="${esc(a.name)}">${smallAlbumArt(a.albums[0].id, true)}<div class="meta"><div class="a" translate="no">${esc(a.name)}</div></div><span class="chev">${I.chev}</span></button>`).join("")}</div>`;
   if (al.length) h += `<h2>Alben</h2><div class="row">${al.map(a => albumTile(a)).join("")}</div>`;
-  if (pl.length) h += `<h2>Playlists</h2><div class="list">${pl.map(p => `<button class="li" data-pl="${p.id}">${listArt(p.tracks, I.playlist, hue(p.name))}<div class="meta"><div class="a">${esc(p.name)}</div></div><span class="chev">${I.chev}</span></button>`).join("")}</div>`;
+  if (pl.length) h += `<h2>Playlists</h2><div class="list">${pl.map(p => `<button class="li" data-pl="${p.id}">${listArt(p.tracks, I.playlist, hue(p.name))}<div class="meta"><div class="a" translate="no">${esc(p.name)}</div></div><span class="chev">${I.chev}</span></button>`).join("")}</div>`;
   if (ms.length) h += `<h2>Stimmungen</h2><div class="moodrow">${ms.map(m => `<button class="mood" style="--h:${m.h}" data-act="playMood" data-mood="${m.k}"><i>${m.e}</i>${m.n}</button>`).join("")}</div>`;
   if (gs.length) h += `<h2>Genres</h2><div class="ggrid">${gs.map(g => `<button class="gtile" style="--h:${hue(g.name)}" data-genre="${esc(g.name)}"><b>${esc(g.name)}</b><span>${plural(g.tracks.length, "Titel", "Titel")}</span></button>`).join("")}</div>`;
   if (tr.length) h += `<h2>Titel</h2><div class="list">${tr.map((t,i) => trackRow(t, i)).join("")}</div>`;
@@ -1283,6 +1502,8 @@ function vSettings() {
     <button class="li" data-act="toggleAnalysis"><span class="ico" style="--h:190">${I.wave}</span><div class="meta"><div class="a">Musik anhören & analysieren</div><div class="b">${analysisText()}</div></div><span class="switch ${S.lib.analysis && S.lib.analysis.on ? "on" : ""}"></span></button>
     <button class="li" data-act="reanalyze" style="color:var(--accent)"><div class="meta"><div class="a">Alles neu analysieren</div></div></button></div>
     <div class="sub" style="margin:10px 4px 0">Läuft komplett auf deinem Mac – nichts wird ins Internet geschickt. Domik misst Tempo, Energie, Klangfarbe und Rhythmus und nutzt das für Stimmungen, Song-Radio und die Suche.</div>
+    <h2>Язык · Sprache</h2><div class="list">
+    <button class="li" data-act="langMenu"><span class="ico" style="--h:15">${I.text}</span><div class="meta" translate="no"><div class="a">${isRu() ? "Русский" : "Deutsch"}</div><div class="b">Русский · Deutsch</div></div><span class="chev">${I.chev}</span></button></div>
     <h2>Zugang</h2><div class="list">
     <button class="li" data-act="openRemote"><span class="ico" style="--h:210">${I.share}</span><div class="meta"><div class="a">Zugang von unterwegs</div><div class="b">Tailscale, Adressen und Passwort</div></div><span class="chev">${I.chev}</span></button></div>
     <h2>Profil</h2><div class="list">
@@ -1341,7 +1562,7 @@ function openMenu(head, items, title) {
   requestAnimationFrame(() => o.classList.add("show"));
   return o;
 }
-const menuHead = (art, a, b) => `<div class="mh">${art}<div class="meta"><div class="a">${esc(a)}</div><div class="b">${esc(b)}</div></div></div>`;
+const menuHead = (art, a, b) => `<div class="mh">${art}<div class="meta" translate="no"><div class="a">${esc(a)}</div><div class="b">${esc(b)}</div></div></div>`;
 function askText(title, value, cb, okLabel = "Speichern") {
   const o = openMenu("", [{html:`<div style="padding:8px 8px 2px"><div style="font-weight:700;font-size:17px;margin:4px 4px 2px">${esc(title)}</div>
     <input id="askIn" maxlength="80" value="${esc(value || "")}" autocomplete="off"><div class="btns"><button class="btn" id="askNo">Abbrechen</button><button class="btn solid" id="askOk">${esc(okLabel)}</button></div></div>`}]);
@@ -1571,7 +1792,7 @@ function lyricsPanel() {
 async function loadLyrics(t) {
   const el = $("#lyrics"); if (!el) return;
   lyr.id = t.id; lyr.lines = []; lyr.idx = -1; el.classList.remove("plain");
-  el.innerHTML = `<div class="lhead">${smallAlbumArt(t.albumId)}<div class="meta"><div class="a">${esc(t.title)}</div><div class="b">${esc(t.artist)}</div></div><button class="chip" data-lclose>Fertig</button></div><div class="lbody"><div class="lmsg">Liedtext wird gesucht …</div></div>`;
+  el.innerHTML = `<div class="lhead">${smallAlbumArt(t.albumId)}<div class="meta" translate="no"><div class="a">${esc(t.title)}</div><div class="b">${esc(t.artist)}</div></div><button class="chip" data-lclose>Fertig</button></div><div class="lbody" translate="no"><div class="lmsg">Liedtext wird gesucht …</div></div>`;
   let r; try { r = await api(`/api/lyrics/${t.id}?d=${Math.round(audio.duration || 0)}`); } catch (e) { r = {offline:true}; }
   if (lyr.id !== t.id) return;
   const body = el.querySelector(".lbody");
@@ -1650,14 +1871,14 @@ async function openReview(year) {
   const topMood = Object.keys(moodCount).sort((a, b) => moodCount[b] - moodCount[a])[0];
   const me = meProfile();
   const slides = [
-    {h:me.color, html:`<div class="k">${me.emoji} ${esc(me.name)} · Dein Domik-Jahr</div><div class="big1">${year}</div><div class="h">${r.minutes.toLocaleString("de-DE")} Minuten Musik</div><div class="sub" style="color:#fff;opacity:.85">${plural(r.plays, "Titel gehört", "Titel gehört")} an ${plural(r.days, "Tag", "Tagen")}.</div>`},
+    {h:me.color, html:`<div class="k">${me.emoji} ${esc(me.name)} · Dein Domik-Jahr</div><div class="big1">${year}</div><div class="h">${r.minutes.toLocaleString(LOC())} Minuten Musik</div><div class="sub" style="color:#fff;opacity:.85">${plural(r.plays, "Titel gehört", "Titel gehört")} an ${plural(r.days, "Tag", "Tagen")}.</div>`},
     t0 ? {h:hue(t0.album + t0.artist), html:`<div class="k">Dein Song des Jahres</div>${albumArt(t0.albumId, 640)}<div class="h" style="margin:0">${esc(t0.title)}</div><div style="font-size:18px;opacity:.8">${esc(t0.artist)} · ${plural(r.tracks[0].n, "Mal", "Mal")} gehört</div>`} : null,
     {h:200, html:`<div class="k">Deine Top-Songs</div><div class="h">Die liefen am meisten</div><ol>${r.tracks.slice(0, 5).map(x => { const t = T[x.id]; return t ? `<li>${smallAlbumArt(t.albumId)}<div>${esc(t.title)}<small>${esc(t.artist)} · ${x.n}×</small></div></li>` : ""; }).join("")}</ol>`},
     r.artists.length ? {h:290, html:`<div class="k">Deine Top-Interpreten</div><div class="h">${esc(r.artists[0].name)}</div><ol>${r.artists.map(a => `<li><div>${esc(a.name)}<small>${a.min} Minuten</small></div></li>`).join("")}</ol>`} : null,
     (r.genres.length || topMood) ? {h:topMood ? moodBy(topMood).h : 40, html:`<div class="k">Dein Sound</div>${topMood ? `<div class="big1">${moodBy(topMood).e}</div><div class="h">Meistens: ${moodBy(topMood).n}</div>` : ""}${r.genres.length ? `<div style="font-size:18px;opacity:.9">Lieblings-Genres: ${r.genres.slice(0, 3).map(g => esc(g.name)).join(", ")}</div>` : ""}`} : null,
     {h:170, html:`<div class="k">Übers Jahr</div><div class="h">Am meisten im ${["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"][bestM]}</div><div class="mbars">${r.months.map((m, i) => `<div><span style="height:${Math.round(m / maxM * 130)}px"></span>${mon[i]}</div>`).join("")}</div>`},
     {h:250, html:`<div class="k">Dein Hör-Typ</div><div class="big1">${type[0]}</div><div class="h">${type[1]}</div><div style="font-size:18px;opacity:.85">${type[2]}</div>`},
-    {h:me.color, html:`<div class="k">${year} in Domik</div><div class="h">Danke fürs Hören! 🎶</div><div style="font-size:18px;opacity:.9;line-height:1.6">⏱ ${r.minutes.toLocaleString("de-DE")} Minuten<br>${t0 ? "🎵 " + esc(t0.title) + "<br>" : ""}${r.artists[0] ? "🎤 " + esc(r.artists[0].name) + "<br>" : ""}${type[0]} ${type[1]}</div>
+    {h:me.color, html:`<div class="k">${year} in Domik</div><div class="h">Danke fürs Hören! 🎶</div><div style="font-size:18px;opacity:.9;line-height:1.6">⏱ ${r.minutes.toLocaleString(LOC())} Minuten<br>${t0 ? "🎵 " + esc(t0.title) + "<br>" : ""}${r.artists[0] ? "🎤 " + esc(r.artists[0].name) + "<br>" : ""}${type[0]} ${type[1]}</div>
       <div class="btns" style="margin-top:26px"><button class="btn solid" data-sshare>${I.share}Teilen</button>${t0 ? `<button class="btn" style="color:#fff;background:rgba(255,255,255,.18)" data-splay>${I.play}Top-Songs</button>` : ""}</div>`},
   ].filter(Boolean);
   const st = document.createElement("div"); st.className = "story";
@@ -1983,8 +2204,8 @@ function waveHero() {
   return `<section class="wavehero"><canvas id="wave"></canvas><canvas id="waveLines"></canvas>
     <div class="wcenter"><button class="wplay" data-act="wave" aria-label="Meine Welle">${on && playing ? I.pause : I.play}</button>
       <div class="wtitle">Meine Welle</div>
-      <div class="wsub">${on && tr ? esc(tr.title) + " · " + esc(tr.artist) : esc(waveLabel())}</div></div>
-    <div class="wchips"><button class="chip" data-act="waveSet">${I.sliders}Einstellen</button>${S.waveCfg.act || S.waveCfg.mood || S.waveCfg.char !== "mix" ? `<span class="chip on">${esc(waveLabel())}</span>` : ""}</div></section>`;
+      <div class="wsub" translate="no">${on && tr ? esc(tr.title) + " · " + esc(tr.artist) : esc(window.tr(waveLabel()))}</div></div>
+    <div class="wchips"><button class="chip" data-act="waveSet">${I.sliders}Einstellen</button>${S.waveCfg.act || S.waveCfg.mood || S.waveCfg.char !== "mix" ? `<span class="chip on" translate="no">${esc(window.tr(waveLabel()))}</span>` : ""}</div></section>`;
 }
 
 /* ================= Mixe für dich ================= */
@@ -2019,11 +2240,11 @@ function computeMixes() {
   });
 }
 function genCover(g, big) {
-  return `<div class="gcover ${big ? "big" : ""}" style="--g1:${g.cols[0]};--g2:${g.cols[1]}"><i></i><b>${esc(g.n)}</b><small>${new Date().toLocaleDateString("de-DE", {day:"numeric", month:"short"})}</small></div>`;
+  return `<div class="gcover ${big ? "big" : ""}" style="--g1:${g.cols[0]};--g2:${g.cols[1]}"><i></i><b>${esc(g.n)}</b><small>${new Date().toLocaleDateString(LOC(), {day:"numeric", month:"short"})}</small></div>`;
 }
 function vGenMix(v) {
   const g = (S.gen || {})[v.kind]; if (!g) return backBtn();
-  return backBtn() + `<div class="hero">${genCover(g, true)}<div><div class="ttl">${esc(g.n)}</div><div class="sub" style="margin-top:4px">${esc(g.d)} · ${plural(g.ids.length, "Titel", "Titel")}</div>
+  return backBtn() + `<div class="hero">${genCover(g, true)}<div><div class="ttl" translate="no">${esc(g.n)}</div><div class="sub" style="margin-top:4px">${esc(g.d)} · ${plural(g.ids.length, "Titel", "Titel")}</div>
     ${playButtons("playCtx", `data-ctx="gm:${v.kind}"`)}</div></div>
     <div class="list" style="margin-top:14px">${lazy(g.ids.filter(id => T[id]).map((id, i) => trackRow(T[id], i, {ctx:"gm:" + v.kind})))}</div>`;
 }
@@ -2260,7 +2481,7 @@ function renderQueue() {
     ${t ? `<div class="mtitle" style="padding:0 4px 4px">Läuft gerade</div><div class="qrow">${smallAlbumArt(t.albumId)}<div class="meta"><div class="a" style="color:var(--accent);font-weight:600">${esc(t.title)}</div><div class="b">${esc(t.artist)}</div></div></div>` : ""}
     <div class="mtitle" style="padding:10px 4px 4px">${S.shuffle ? "Zufällig · " : ""}${S.repeat === "all" ? "Wiederholen · " : ""}${plural(S.queue.length - S.qi - 1, "Titel", "Titel")}</div>
     <div id="qlist">${up.map((id, i) => { const x = T[id]; return x ? `<div class="qrow" data-qi="${S.qi + 1 + i}">${smallAlbumArt(x.albumId)}
-      <div class="meta" data-q="jump"><div class="a">${esc(x.title)}</div><div class="b">${esc(x.artist)}</div></div>
+      <div class="meta" data-q="jump" translate="no"><div class="a">${esc(x.title)}</div><div class="b">${esc(x.artist)}</div></div>
       <button class="x" data-q="rm" aria-label="Entfernen">${I.close}</button><span class="handle" aria-label="Verschieben">${I.grip}</span></div>` : ""; }).join("")}
     ${up.length ? "" : `<div class="empty" style="padding:24px">Keine weiteren Titel</div>`}</div>`;
 }
@@ -2430,6 +2651,7 @@ document.addEventListener("click", async ev => {
     case "review": openReview(); break;
     case "openAlarm": openAlarm(); break;
     case "openEnrich": openEnrich(); break;
+    case "langMenu": openMenu("", [["ru", "Русский"], ["de", "Deutsch"]].map(([k, l]) => ({label:l, check:LANG() === k, fn:() => { store("lang", k); location.reload(); }})), "Язык · Sprache"); break;
     case "openRemote": if (cur().v === "remoteAccess") { S.remoteInfo = await api("/api/remote"); render(); toast("Aktualisiert", 1000); } else openRemote(); break;
     case "copyUrl": try { await navigator.clipboard.writeText(d.url); toast("Adresse kopiert", 1400); } catch (e) { toast(d.url, 4000); } break;
     case "shareUrl": if (navigator.share) navigator.share({title:"Domik", url:d.url}).catch(() => {}); else { try { await navigator.clipboard.writeText(d.url); toast("Adresse kopiert", 1400); } catch (e) { toast(d.url, 4000); } } break;

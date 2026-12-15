@@ -1,4 +1,4 @@
-# Domik (Домик) 2.4 – deine Musik für zu Hause
+# Domik (Домик) 2.5 – deine Musik für zu Hause
 
 Domik läuft auf dem Mac mini, liest deine Musik aus iCloud Drive und streamt sie an iPhone, MacBook und Windows-PC (Safari oder Firefox).
 
@@ -73,3 +73,7 @@ Unterwegs: siehe **Zahnrad → Zugang von unterwegs**. Dort zeigt Domik Schritt 
 - Alles, was Domik speichert (Profile, Playlists, Verlauf, Korrekturen, Cover, Liedtexte, Analyse), liegt in `~/Library/Application Support/Domik`. Sichern = diesen Ordner kopieren.
 - Protokoll bei Problemen: `~/Library/Application Support/Domik/domik.log`
 - Andere Port-Nummer: `python3 domik.py --port 9000`
+
+
+## Sprache
+Domik ist zweisprachig: Русский und Deutsch. Umschalten unter Einstellungen → „Язык · Sprache“. Die Einstellung gilt nur für das jeweilige Gerät; Standard ist Russisch. Titel, Interpreten und Alben bleiben in ihrer Originalsprache.
