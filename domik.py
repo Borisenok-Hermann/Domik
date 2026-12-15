@@ -1,0 +1,1890 @@
+#!/usr/bin/env python3
+"""
+Domik – dein eigener Musik-Streamingdienst.
+
+Läuft auf dem Mac mini, liest deinen Ordner „Musik“
+aus deinem iCloud Drive und streamt sie an iPhone, MacBook und PC.
+Nur Python-Standardbibliothek, keine Installation nötig.
+
+Start:  python3 domik.py
+        python3 domik.py --passwort geheim --port 8642
+        python3 domik.py --ordner "/anderer/Pfad"   (statt iCloud Drive)
+"""
+
+import argparse
+import hashlib
+import json
+import mimetypes
+import os
+import re
+import secrets
+import signal
+import shutil
+import socket
+import struct
+import subprocess
+import sys
+import threading
+import time
+import array
+import difflib
+import math
+import tempfile
+import wave
+import unicodedata
+import urllib.parse
+import urllib.error
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+APP_NAME = "Domik"
+VERSION = "2.0"
+HERE = os.path.dirname(os.path.abspath(__file__))
+WEB_DIR = os.path.join(HERE, "web")
+
+ICLOUD_DIR = os.path.expanduser("~/Library/Mobile Documents/com~apple~CloudDocs")
+DATA_DIR = os.path.expanduser(
+    "~/Library/Application Support/Domik" if sys.platform == "darwin" else "~/.domik"
+)
+
+AUDIO_EXT = {".mp3", ".m4a", ".aac", ".flac", ".wav", ".aiff", ".aif", ".alac", ".ogg", ".opus"}
+IMAGE_NAMES = ["cover", "folder", "front", "poster", "album", "artwork"]
+IMAGE_EXT = [".jpg", ".jpeg", ".png", ".webp"]
+
+SF_DATALESS = 0x40000000  # macOS: Datei liegt nur in iCloud (noch nicht geladen)
+
+mimetypes.add_type("audio/mp4", ".m4a")
+mimetypes.add_type("audio/flac", ".flac")
+mimetypes.add_type("audio/aac", ".aac")
+mimetypes.add_type("application/manifest+json", ".webmanifest")
+
+
+def log(*a):
+    print(time.strftime("%H:%M:%S"), *a, flush=True)
+
+
+def short_id(text):
+    return hashlib.sha1(text.encode("utf-8")).hexdigest()[:14]
+
+
+# ---------------------------------------------------------------------------
+# Tag-Leser (ID3, MP4/M4A, FLAC) – reine Standardbibliothek
+# ---------------------------------------------------------------------------
+
+def _syncsafe(b):
+    return (b[0] << 21) | (b[1] << 14) | (b[2] << 7) | b[3]
+
+
+def _decode_text(enc, data):
+    try:
+        if enc == 0:
+            s = data.decode("latin-1")
+        elif enc == 1:
+            s = data.decode("utf-16")
+        elif enc == 2:
+            s = data.decode("utf-16-be")
+        else:
+            s = data.decode("utf-8")
+    except Exception:
+        s = data.decode("utf-8", "replace")
+    return s.replace("\x00", "/").strip("/ ").strip()
+
+
+def _split_terminator(enc, data):
+    """Teilt bei Null-Terminator (1 Byte bzw. 2 Byte bei UTF-16)."""
+    if enc in (1, 2):
+        i = 0
+        while i + 1 < len(data):
+            if data[i] == 0 and data[i + 1] == 0:
+                return data[:i], data[i + 2:]
+            i += 2
+        return data, b""
+    i = data.find(b"\x00")
+    return (data, b"") if i < 0 else (data[:i], data[i + 1:])
+
+
+def read_id3(f, want_cover=False):
+    f.seek(0)
+    head = f.read(10)
+    if len(head) < 10 or head[:3] != b"ID3":
+        return {}
+    ver = head[3]
+    flags = head[5]
+    size = _syncsafe(head[6:10])
+    data = f.read(min(size, 30 * 1024 * 1024 if want_cover else 2 * 1024 * 1024))
+    if flags & 0x80:  # Unsynchronisation
+        data = data.replace(b"\xff\x00", b"\xff")
+    pos = 0
+    if flags & 0x40 and ver >= 3:  # erweiterter Header
+        if ver == 4:
+            pos = _syncsafe(data[0:4])
+        else:
+            pos = struct.unpack(">I", data[0:4])[0] + 4
+    tags = {}
+    if ver == 2:
+        id_len, hdr_len = 3, 6
+        names = {"TT2": "title", "TP1": "artist", "TAL": "album", "TRK": "track",
+                 "TP2": "albumartist", "TPA": "disc", "TYE": "year", "TCO": "genre", "PIC": "_pic"}
+    else:
+        id_len, hdr_len = 4, 10
+        names = {"TIT2": "title", "TPE1": "artist", "TALB": "album", "TRCK": "track",
+                 "TPE2": "albumartist", "TPOS": "disc", "TYER": "year", "TDRC": "year", "TCON": "genre",
+                 "APIC": "_pic"}
+    while pos + hdr_len <= len(data):
+        fid = data[pos:pos + id_len]
+        if not fid.strip(b"\x00") or not re.match(rb"^[A-Z0-9]+$", fid):
+            break
+        if ver == 2:
+            fsize = int.from_bytes(data[pos + 3:pos + 6], "big")
+        elif ver == 4:
+            fsize = _syncsafe(data[pos + 4:pos + 8])
+        else:
+            fsize = struct.unpack(">I", data[pos + 4:pos + 8])[0]
+        body = data[pos + hdr_len:pos + hdr_len + fsize]
+        pos += hdr_len + fsize
+        key = names.get(fid.decode("ascii", "ignore"))
+        if not key or not body:
+            continue
+        if key == "_pic":
+            if not want_cover or "_pic" in tags:
+                tags.setdefault("hascover", True)
+                continue
+            enc = body[0]
+            if ver == 2:
+                mime = "image/png" if body[1:4].upper() == b"PNG" else "image/jpeg"
+                rest = body[5:]
+            else:
+                end = body.find(b"\x00", 1)
+                mime = body[1:end].decode("latin-1") or "image/jpeg"
+                if "/" not in mime:
+                    mime = "image/" + mime.lower().replace("jpg", "jpeg")
+                rest = body[end + 2:]
+            _, img = _split_terminator(enc, rest)
+            tags["_pic"] = (mime, img)
+            tags["hascover"] = True
+        else:
+            tags[key] = _decode_text(body[0], body[1:])
+    return tags
+
+
+def _mp4_atoms(f, start, end):
+    pos = start
+    while pos + 8 <= end:
+        f.seek(pos)
+        h = f.read(8)
+        if len(h) < 8:
+            return
+        size, typ = struct.unpack(">I4s", h)
+        hdr = 8
+        if size == 1:
+            size = struct.unpack(">Q", f.read(8))[0]
+            hdr = 16
+        elif size == 0:
+            size = end - pos
+        if size < hdr:
+            return
+        yield typ, pos + hdr, pos + size
+        pos += size
+
+
+def read_mp4(f, want_cover=False):
+    f.seek(0, 2)
+    total = f.tell()
+    tags = {}
+
+    def find(start, end, path):
+        for typ, s, e in _mp4_atoms(f, start, end):
+            if typ == path[0]:
+                if len(path) == 1:
+                    return s, e
+                if typ == b"meta":
+                    s += 4  # Version/Flags
+                return find(s, e, path[1:])
+        return None
+
+    ilst = find(0, total, [b"moov", b"udta", b"meta", b"ilst"])
+    if not ilst:
+        return tags
+    names = {b"\xa9nam": "title", b"\xa9ART": "artist", b"\xa9alb": "album",
+             b"aART": "albumartist", b"\xa9day": "year", b"trkn": "track",
+             b"disk": "disc", b"covr": "_pic", b"\xa9gen": "genre", b"gnre": "gnre"}
+    for typ, s, e in _mp4_atoms(f, *ilst):
+        key = names.get(typ)
+        if not key:
+            continue
+        for dtyp, ds, de in _mp4_atoms(f, s, e):
+            if dtyp != b"data":
+                continue
+            f.seek(ds)
+            kind = struct.unpack(">I", f.read(4))[0] & 0xFFFFFF
+            f.read(4)
+            if key == "_pic":
+                tags["hascover"] = True
+                if want_cover:
+                    img = f.read(de - ds - 8)
+                    tags["_pic"] = ("image/png" if kind == 14 else "image/jpeg", img)
+            elif key == "gnre":
+                raw = f.read(2)
+                if len(raw) == 2:
+                    tags["genre"] = "(%d)" % (struct.unpack(">H", raw)[0] - 1)
+            elif key in ("track", "disc"):
+                raw = f.read(min(de - ds - 8, 16))
+                if len(raw) >= 4:
+                    tags[key] = str(struct.unpack(">H", raw[2:4])[0])
+            else:
+                tags[key] = f.read(min(de - ds - 8, 4096)).decode("utf-8", "replace").strip()
+            break
+    return tags
+
+
+def read_flac(f, want_cover=False):
+    f.seek(0)
+    if f.read(4) != b"fLaC":
+        return {}
+    tags = {}
+    while True:
+        h = f.read(4)
+        if len(h) < 4:
+            break
+        last = h[0] & 0x80
+        btype = h[0] & 0x7F
+        length = int.from_bytes(h[1:4], "big")
+        if btype == 4:
+            d = f.read(length)
+            vlen = struct.unpack("<I", d[:4])[0]
+            n = struct.unpack("<I", d[4 + vlen:8 + vlen])[0]
+            p = 8 + vlen
+            for _ in range(n):
+                ln = struct.unpack("<I", d[p:p + 4])[0]
+                kv = d[p + 4:p + 4 + ln].decode("utf-8", "replace")
+                p += 4 + ln
+                if "=" in kv:
+                    k, v = kv.split("=", 1)
+                    k = k.lower()
+                    m = {"title": "title", "artist": "artist", "album": "album",
+                         "albumartist": "albumartist", "album artist": "albumartist",
+                         "tracknumber": "track", "discnumber": "disc", "date": "year", "genre": "genre"}
+                    if k in m and m[k] not in tags:
+                        tags[m[k]] = v.strip()
+        elif btype == 6:
+            tags["hascover"] = True
+            if want_cover and "_pic" not in tags:
+                d = f.read(length)
+                p = 4
+                ml = struct.unpack(">I", d[p:p + 4])[0]
+                mime = d[p + 4:p + 4 + ml].decode("ascii", "ignore") or "image/jpeg"
+                p += 4 + ml
+                dl = struct.unpack(">I", d[p:p + 4])[0]
+                p += 4 + dl + 16
+                il = struct.unpack(">I", d[p:p + 4])[0]
+                tags["_pic"] = (mime, d[p + 4:p + 4 + il])
+            else:
+                f.seek(length, 1)
+        else:
+            f.seek(length, 1)
+        if last:
+            break
+    return tags
+
+
+ID3_GENRES = ["Blues", "Classic Rock", "Country", "Dance", "Disco", "Funk", "Grunge", "Hip-Hop", "Jazz",
+    "Metal", "New Age", "Oldies", "Other", "Pop", "R&B", "Rap", "Reggae", "Rock", "Techno", "Industrial",
+    "Alternative", "Ska", "Death Metal", "Pranks", "Soundtrack", "Euro-Techno", "Ambient", "Trip-Hop",
+    "Vocal", "Jazz+Funk", "Fusion", "Trance", "Classical", "Instrumental", "Acid", "House", "Game",
+    "Sound Clip", "Gospel", "Noise", "Alternative Rock", "Bass", "Soul", "Punk", "Space", "Meditative",
+    "Instrumental Pop", "Instrumental Rock", "Ethnic", "Gothic", "Darkwave", "Techno-Industrial",
+    "Electronic", "Pop-Folk", "Eurodance", "Dream", "Southern Rock", "Comedy", "Cult", "Gangsta",
+    "Top 40", "Christian Rap", "Pop/Funk", "Jungle", "Native American", "Cabaret", "New Wave",
+    "Psychedelic", "Rave", "Showtunes", "Trailer", "Lo-Fi", "Tribal", "Acid Punk", "Acid Jazz", "Polka",
+    "Retro", "Musical", "Rock & Roll", "Hard Rock"]
+
+
+def clean_genre(g):
+    g = str(g or "").strip()
+    if not g:
+        return ""
+    m = re.match(r"^\((\d+)\)(.*)$", g)
+    if m:
+        rest = m.group(2).strip()
+        if rest:
+            return rest
+        i = int(m.group(1))
+        return ID3_GENRES[i] if 0 <= i < len(ID3_GENRES) else ""
+    if g.isdigit():
+        i = int(g)
+        return ID3_GENRES[i] if i < len(ID3_GENRES) else ""
+    g = g.split("/")[0].split(";")[0].strip()
+    return g[:1].upper() + g[1:] if g else ""
+
+
+def read_tags(path, want_cover=False):
+    ext = os.path.splitext(path)[1].lower()
+    try:
+        with open(path, "rb") as f:
+            if ext == ".mp3":
+                return read_id3(f, want_cover)
+            if ext in (".m4a", ".aac", ".alac", ".mp4"):
+                t = read_mp4(f, want_cover)
+                return t or read_id3(f, want_cover)
+            if ext == ".flac":
+                return read_flac(f, want_cover)
+            return read_id3(f, want_cover)
+    except Exception as e:
+        log("Tags nicht lesbar:", os.path.basename(path), e)
+        return {}
+
+
+# ---------------------------------------------------------------------------
+# Bibliothek
+# ---------------------------------------------------------------------------
+
+def is_cloud_only(path, st):
+    flags = getattr(st, "st_flags", 0)
+    if flags & SF_DATALESS:
+        return True
+    return False
+
+
+def clean_title(name):
+    t = os.path.splitext(name)[0]
+    t = re.sub(r"^\s*\d{1,3}\s*[-._)]\s*", "", t)  # "01 - Titel"
+    t = re.sub(r"^\s*\d{1,2}-\d{1,3}\s+", "", t)   # "1-01 Titel"
+    t = t.replace("_", " ").strip()
+    return t or os.path.splitext(name)[0]
+
+
+def num(v, default=0):
+    m = re.match(r"\s*(\d+)", str(v or ""))
+    return int(m.group(1)) if m else default
+
+
+def find_folder_image(folder):
+    try:
+        entries = os.listdir(folder)
+    except OSError:
+        return None
+    lower = {e.lower(): e for e in entries}
+    for n in IMAGE_NAMES:
+        for ext in IMAGE_EXT:
+            if n + ext in lower:
+                return os.path.join(folder, lower[n + ext])
+    return None
+
+
+SIPS = shutil.which("sips") if sys.platform == "darwin" else None
+RESIZE_SEM = threading.Semaphore(2)
+
+
+def make_small_cover(img, key, size):
+    """Verkleinert ein Cover (schont ältere iPhones). Nutzt sips (macOS) oder Pillow, sonst None."""
+    d = os.path.join(DATA_DIR, "klein")
+    os.makedirs(d, exist_ok=True)
+    out = os.path.join(d, "%s-%d.jpg" % (key, size))
+    if os.path.exists(out):
+        with open(out, "rb") as fh:
+            return fh.read()
+    with RESIZE_SEM:
+        tmp = out + ".src"
+        try:
+            if SIPS:
+                with open(tmp, "wb") as fh:
+                    fh.write(img)
+                subprocess.run([SIPS, "-s", "format", "jpeg", "-s", "formatOptions", "82", "-Z", str(size), tmp, "--out", out],
+                               capture_output=True, timeout=30)
+            else:
+                try:
+                    from PIL import Image
+                    import io
+                    im = Image.open(io.BytesIO(img)).convert("RGB")
+                    im.thumbnail((size, size))
+                    im.save(out, "JPEG", quality=82)
+                except Exception:
+                    return None
+        except Exception:
+            return None
+        finally:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+    if os.path.exists(out) and os.path.getsize(out) > 0:
+        with open(out, "rb") as fh:
+            return fh.read()
+    return None
+
+
+class Library:
+    def __init__(self, root, folders):
+        self.root = root
+        self.folders = folders  # {"music": ["Musik", ...]}
+        self.lock = threading.Lock()
+        self.files = {}      # id -> absoluter Pfad
+        self.covers = {}     # albumId -> (Bilddatei | Track-Pfad)
+        self.data = {"music": {"tracks": [], "albums": []}, "scannedAt": 0, "folders": {}}
+        self.tag_cache_file = os.path.join(DATA_DIR, "tags.json")
+        try:
+            with open(self.tag_cache_file, encoding="utf-8") as fh:
+                self.tag_cache = json.load(fh)
+        except Exception:
+            self.tag_cache = {}
+        self.scanning = False
+        self.keys = {}       # Titel-ID -> Schlüssel (Pfad|Größe|Datum) für die Klanganalyse
+
+    def resolve(self, rel):
+        p = rel if os.path.isabs(rel) else os.path.join(self.root, rel)
+        return os.path.normpath(p)
+
+    def roots(self, key):
+        out, seen = [], set()
+        for rel in self.folders.get(key, []):
+            p = self.resolve(rel)
+            if os.path.isdir(p) and p not in seen:
+                seen.add(p)
+                out.append(p)
+        return out
+
+    def _walk(self, base, exts):
+        out = []
+        for dirpath, dirnames, filenames in os.walk(base):
+            dirnames[:] = sorted(d for d in dirnames if not d.startswith("."))
+            for fn in sorted(filenames):
+                full = os.path.join(dirpath, fn)
+                stub = False
+                if fn.startswith(".") and fn.endswith(".icloud"):
+                    # ältere macOS-Versionen: Platzhalter „.Name.mp3.icloud“
+                    fn = fn[1:-7]
+                    full = os.path.join(dirpath, fn)
+                    stub = True
+                elif fn.startswith("."):
+                    continue
+                if os.path.splitext(fn)[1].lower() not in exts:
+                    continue
+                out.append((full, fn, stub))
+        return out
+
+    def scan(self):
+        if self.scanning:
+            return
+        self.scanning = True
+        t0 = time.time()
+        try:
+            files, covers, keys = {}, {}, {}
+            hidden_set = set(USER.data["hidden"]) if USER else set()
+            hidden_tracks = []
+            own_dir = os.path.join(DATA_DIR, "eigene-cover")
+            status = {}
+            # ---------------- Musik ----------------
+            mroots = self.roots("music")
+            status["music"] = bool(mroots)
+            tracks = []
+            albums = {}
+            new_cache = {}
+            for mroot in mroots:
+                for full, fn, stub in self._walk(mroot, AUDIO_EXT):
+                    rel = os.path.relpath(full, self.root)
+                    tid = short_id("m:" + rel)
+                    cloud = stub
+                    tags = {}
+                    added = 0
+                    if not stub:
+                        try:
+                            st = os.stat(full)
+                        except OSError:
+                            continue
+                        cloud = is_cloud_only(full, st)
+                        added = int(getattr(st, "st_birthtime", 0) or st.st_mtime)
+                        ck = "v2|%s|%d|%d" % (rel, st.st_size, int(st.st_mtime))
+                        if ck in self.tag_cache:
+                            tags = self.tag_cache[ck]
+                        elif not cloud:
+                            tags = {k: v for k, v in read_tags(full).items() if k != "_pic"}
+                        if not cloud:
+                            new_cache[ck] = tags
+                            keys[tid] = ck
+                    ov = USER.data["overrides"].get(tid) if USER else None
+                    if ov:                                   # eigene Korrekturen aus dem Tag-Editor
+                        tags = dict(tags, **ov)
+                    if USER and tid in hidden_set:          # ausgeblendete Doppelte
+                        files[tid] = full
+                        hidden_tracks.append({"id": tid, "title": tags.get("title") or clean_title(fn),
+                                              "artist": tags.get("artist") or "", "album": tags.get("album") or ""})
+                        continue
+                    parts = os.path.relpath(full, mroot).split(os.sep)
+                    folder_artist = parts[0] if len(parts) >= 3 else ""
+                    folder_album = parts[-2] if len(parts) >= 2 else ""
+                    artist = tags.get("artist") or folder_artist or "Unbekannt"
+                    album_artist = tags.get("albumartist") or tags.get("artist") or folder_artist or artist
+                    album = tags.get("album") or folder_album or "Einzelne Titel"
+                    title = tags.get("title") or clean_title(fn)
+                    tno = num(tags.get("track")) or num(fn)
+                    disc = num(tags.get("disc"), 1)
+                    genre = clean_genre(tags.get("genre"))
+                    year = str(tags.get("year", ""))[:4]
+                    aid = short_id("a:" + album_artist.lower() + "|" + album.lower())
+                    if aid not in albums:
+                        albums[aid] = {"id": aid, "title": album, "artist": album_artist,
+                                       "year": str(tags.get("year", ""))[:4], "tracks": [],
+                                       "cover": False, "added": 0, "_genres": {}}
+                    a = albums[aid]
+                    a["added"] = max(a["added"], added)
+                    if genre:
+                        a["_genres"][genre] = a["_genres"].get(genre, 0) + 1
+                    if not a["year"] and tags.get("year"):
+                        a["year"] = str(tags["year"])[:4]
+                    if aid not in covers and os.path.exists(os.path.join(own_dir, aid + ".jpg")):
+                        covers[aid] = ("file", os.path.join(own_dir, aid + ".jpg"))
+                    if aid not in covers:
+                        img = find_folder_image(os.path.dirname(full))
+                        if img:
+                            covers[aid] = ("file", img)
+                        elif tags.get("hascover"):
+                            covers[aid] = ("tag", full)
+                    files[tid] = full
+                    tracks.append({"id": tid, "title": title, "artist": artist, "album": album,
+                                   "albumId": aid, "track": tno, "disc": disc, "cloud": cloud,
+                                   "genre": genre, "year": year, "added": added,
+                                   "ext": os.path.splitext(fn)[1].lower()[1:]})
+                    a["tracks"].append(tid)
+                tindex = {t["id"]: t for t in tracks}
+                for a in albums.values():
+                    a["tracks"].sort(key=lambda i: (tindex[i]["disc"], tindex[i]["track"], tindex[i]["title"].lower()))
+                    if a["id"] not in covers:
+                        oc = ONLINE.cached("album", a["artist"], a["title"])
+                        if oc:
+                            covers[a["id"]] = ("file", oc)
+                    a["cover"] = a["id"] in covers
+                    g = a.pop("_genres", {})
+                    a["genre"] = max(g, key=g.get) if g else ""
+            with self.lock:
+                self.files, self.covers, self.keys = files, covers, keys
+                Handler.cover_cache.clear()
+                self.data = {
+                    "music": {"tracks": tracks,
+                              "albums": sorted(albums.values(), key=lambda a: (a["artist"].lower(), a["year"], a["title"].lower()))},
+                    "scannedAt": int(time.time()), "hiddenTracks": hidden_tracks,
+                    "folders": status, "names": self.folders,
+                }
+            self.tag_cache = new_cache
+            try:
+                with open(self.tag_cache_file, "w", encoding="utf-8") as fh:
+                    json.dump(new_cache, fh)
+            except OSError:
+                pass
+            log("Bibliothek: %d Titel, %d Alben (%.1fs)" % (len(tracks), len(albums), time.time() - t0))
+            ONLINE.plan(self)
+            ANALYZER.plan(self)
+        finally:
+            self.scanning = False
+
+
+# ---------------------------------------------------------------------------
+# Cover aus dem Internet (kostenlose iTunes-Suche von Apple, ohne Anmeldung)
+# ---------------------------------------------------------------------------
+
+def norm(t):
+    t = unicodedata.normalize("NFKD", str(t).lower())
+    t = "".join(c for c in t if not unicodedata.combining(c))
+    t = re.sub(r"\((?:deluxe|remaster|bonus|expanded|special|anniversary)[^)]*\)|\[[^\]]*\]", " ", t)
+    t = re.sub(r"\s+-\s+(?:ep|single)$", " ", t)
+    t = re.sub(r"[^\w]+", " ", t)
+    return re.sub(r"\s+", " ", t).strip()
+
+
+def similar(a, b):
+    a, b = norm(a), norm(b)
+    if not a or not b:
+        return 0.0
+    if a == b:
+        return 1.0
+    return difflib.SequenceMatcher(None, a, b).ratio()
+
+
+
+
+class OnlineCovers:
+    SETTINGS = os.path.join(DATA_DIR, "einstellungen.json")
+
+    def __init__(self):
+        self.dir = os.path.join(DATA_DIR, "online")
+        os.makedirs(self.dir, exist_ok=True)
+        self.lock = threading.Lock()
+        self.jobs = []
+        self.wake = threading.Event()
+        self.lib = None
+        try:
+            with open(self.SETTINGS, encoding="utf-8") as fh:
+                self.enabled = bool(json.load(fh).get("online", True))
+        except Exception:
+            self.enabled = True
+        threading.Thread(target=self._worker, daemon=True).start()
+
+    def set_enabled(self, on):
+        self.enabled = bool(on)
+        try:
+            with open(self.SETTINGS, "w", encoding="utf-8") as fh:
+                json.dump({"online": self.enabled}, fh)
+        except OSError:
+            pass
+        if self.enabled and self.lib:
+            self.plan(self.lib)
+
+    def _key(self, kind, *parts):
+        return os.path.join(self.dir, kind + "-" + short_id(kind + "|" + "|".join(norm(p) for p in parts)))
+
+    def cached(self, kind, *parts):
+        p = self._key(kind, *parts) + ".jpg"
+        return p if os.path.exists(p) else None
+
+    def _tried(self, kind, *parts):
+        p = self._key(kind, *parts) + ".none"
+        try:
+            return time.time() - os.path.getmtime(p) < 30 * 86400  # nach 30 Tagen erneut versuchen
+        except OSError:
+            return False
+
+    def retry(self):
+        for f in os.listdir(self.dir):
+            if f.endswith(".none"):
+                try:
+                    os.remove(os.path.join(self.dir, f))
+                except OSError:
+                    pass
+        if self.lib:
+            self.plan(self.lib)
+
+    @property
+    def pending(self):
+        return len(self.jobs)
+
+    def plan(self, lib):
+        self.lib = lib
+        if not self.enabled:
+            with self.lock:
+                self.jobs = []
+            return
+        jobs = []
+        with lib.lock:
+            d = lib.data
+            for a in d["music"]["albums"]:
+                if not a["cover"] and a["title"] not in ("Einzelne Titel",) and not self._tried("album", a["artist"], a["title"]):
+                    jobs.append(("album", a["id"], (a["artist"], a["title"])))
+        with self.lock:
+            self.jobs = jobs
+        if jobs:
+            log("Suche %d fehlende Cover im Internet …" % len(jobs))
+            self.wake.set()
+
+    # ---- Netz ----
+    def _get(self, url):
+        headers = {"User-Agent": "Domik/" + VERSION}
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=20) as r:
+                return r.status, r.read()
+        except urllib.error.HTTPError as e:
+            return e.code, b""
+        except Exception:
+            # Fallback (z. B. fehlende Zertifikate bei manchen Python-Installationen): curl von macOS
+            try:
+                out = subprocess.run(["curl", "-sfL", "--max-time", "20", "-A", headers["User-Agent"], url],
+                                     capture_output=True, timeout=25)
+                return (200, out.stdout) if out.returncode == 0 else (0, b"")
+            except Exception:
+                return 0, b""
+
+    def _search(self, params):
+        params = dict(params, country="de", limit="15")
+        code, body = self._get("https://itunes.apple.com/search?" + urllib.parse.urlencode(params))
+        if code == 403 or code == 429:
+            return None  # zu viele Anfragen
+        if code != 200:
+            return []
+        try:
+            return json.loads(body.decode("utf-8")).get("results", [])
+        except Exception:
+            return []
+
+    def _find(self, kind, parts):
+        if kind == "album":
+            artist, album = parts
+            unknown = norm(artist) in ("unbekannt", "")
+            res = self._search({"term": album if unknown else artist + " " + album, "media": "music", "entity": "album"})
+            if res is None:
+                return None
+            best, score = None, 0
+            for r in res:
+                sa = similar(r.get("collectionName", ""), album)
+                sb = 1.0 if unknown else similar(r.get("artistName", ""), artist)
+                if sa >= (0.9 if unknown else 0.75) and sb >= 0.6 and sa + sb > score:
+                    best, score = r, sa + sb
+            return (best or {}).get("artworkUrl100"), "1000x1000"
+        return "", ""
+
+    def _apply(self, kind, ident, path):
+        lib = self.lib
+        with lib.lock:
+            lib.covers[ident] = ("file", path)
+            for a in lib.data["music"]["albums"]:
+                if a["id"] == ident:
+                    a["cover"] = True
+        for k in [k for k in Handler.cover_cache if k[0] == ident]:
+            Handler.cover_cache.pop(k, None)
+
+    def _worker(self):
+        while True:
+            self.wake.wait()
+            while True:
+                with self.lock:
+                    if not self.jobs or not self.enabled:
+                        self.jobs = []
+                        self.wake.clear()
+                        break
+                    kind, ident, parts = self.jobs[0]
+                found = self._find(kind, parts)
+                if found is None:
+                    log("Cover-Suche: Apple bremst, kurze Pause …")
+                    time.sleep(90)
+                    continue
+                url, size = found
+                base = self._key(kind, *parts)
+                ok = False
+                if url:
+                    url = re.sub(r"/\d+x\d+bb\.(jpg|png)$", "/%sbb.jpg" % size, url)
+                    code, img = self._get(url)
+                    if code == 200 and len(img) > 1000:
+                        with open(base + ".jpg", "wb") as fh:
+                            fh.write(img)
+                        self._apply(kind, ident, base + ".jpg")
+                        ok = True
+                if not ok:
+                    open(base + ".none", "w").close()
+                with self.lock:
+                    if self.jobs and self.jobs[0][1] == ident:
+                        self.jobs.pop(0)
+                time.sleep(3.5)  # Apple erlaubt ca. 20 Anfragen pro Minute
+
+
+# ---------------------------------------------------------------------------
+# Klanganalyse – hört jeden Titel kurz an (lokal auf dem Mac, nichts geht ins Internet)
+# Ergebnis je Titel: [Tempo in BPM, Energie 0–1, Helligkeit 0–1, Rhythmus/Tanzbarkeit 0–1]
+# ---------------------------------------------------------------------------
+
+AFCONVERT = shutil.which("afconvert") if sys.platform == "darwin" else None
+FFMPEG = shutil.which("ffmpeg") or next((p for p in ("/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg") if os.path.exists(p)), None)
+SR = 11025
+
+
+def _pcm(raw):
+    a = array.array("h")
+    a.frombytes(raw[:len(raw) // 2 * 2])
+    if sys.byteorder == "big":
+        a.byteswap()
+    return a
+
+
+def decode_mono(path):
+    """Dekodiert eine Audiodatei zu Mono-16-Bit-Samples (11025 Hz)."""
+    ext = os.path.splitext(path)[1].lower()
+    if AFCONVERT and ext not in (".ogg", ".opus"):
+        fd, tmp = tempfile.mkstemp(suffix=".wav")
+        os.close(fd)
+        try:
+            r = subprocess.run(["nice", "-n", "10", AFCONVERT, "-f", "WAVE", "-d", "LEI16@%d" % SR, "-c", "1", path, tmp],
+                               capture_output=True, timeout=180)
+            if r.returncode == 0:
+                with wave.open(tmp, "rb") as w:
+                    if w.getsampwidth() == 2 and w.getnchannels() == 1:
+                        return _pcm(w.readframes(w.getnframes()))
+        except Exception:
+            pass
+        finally:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+    if FFMPEG:
+        try:
+            r = subprocess.run(["nice", "-n", "10", FFMPEG, "-v", "error", "-i", path, "-ac", "1", "-ar", str(SR), "-f", "s16le", "-"],
+                               capture_output=True, timeout=180)
+            if r.returncode == 0 and r.stdout:
+                return _pcm(r.stdout)
+        except Exception:
+            pass
+    return None
+
+
+def analyze_samples(x):
+    n = len(x)
+    if n < SR * 6:
+        return None
+    seglen = min(n, SR * 45)
+    start = int((n - seglen) * 0.35)
+    seg = x[start:start + seglen]
+    hop = 256
+    fps = SR / hop
+    fr = []
+    tot = 0.0
+    for i in range(0, len(seg) - hop, hop):
+        e = sum(v * v for v in seg[i:i + hop])
+        tot += e
+        fr.append(e / hop)
+    if not fr or tot <= 0:
+        return None
+    rms_db = 10 * math.log10(tot / (len(fr) * hop) / (32768.0 ** 2) + 1e-12)
+    zc = 0
+    sub = seg[::2]
+    prev = sub[0] < 0
+    for v in sub:
+        cur = v < 0
+        if cur != prev:
+            zc += 1
+        prev = cur
+    zcr = zc / len(sub)
+    le = [math.log10(e + 1.0) for e in fr]
+    on = [max(0.0, le[i] - le[i - 1]) for i in range(1, len(le))]
+    m = sum(on) / len(on)
+    on = [v - m for v in on]
+    ac0 = sum(v * v for v in on) or 1e-9
+    N = len(on)
+    lo, hi = max(2, int(fps * 60 / 190)), min(int(fps * 60 / 55) + 1, N // 2)
+    acs = {lag: sum(on[i] * on[i + lag] for i in range(0, N - lag)) / ac0 for lag in range(lo, hi)}
+    if not acs:
+        return None
+    best_lag, bestscore = lo, -1e9
+    for lag, ac in acs.items():
+        # Nachbar-Lags mitzählen (Tempo liegt oft zwischen zwei ganzen Lags)
+        sm = ac + 0.5 * max(acs.get(lag - 1, 0), acs.get(lag + 1, 0))
+        w = math.exp(-0.5 * (math.log2(60.0 * fps / lag / 118.0) / 0.85) ** 2)
+        if sm * w > bestscore:
+            bestscore, best_lag = sm * w, lag
+    bestac = acs[best_lag]
+    a1, a2 = acs.get(best_lag - 1), acs.get(best_lag + 1)
+    if a1 is not None and a2 is not None:               # Feinabstimmung zwischen den Lags
+        den = a1 - 2 * bestac + a2
+        if den < 0:
+            best_lag = best_lag + max(-0.5, min(0.5, 0.5 * (a1 - a2) / den))
+    # Oktav-Prüfung: halbes Tempo erkannt? Dann doppelt so schnell nehmen
+    if 60.0 * fps / best_lag < 95:
+        half = max(acs.get(int(best_lag) // 2, 0), acs.get((int(best_lag) + 1) // 2, 0))
+        if half >= 0.55 * bestac and 120.0 * fps / best_lag <= 185:
+            best_lag = best_lag / 2.0
+    best = 60.0 * fps / best_lag
+    clamp = lambda v: round(max(0.0, min(1.0, v)), 2)
+    strength = clamp(math.sqrt(ac0 / N) / 0.04)          # wie deutlich sind Einsätze überhaupt
+    return [int(round(best)), clamp((rms_db + 30) / 20), clamp((zcr - 0.015) / 0.17), clamp(bestac * 2.6 * strength)]
+
+
+class Analyzer:
+    def __init__(self):
+        self.file = os.path.join(DATA_DIR, "klanganalyse.json")
+        self.settings = os.path.join(DATA_DIR, "einstellungen-analyse.json")
+        self.lock = threading.Lock()
+        self.wake = threading.Event()
+        self.jobs = []
+        self.lib = None
+        try:
+            with open(self.file, encoding="utf-8") as fh:
+                self.features = json.load(fh)
+        except Exception:
+            self.features = {}
+        try:
+            with open(self.settings, encoding="utf-8") as fh:
+                self.enabled = bool(json.load(fh).get("on", True))
+        except Exception:
+            self.enabled = True
+        self.available = bool(AFCONVERT or FFMPEG)
+        threading.Thread(target=self._worker, daemon=True).start()
+
+    def status(self):
+        keys = list(self.lib.keys.values()) if self.lib else []
+        return {"on": self.enabled, "available": self.available,
+                "done": sum(1 for k in keys if k in self.features), "total": len(keys), "pending": len(self.jobs)}
+
+    def set_enabled(self, on):
+        self.enabled = bool(on)
+        with open(self.settings, "w", encoding="utf-8") as fh:
+            json.dump({"on": self.enabled}, fh)
+        if self.lib:
+            self.plan(self.lib)
+
+    def restart(self):
+        with self.lock:
+            self.features = {}
+        self._save()
+        if self.lib:
+            self.plan(self.lib)
+
+    def plan(self, lib):
+        self.lib = lib
+        with lib.lock:
+            jobs = [(k, lib.files[t]) for t, k in lib.keys.items() if k not in self.features and t in lib.files]
+        with self.lock:
+            self.jobs = jobs if (self.enabled and self.available) else []
+        if self.jobs:
+            log("Klanganalyse: %d Titel werden im Hintergrund angehört …" % len(self.jobs))
+            self.wake.set()
+
+    def _save(self):
+        with self.lock:
+            data = dict(self.features)
+        tmp = self.file + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(data, fh)
+        os.replace(tmp, self.file)
+
+    def _worker(self):
+        count = 0
+        while True:
+            self.wake.wait()
+            while True:
+                with self.lock:
+                    if not self.jobs or not self.enabled:
+                        self.jobs = []
+                        self.wake.clear()
+                        break
+                    key, path = self.jobs[0]
+                res = None
+                try:
+                    x = decode_mono(path)
+                    res = analyze_samples(x) if x is not None else None
+                except Exception as e:
+                    log("Analyse fehlgeschlagen:", os.path.basename(path), e)
+                with self.lock:
+                    self.features[key] = res
+                    if self.jobs and self.jobs[0][0] == key:
+                        self.jobs.pop(0)
+                    left = len(self.jobs)
+                count += 1
+                if count % 15 == 0 or not left:
+                    self._save()
+                if not left:
+                    log("Klanganalyse fertig.")
+                time.sleep(0.05)
+
+
+# ---------------------------------------------------------------------------
+# Playlists, Favoriten, Wiedergaben – geräteübergreifend auf dem Mac
+# ---------------------------------------------------------------------------
+
+class UserData:
+    """Profile, Playlists (auch Familien-Playlists), Favoriten, Verlauf, Hörspiel-Stellen, Korrekturen."""
+
+    def __init__(self):
+        self.file = os.path.join(DATA_DIR, "mediathek.json")
+        self.lock = threading.Lock()
+        try:
+            with open(self.file, encoding="utf-8") as fh:
+                d = json.load(fh)
+        except Exception:
+            d = {}
+        if d.get("version") != 2:  # alte Version (ein Benutzer) übernehmen
+            old = d
+            d = {"version": 2, "profiles": [{"id": "ich", "name": "Ich", "emoji": "🎧", "color": 340}],
+                 "users": {"ich": {"favorites": old.get("favorites", []), "playlists": old.get("playlists", []),
+                                   "plays": old.get("plays", {}), "resume": {}, "history": []}},
+                 "shared": [], "moods": old.get("moods", {}), "overrides": {}, "hidden": []}
+        for k, v in (("profiles", []), ("users", {}), ("shared", []), ("moods", {}), ("overrides", {}), ("hidden", [])):
+            d.setdefault(k, v)
+        if not d["profiles"]:
+            d["profiles"] = [{"id": "ich", "name": "Ich", "emoji": "🎧", "color": 340}]
+        for p in d["profiles"]:
+            self._user(d, p["id"])
+        self.data = d
+        self.save()
+
+    @staticmethod
+    def _user(d, pid):
+        u = d["users"].setdefault(pid, {})
+        for k, v in (("favorites", []), ("playlists", []), ("plays", {}), ("resume", {}), ("history", [])):
+            u.setdefault(k, v)
+        return u
+
+    def pid(self, pid):
+        ids = [p["id"] for p in self.data["profiles"]]
+        return pid if pid in ids else ids[0]
+
+    def save(self):
+        tmp = self.file + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(self.data, fh, ensure_ascii=False)
+        os.replace(tmp, self.file)
+
+    def view(self, pid):
+        with self.lock:
+            d = self.data
+            pid = self.pid(pid)
+            u = d["users"][pid]
+            me = {k: v for k, v in u.items() if k != "history"}
+            me["historyCount"] = len(u["history"])
+            return {"profile": pid, "profiles": d["profiles"], "me": me, "shared": d["shared"],
+                    "moods": d["moods"], "overrides": d["overrides"], "hidden": d["hidden"]}
+
+    def _find_pl(self, u, plid):
+        for lst, shared in ((u["playlists"], False), (self.data["shared"], True)):
+            for pl in lst:
+                if pl["id"] == plid:
+                    return pl, lst
+        return None, None
+
+    def handle(self, op, b, pid):
+        ids = lambda v: [str(x) for x in (v or []) if re.match(r"^[0-9a-f]{6,20}$", str(x))]
+        with self.lock:
+            d = self.data
+            pid = self.pid(pid)
+            u = d["users"][pid]
+            now = int(time.time())
+            if op == "fav":
+                tid = str(b.get("id", ""))
+                if tid in u["favorites"]:
+                    u["favorites"].remove(tid)
+                if b.get("on"):
+                    u["favorites"].insert(0, tid)
+            elif op == "played":
+                tid = str(b.get("id", ""))
+                p = u["plays"].setdefault(tid, {"n": 0, "t": 0})
+                p["n"] += 1
+                p["t"] = now
+                secs = max(0, min(7200, int(float(b.get("secs") or 0))))
+                u["history"].append([now, tid, secs])
+                if len(u["history"]) > 100000:
+                    del u["history"][:10000]
+            elif op == "resume":
+                tid = str(b.get("id", ""))
+                pos = float(b.get("pos") or 0)
+                if pos > 5 and not b.get("done"):
+                    u["resume"][tid] = {"pos": round(pos, 1), "dur": round(float(b.get("dur") or 0), 1), "t": now}
+                else:
+                    u["resume"].pop(tid, None)
+            elif op == "mood":
+                tid, mood, state = str(b.get("id", "")), str(b.get("mood", ""))[:20], b.get("state")
+                lst = [m for m in d["moods"].get(tid, []) if m.lstrip("-") != mood]
+                if state == "on":
+                    lst.append(mood)
+                elif state == "off":
+                    lst.append("-" + mood)
+                if lst:
+                    d["moods"][tid] = lst
+                else:
+                    d["moods"].pop(tid, None)
+            elif op == "create":
+                pl = {"id": secrets.token_hex(6), "name": str(b.get("name") or "Neue Playlist")[:80],
+                      "tracks": ids(b.get("tracks")), "created": now, "updated": now, "owner": pid}
+                (d["shared"] if b.get("shared") else u["playlists"]).insert(0, pl)
+                self.save()
+                return pl
+            elif op in ("update", "add"):
+                pl, lst = self._find_pl(u, b.get("id"))
+                if not pl:
+                    return None
+                if op == "add":
+                    pl["tracks"] += ids(b.get("tracks"))
+                else:
+                    if "name" in b:
+                        pl["name"] = str(b["name"] or pl["name"])[:80]
+                    if "tracks" in b:
+                        pl["tracks"] = ids(b["tracks"])
+                    if "shared" in b and bool(b["shared"]) != (lst is d["shared"]):
+                        lst.remove(pl)
+                        (d["shared"] if b["shared"] else u["playlists"]).insert(0, pl)
+                pl["updated"] = now
+                self.save()
+                return pl
+            elif op == "delete":
+                pl, lst = self._find_pl(u, b.get("id"))
+                if pl:
+                    lst.remove(pl)
+            else:
+                return None
+            self.save()
+            return {"ok": True}
+
+    def profile_op(self, op, b):
+        with self.lock:
+            d = self.data
+            if op == "create":
+                p = {"id": "p" + secrets.token_hex(4), "name": str(b.get("name") or "Profil")[:30],
+                     "emoji": str(b.get("emoji") or "🙂")[:4], "color": int(b.get("color") or 200) % 360}
+                d["profiles"].append(p)
+                self._user(d, p["id"])
+                self.save()
+                return p
+            for p in d["profiles"]:
+                if p["id"] == b.get("id"):
+                    if op == "update":
+                        for k in ("name", "emoji"):
+                            if b.get(k):
+                                p[k] = str(b[k])[:30 if k == "name" else 4]
+                        if "color" in b:
+                            p["color"] = int(b["color"]) % 360
+                    elif op == "delete":
+                        if len(d["profiles"]) < 2:
+                            return {"error": "Das letzte Profil kann nicht gelöscht werden"}
+                        d["profiles"].remove(p)
+                        d["users"].pop(p["id"], None)
+                    self.save()
+                    return p
+            return None
+
+    def set_override(self, tid, fields):
+        allowed = ("title", "artist", "album", "albumartist", "year", "genre", "track", "disc")
+        with self.lock:
+            clean = {k: str(v).strip()[:200] for k, v in (fields or {}).items() if k in allowed and str(v).strip()}
+            if clean:
+                self.data["overrides"][tid] = clean
+            else:
+                self.data["overrides"].pop(tid, None)
+            self.save()
+
+    def set_hidden(self, tids, on):
+        with self.lock:
+            h = set(self.data["hidden"])
+            h = h | set(tids) if on else h - set(tids)
+            self.data["hidden"] = sorted(h)
+            self.save()
+
+    def review(self, pid, year, lib):
+        """Jahresrückblick aus dem Verlauf."""
+        with self.lock:
+            u = self.data["users"].get(self.pid(pid), {})
+            hist = list(u.get("history", []))
+        with lib.lock:
+            tracks = {t["id"]: t for t in lib.data["music"]["tracks"]}
+            albums = {a["id"]: a for a in lib.data["music"]["albums"]}
+        start = time.mktime((year, 1, 1, 0, 0, 0, 0, 0, -1))
+        end = time.mktime((year + 1, 1, 1, 0, 0, 0, 0, 0, -1))
+        ev = [(ts, tid, secs) for ts, tid, secs in hist if start <= ts < end and tid in tracks]
+        cnt, secs_t, art, alb, gen, months, days, hours = {}, {}, {}, {}, {}, [0] * 12, set(), [0] * 24
+        total = 0
+        for ts, tid, secs in ev:
+            t = tracks[tid]
+            s = secs or 180
+            total += s
+            cnt[tid] = cnt.get(tid, 0) + 1
+            secs_t[tid] = secs_t.get(tid, 0) + s
+            art[t["artist"]] = art.get(t["artist"], 0) + s
+            alb[t["albumId"]] = alb.get(t["albumId"], 0) + s
+            if t.get("genre"):
+                gen[t["genre"]] = gen.get(t["genre"], 0) + s
+            lt = time.localtime(ts)
+            months[lt.tm_mon - 1] += s
+            hours[lt.tm_hour] += s
+            days.add((lt.tm_mon, lt.tm_mday))
+        top = lambda dct, n: [k for k, _ in sorted(dct.items(), key=lambda kv: -kv[1])[:n]]
+        return {"year": year, "plays": len(ev), "minutes": int(total / 60), "days": len(days),
+                "tracks": [{"id": i, "n": cnt[i], "min": int(secs_t[i] / 60)} for i in top(cnt, 10)],
+                "artists": [{"name": a, "min": int(art[a] / 60)} for a in top(art, 5)],
+                "albums": [{"id": a, "min": int(alb[a] / 60)} for a in top(alb, 5) if a in albums],
+                "genres": [{"name": g, "min": int(gen[g] / 60)} for g in top(gen, 5)],
+                "months": [int(m / 60) for m in months], "hours": [int(h / 60) for h in hours],
+                "first": ev[0][1] if ev else None}
+
+
+# ---------------------------------------------------------------------------
+# Liedtexte (lrclib.net – kostenlos, ohne Anmeldung), auf dem Mac zwischengespeichert
+# ---------------------------------------------------------------------------
+
+class Lyrics:
+    def __init__(self):
+        self.dir = os.path.join(DATA_DIR, "liedtexte")
+        os.makedirs(self.dir, exist_ok=True)
+        self.sem = threading.Semaphore(2)
+
+    def get(self, t, album, dur):
+        key = short_id("ly|" + norm(t["artist"]) + "|" + norm(t["title"]))
+        f = os.path.join(self.dir, key + ".json")
+        try:
+            with open(f, encoding="utf-8") as fh:
+                c = json.load(fh)
+            if not c.get("none") or time.time() - c.get("t", 0) < 14 * 86400:
+                return c
+        except Exception:
+            pass
+        with self.sem:
+            res = self._fetch(t, album, dur)
+        res["t"] = int(time.time())
+        if res.get("offline"):
+            return res                                    # Netzproblem: nicht merken, später neu versuchen
+        with open(f, "w", encoding="utf-8") as fh:
+            json.dump(res, fh, ensure_ascii=False)
+        return res
+
+    def _fetch(self, t, album, dur):
+        base = "https://lrclib.net/api/"
+        q = {"artist_name": t["artist"], "track_name": t["title"]}
+        if album:
+            q["album_name"] = album
+        if dur:
+            q["duration"] = str(int(dur))
+        code, body = ONLINE._get(base + "get?" + urllib.parse.urlencode(q))
+        codes = [code]
+        hit = None
+        if code == 200:
+            try:
+                hit = json.loads(body.decode("utf-8"))
+            except Exception:
+                hit = None
+        if not hit:
+            code, body = ONLINE._get(base + "search?" + urllib.parse.urlencode({"track_name": t["title"], "artist_name": t["artist"]}))
+            codes.append(code)
+            try:
+                res = json.loads(body.decode("utf-8")) if code == 200 else []
+            except Exception:
+                res = []
+            cands = [r for r in res if similar(r.get("trackName", ""), t["title"]) >= 0.8 and similar(r.get("artistName", ""), t["artist"]) >= 0.6]
+            if dur:
+                cands.sort(key=lambda r: abs((r.get("duration") or 0) - dur))
+            hit = cands[0] if cands else None
+        if not hit:
+            return {"offline": True} if all(c == 0 for c in codes) else {"none": True}
+        if hit.get("instrumental"):
+            return {"instrumental": True}
+        return {"synced": hit.get("syncedLyrics") or "", "plain": hit.get("plainLyrics") or ""}
+
+
+# ---------------------------------------------------------------------------
+# Wiedergabe direkt am Mac (Fernbedienung vom iPhone aus) + Wecker
+# ---------------------------------------------------------------------------
+
+class MacPlayer:
+    def __init__(self):
+        custom = os.environ.get("DOMIK_PLAYER")          # nur zum Testen
+        self.cmd = custom.split() if custom else (["afplay"] if shutil.which("afplay") else None)
+        self.available = bool(self.cmd)
+        self.lock = threading.Lock()
+        self.queue, self.idx, self.proc = [], -1, None
+        self.paused, self.t0, self.pause_at, self.gen = False, 0.0, 0.0, 0
+        self.lib = None
+
+    def _kill(self):
+        if self.proc and self.proc.poll() is None:
+            try:
+                if self.paused:
+                    os.kill(self.proc.pid, signal.SIGCONT)
+                self.proc.terminate()
+            except Exception:
+                pass
+        self.proc = None
+
+    def _start(self):
+        self._kill()
+        self.gen += 1
+        gen = self.gen
+        if not (0 <= self.idx < len(self.queue)):
+            return
+        path = self.lib.files.get(self.queue[self.idx]) if self.lib else None
+        if not path:
+            return
+        try:
+            self.proc = subprocess.Popen(self.cmd + [path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except Exception:
+            self.proc = None
+            return
+        self.paused, self.t0 = False, time.time()
+        proc = self.proc
+
+        def watch():
+            proc.wait()
+            with self.lock:
+                if gen == self.gen and self.proc is proc:     # Titel ist zu Ende gelaufen
+                    self.idx += 1
+                    if self.idx < len(self.queue):
+                        self._start()
+                    else:
+                        self.proc = None
+        threading.Thread(target=watch, daemon=True).start()
+
+    def command(self, b):
+        cmd = b.get("cmd")
+        with self.lock:
+            if cmd == "play":
+                ids = [i for i in (b.get("ids") or []) if self.lib and i in self.lib.files]
+                if ids:
+                    self.queue, self.idx = ids, max(0, min(int(b.get("index") or 0), len(ids) - 1))
+                    self._start()
+            elif cmd == "pause" and self.proc and not self.paused:
+                os.kill(self.proc.pid, signal.SIGSTOP)
+                self.paused, self.pause_at = True, time.time()
+            elif cmd == "resume" and self.proc and self.paused:
+                os.kill(self.proc.pid, signal.SIGCONT)
+                self.t0 += time.time() - self.pause_at
+                self.paused = False
+            elif cmd == "next" and self.queue:
+                self.idx = min(self.idx + 1, len(self.queue) - 1)
+                self._start()
+            elif cmd == "prev" and self.queue:
+                self.idx = max(0, self.idx - 1)
+                self._start()
+            elif cmd == "stop":
+                self.gen += 1
+                self._kill()
+                self.queue, self.idx = [], -1
+        if cmd == "volume":
+            self.set_volume(int(b.get("v", 50)))
+        return self.status()
+
+    @staticmethod
+    def set_volume(v):
+        if sys.platform == "darwin":
+            subprocess.run(["osascript", "-e", "set volume output volume %d" % max(0, min(100, v))], capture_output=True, timeout=5)
+
+    @staticmethod
+    def get_volume():
+        if sys.platform != "darwin":
+            return None
+        try:
+            r = subprocess.run(["osascript", "-e", "output volume of (get volume settings)"], capture_output=True, text=True, timeout=5)
+            return int(r.stdout.strip())
+        except Exception:
+            return None
+
+    def status(self):
+        playing = self.proc is not None and self.proc.poll() is None
+        cur = self.queue[self.idx] if playing and 0 <= self.idx < len(self.queue) else None
+        pos = (self.pause_at if self.paused else time.time()) - self.t0 if cur else 0
+        return {"available": self.available, "id": cur, "paused": self.paused, "pos": round(pos, 1),
+                "index": self.idx, "count": len(self.queue), "volume": self.get_volume()}
+
+
+class Alarm:
+    def __init__(self, player):
+        self.file = os.path.join(DATA_DIR, "wecker.json")
+        self.player = player
+        try:
+            with open(self.file, encoding="utf-8") as fh:
+                self.cfg = json.load(fh)
+        except Exception:
+            self.cfg = {"on": False, "time": "07:00", "days": [1, 2, 3, 4, 5], "ids": [], "label": "Gute Laune",
+                        "fade": 10, "vol": 45}
+        self.fired = ""
+        threading.Thread(target=self._loop, daemon=True).start()
+
+    def set(self, b):
+        c = self.cfg
+        if "on" in b:
+            c["on"] = bool(b["on"])
+        if re.match(r"^\d{2}:\d{2}$", str(b.get("time", ""))):
+            c["time"] = b["time"]
+        if isinstance(b.get("days"), list):
+            c["days"] = sorted({int(x) for x in b["days"] if 1 <= int(x) <= 7})
+        if isinstance(b.get("ids"), list):
+            c["ids"] = [str(x) for x in b["ids"]][:300]
+        for k, lo, hi in (("fade", 0, 30), ("vol", 5, 100)):
+            if k in b:
+                c[k] = max(lo, min(hi, int(b[k])))
+        if b.get("label"):
+            c["label"] = str(b["label"])[:40]
+        if b.get("src"):
+            c["src"] = str(b["src"])[:40]
+        with open(self.file, "w", encoding="utf-8") as fh:
+            json.dump(c, fh, ensure_ascii=False)
+        return c
+
+    def fire(self):
+        c = self.cfg
+        ids = list(c.get("ids") or [])
+        if not ids or not self.player.available:
+            return
+        import random
+        random.shuffle(ids)
+        log("Wecker: guten Morgen! (%s)" % c.get("label"))
+        fade = c.get("fade", 10)
+        self.player.set_volume(5 if fade else c.get("vol", 45))
+        self.player.command({"cmd": "play", "ids": ids})
+        if fade:
+            steps = max(1, fade * 4)
+            for i in range(1, steps + 1):
+                time.sleep(15)
+                if self.player.status()["id"] is None:
+                    break
+                self.player.set_volume(int(5 + (c.get("vol", 45) - 5) * i / steps))
+
+    def _loop(self):
+        while True:
+            time.sleep(15)
+            c = self.cfg
+            if not c.get("on"):
+                continue
+            lt = time.localtime()
+            key = time.strftime("%Y-%m-%d", lt)
+            if time.strftime("%H:%M", lt) == c.get("time") and (lt.tm_wday + 1) in c.get("days", []) and self.fired != key:
+                self.fired = key
+                threading.Thread(target=self.fire, daemon=True).start()
+
+
+ONLINE = None
+USER = None
+ANALYZER = None
+LYRICS = None
+MAC = None
+ALARM = None
+FOLDERS_FILE = os.path.join(DATA_DIR, "ordner.json")
+
+
+def load_folders(defaults):
+    try:
+        with open(FOLDERS_FILE, encoding="utf-8") as fh:
+            d = json.load(fh)
+        return {k: [str(x) for x in d.get(k, defaults[k]) if str(x).strip()] for k in ("music",)}
+    except Exception:
+        return defaults
+
+
+def save_folders(folders):
+    with open(FOLDERS_FILE, "w", encoding="utf-8") as fh:
+        json.dump(folders, fh, ensure_ascii=False, indent=2)
+
+
+# ---------------------------------------------------------------------------
+# HTTP-Server
+# ---------------------------------------------------------------------------
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "Domik/" + VERSION
+    protocol_version = "HTTP/1.1"
+    lib = None
+    password = None
+    tokens = set()
+    cover_cache = {}
+
+    def log_message(self, fmt, *args):
+        pass
+
+    # ---- Hilfen ----
+    def send_json(self, obj, status=200):
+        body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def send_bytes(self, data, ctype, cache="public, max-age=86400"):
+        self.send_response(200)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", cache)
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(data)
+
+    def not_found(self):
+        self.send_response(404)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def authed(self):
+        if not self.password:
+            return True
+        if self.client_address[0] in ("127.0.0.1", "::1") and not self.headers.get("X-Forwarded-For"):
+            return True          # direkt am Mac (z. B. Menüleisten-Symbol) – kein Passwort nötig
+        cookie = self.headers.get("Cookie", "")
+        m = re.search(r"hf_token=([A-Za-z0-9_-]+)", cookie)
+        return bool(m and m.group(1) in Handler.tokens)
+
+    def profile(self):
+        return urllib.parse.unquote(self.headers.get("X-Domik-Profil") or "")
+
+    def read_body(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        if n <= 0 or n > 1_000_000:
+            return {}
+        try:
+            return json.loads(self.rfile.read(n).decode("utf-8"))
+        except Exception:
+            return {}
+
+    # ---- Routen ----
+    def do_HEAD(self):
+        self.do_GET()
+
+    def do_GET(self):
+        path = urllib.parse.urlparse(self.path).path
+        if path == "/" or path == "/index.html":
+            return self.serve_static("index.html")
+        if path.startswith("/app/"):
+            return self.serve_static(path[5:])
+        if path == "/sw.js":
+            return self.serve_static("sw.js")
+        if path in ("/manifest.webmanifest", "/icon.png", "/apple-touch-icon.png"):
+            return self.serve_static(path.lstrip("/").replace("apple-touch-icon.png", "icon.png"))
+        if not path.startswith("/api/"):
+            return self.not_found()
+        if path == "/api/status":
+            return self.send_json({"name": APP_NAME, "version": VERSION, "auth": bool(self.password),
+                                   "ok": self.authed(), "scanning": self.lib.scanning,
+                                   "musicOk": bool(self.lib.data.get("folders", {}).get("music"))})
+        if not self.authed():
+            return self.send_json({"error": "Passwort nötig"}, 401)
+        if path == "/api/library":
+            with self.lib.lock:
+                d = dict(self.lib.data)
+            d["scanning"] = self.lib.scanning
+            d["fetching"] = ONLINE.pending
+            feats = ANALYZER.features
+            keys = self.lib.keys
+            d["music"] = dict(d["music"])
+            d["music"]["tracks"] = [dict(t, f=feats.get(keys.get(t["id"], ""))) for t in d["music"]["tracks"]]
+            d["analysis"] = ANALYZER.status()
+            return self.send_json(d)
+        if path == "/api/settings":
+            lib = self.lib
+            return self.send_json({"root": lib.root, "online": ONLINE.enabled, "analysis": ANALYZER.enabled, "folders": {
+                k: [{"path": r, "name": os.path.basename(r.rstrip("/")) or r, "ok": os.path.isdir(lib.resolve(r))}
+                    for r in v] for k, v in lib.folders.items()}})
+        if path == "/api/user":
+            return self.send_json(USER.view(self.profile()))
+        q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+        m = re.match(r"^/api/lyrics/([0-9a-f]+)$", path)
+        if m:
+            with self.lib.lock:
+                t = next((x for x in self.lib.data["music"]["tracks"] if x["id"] == m.group(1)), None)
+            if not t:
+                return self.not_found()
+            try:
+                dur = float((q.get("d") or ["0"])[0])
+            except ValueError:
+                dur = 0
+            return self.send_json(LYRICS.get(t, t.get("album"), dur))
+        if path == "/api/review":
+            try:
+                year = int((q.get("year") or [time.strftime("%Y")])[0])
+            except ValueError:
+                year = int(time.strftime("%Y"))
+            return self.send_json(USER.review(self.profile(), year, self.lib))
+        if path == "/api/mac":
+            return self.send_json(MAC.status())
+        if path == "/api/alarm":
+            return self.send_json(dict(ALARM.cfg, available=MAC.available))
+        if path == "/api/browse":
+            q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            rel = (q.get("path") or [""])[0].strip("/")
+            base = os.path.normpath(os.path.join(self.lib.root, rel))
+            if not (base == self.lib.root or base.startswith(self.lib.root.rstrip(os.sep) + os.sep)) or not os.path.isdir(base):
+                return self.send_json({"error": "Ordner nicht gefunden"}, 404)
+            try:
+                dirs = sorted((d for d in os.listdir(base) if not d.startswith(".") and os.path.isdir(os.path.join(base, d))), key=str.lower)
+            except OSError:
+                dirs = []
+            return self.send_json({"path": "" if base == self.lib.root else os.path.relpath(base, self.lib.root), "dirs": dirs})
+        m = re.match(r"^/api/(file|cover)/([0-9a-f]+)$", path)
+        if m:
+            kind, ident = m.groups()
+            return getattr(self, "serve_" + kind)(ident)
+        return self.not_found()
+
+    def do_POST(self):
+        path = urllib.parse.urlparse(self.path).path
+        if path == "/api/login":
+            body = self.read_body()
+            if self.password and secrets.compare_digest(str(body.get("password", "")), self.password):
+                tok = secrets.token_urlsafe(24)
+                Handler.tokens.add(tok)
+                try:
+                    with open(os.path.join(DATA_DIR, "anmeldungen.json"), "w") as fh:
+                        json.dump(sorted(Handler.tokens), fh)
+                except OSError:
+                    pass
+                self.send_response(200)
+                self.send_header("Set-Cookie", "hf_token=%s; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax" % tok)
+                self.send_header("Content-Length", "2")
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(b"{}")
+                return
+            return self.send_json({"error": "Falsches Passwort"}, 403)
+        if not self.authed():
+            return self.send_json({"error": "Passwort nötig"}, 401)
+        m = re.match(r"^/api/user/(fav|played|resume|mood|create|update|add|delete)$", path)
+        if m:
+            res = USER.handle(m.group(1), self.read_body(), self.profile())
+            return self.send_json(res) if res is not None else self.not_found()
+        m = re.match(r"^/api/profile/(create|update|delete)$", path)
+        if m:
+            res = USER.profile_op(m.group(1), self.read_body())
+            return self.send_json(res) if res is not None else self.not_found()
+        if path == "/api/override":
+            b = self.read_body()
+            USER.set_override(str(b.get("id", "")), b.get("fields"))
+            threading.Thread(target=self.lib.scan, daemon=True).start()
+            return self.send_json({"ok": True})
+        if path == "/api/hide":
+            b = self.read_body()
+            USER.set_hidden([str(x) for x in (b.get("ids") or [])], bool(b.get("on")))
+            threading.Thread(target=self.lib.scan, daemon=True).start()
+            return self.send_json({"ok": True})
+        if path in ("/api/cover-upload", "/api/cover-reset"):
+            q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            aid = (q.get("album") or [""])[0]
+            if not re.match(r"^[0-9a-f]{6,20}$", aid):
+                return self.not_found()
+            own = os.path.join(DATA_DIR, "eigene-cover")
+            os.makedirs(own, exist_ok=True)
+            dst = os.path.join(own, aid + ".jpg")
+            if path == "/api/cover-reset":
+                if os.path.exists(dst):
+                    os.remove(dst)
+            else:
+                n = int(self.headers.get("Content-Length") or 0)
+                if n <= 0 or n > 15_000_000:
+                    return self.send_json({"error": "Bild zu groß"}, 413)
+                img = self.rfile.read(n)
+                small = make_small_cover(img, "eigen-" + secrets.token_hex(4), 1000)
+                with open(dst, "wb") as fh:
+                    fh.write(small or img)
+            threading.Thread(target=self.lib.scan, daemon=True).start()
+            return self.send_json({"ok": True})
+        if path == "/api/mac":
+            return self.send_json(MAC.command(self.read_body()))
+        if path == "/api/alarm":
+            b = self.read_body()
+            if b.get("test"):
+                threading.Thread(target=ALARM.fire, daemon=True).start()
+                return self.send_json({"ok": True})
+            return self.send_json(dict(ALARM.set(b), available=MAC.available))
+        if path == "/api/analysis/restart":
+            threading.Thread(target=ANALYZER.restart, daemon=True).start()
+            return self.send_json({"ok": True})
+        if path == "/api/covers/retry":
+            threading.Thread(target=ONLINE.retry, daemon=True).start()
+            return self.send_json({"ok": True})
+        if path == "/api/settings":
+            body = self.read_body()
+            if "online" in body:
+                ONLINE.set_enabled(body["online"])
+            if "analysis" in body:
+                ANALYZER.set_enabled(body["analysis"])
+            if "folders" not in body:
+                return self.send_json({"ok": True})
+            b = body.get("folders") or {}
+            new = {}
+            for k in ("music",):
+                lst = []
+                for r in b.get(k, []):
+                    r = str(r).strip().strip("/")
+                    if r and r not in lst and os.path.isdir(self.lib.resolve(r)):
+                        lst.append(r)
+                new[k] = lst
+            self.lib.folders = new
+            save_folders(new)
+            threading.Thread(target=self.lib.scan, daemon=True).start()
+            return self.send_json({"ok": True})
+        if path == "/api/rescan":
+            threading.Thread(target=self.lib.scan, daemon=True).start()
+            return self.send_json({"ok": True})
+        m = re.match(r"^/api/download/([0-9a-f]+)$", path)
+        if m:
+            p = self.lib.files.get(m.group(1))
+            if not p:
+                return self.not_found()
+            ok = False
+            if shutil.which("brctl"):
+                try:
+                    subprocess.Popen(["brctl", "download", p], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    ok = True
+                except Exception:
+                    pass
+            return self.send_json({"ok": ok})
+        return self.not_found()
+
+    def serve_static(self, name):
+        name = os.path.normpath(name).lstrip("/\\")
+        if name.startswith(".."):
+            return self.not_found()
+        full = os.path.join(WEB_DIR, name)
+        if not os.path.isfile(full):
+            return self.not_found()
+        ctype = mimetypes.guess_type(full)[0] or "application/octet-stream"
+        if ctype.startswith("text/") or ctype in ("application/javascript", "application/manifest+json"):
+            ctype += "; charset=utf-8"
+        with open(full, "rb") as fh:
+            data = fh.read()
+        self.send_bytes(data, ctype, cache="no-cache")
+
+    def _cover_source(self, aid):
+        """Liefert (mime, bytes, schluessel) des Original-Covers."""
+        src = self.lib.covers.get(aid)
+        if not src:
+            return None
+        kind, p = src
+        try:
+            st = os.stat(p)
+            key = short_id("%s|%d|%d" % (p, st.st_size, int(st.st_mtime)))
+            if kind == "file":
+                with open(p, "rb") as fh:
+                    return mimetypes.guess_type(p)[0] or "image/jpeg", fh.read(), key
+            tags = read_tags(p, want_cover=True)
+            if "_pic" not in tags:
+                return None
+            mime, img = tags["_pic"]
+            return mime, img, key
+        except OSError:
+            return None
+
+    def serve_cover(self, aid):
+        q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+        try:
+            size = int((q.get("s") or ["0"])[0])
+        except ValueError:
+            size = 0
+        size = min((x for x in (160, 320, 640) if x >= size), default=0) if size else 0
+        ck = (aid, size)
+        if ck in Handler.cover_cache:
+            mime, img = Handler.cover_cache[ck]
+            return self.send_bytes(img, mime, cache="public, max-age=604800")
+        res = self._cover_source(aid)
+        if not res:
+            return self.not_found()
+        mime, img, key = res
+        if size:
+            small = make_small_cover(img, key, size)
+            if small:
+                mime, img = "image/jpeg", small
+        if len(Handler.cover_cache) > 600:
+            Handler.cover_cache.clear()
+        Handler.cover_cache[ck] = (mime, img)
+        self.send_bytes(img, mime, cache="public, max-age=604800")
+
+    def serve_file(self, ident):
+        p = self.lib.files.get(ident)
+        if not p:
+            return self.not_found()
+        if not os.path.exists(p):
+            # alter iCloud-Platzhalter: Download anstoßen
+            if shutil.which("brctl"):
+                subprocess.Popen(["brctl", "download", p], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            self.send_response(503)
+            self.send_header("Retry-After", "5")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        size = os.path.getsize(p)
+        ctype = mimetypes.guess_type(p)[0] or "application/octet-stream"
+        start, end = 0, size - 1
+        rng = self.headers.get("Range")
+        status = 200
+        if rng:
+            m = re.match(r"bytes=(\d*)-(\d*)", rng)
+            if m:
+                if m.group(1):
+                    start = int(m.group(1))
+                    if m.group(2):
+                        end = min(int(m.group(2)), size - 1)
+                elif m.group(2):
+                    start = max(0, size - int(m.group(2)))
+                if start >= size or start > end:
+                    self.send_response(416)
+                    self.send_header("Content-Range", "bytes */%d" % size)
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+                status = 206
+        length = end - start + 1
+        self.send_response(status)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(length))
+        self.send_header("Cache-Control", "no-cache")
+        if status == 206:
+            self.send_header("Content-Range", "bytes %d-%d/%d" % (start, end, size))
+        self.end_headers()
+        if self.command == "HEAD":
+            return
+        try:
+            with open(p, "rb") as fh:
+                fh.seek(start)
+                left = length
+                while left > 0:
+                    chunk = fh.read(min(256 * 1024, left))
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    left -= len(chunk)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
+
+def local_addresses():
+    addrs = []
+    if sys.platform == "darwin":
+        try:
+            name = subprocess.run(["scutil", "--get", "LocalHostName"], capture_output=True,
+                                  text=True, timeout=3).stdout.strip()
+            if name:
+                addrs.append(name + ".local")
+        except Exception:
+            pass
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("10.255.255.255", 1))
+        addrs.append(s.getsockname()[0])
+        s.close()
+    except Exception:
+        pass
+    return addrs
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Domik – privater Musik-Streamingdienst")
+    ap.add_argument("--ordner", default=ICLOUD_DIR, help="Hauptordner (Standard: iCloud Drive)")
+    ap.add_argument("--musik", default="Musik", help="Name des Musik-Ordners")
+    ap.add_argument("--port", type=int, default=8642)
+    ap.add_argument("--passwort", default=os.environ.get("DOMIK_PASSWORT"),
+                    help="Optionales Passwort (empfohlen für Zugriff von unterwegs)")
+    args = ap.parse_args()
+
+    os.makedirs(DATA_DIR, exist_ok=True)
+    root = os.path.expanduser(args.ordner)
+    if not os.path.isdir(root):
+        print("\n  Ordner nicht gefunden:", root)
+        print("  Ist iCloud Drive auf diesem Mac eingeschaltet?\n")
+        sys.exit(1)
+
+    global ONLINE, USER, ANALYZER, LYRICS, MAC, ALARM
+    ONLINE = OnlineCovers()
+    ANALYZER = Analyzer()
+    LYRICS = Lyrics()
+    MAC = MacPlayer()
+    ALARM = Alarm(MAC)
+    USER = UserData()
+    folders = load_folders({"music": [args.musik]})
+    lib = Library(root, folders)
+    Handler.lib = lib
+    MAC.lib = lib
+    pwfile = os.path.join(DATA_DIR, "passwort.txt")
+    if not args.passwort and os.path.exists(pwfile):
+        with open(pwfile, encoding="utf-8") as fh:
+            args.passwort = fh.read().strip() or None
+    Handler.password = args.passwort or None
+    try:
+        with open(os.path.join(DATA_DIR, "anmeldungen.json")) as fh:
+            Handler.tokens = set(json.load(fh))
+    except Exception:
+        Handler.tokens = set()
+
+    print("\n  ♫  %s %s" % (APP_NAME, VERSION))
+    print("  Ordner:", root)
+    for key, label in (("music", "Musik"),):
+        for r in folders[key]:
+            p = lib.resolve(r)
+            print("   %-7s %s %s" % (label, "✓" if os.path.isdir(p) else "✗ fehlt:", p))
+    print("  Passwort:", "an" if Handler.password else "aus")
+    print("  Cover aus dem Internet:", "an" if ONLINE.enabled else "aus")
+    lib.scan()
+
+    server = ThreadingHTTPServer(("0.0.0.0", args.port), Handler)
+    server.daemon_threads = True
+    print("\n  Öffne auf iPhone, Mac oder PC (gleiches WLAN):")
+    for a in local_addresses():
+        print("    http://%s:%d" % (a, args.port))
+    print("\n  Beenden mit ctrl + C\n")
+
+    def rescan_loop():
+        while True:
+            time.sleep(15 * 60)
+            lib.scan()
+    threading.Thread(target=rescan_loop, daemon=True).start()
+
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\n  Domik beendet.")
+
+
+if __name__ == "__main__":
+    main()
