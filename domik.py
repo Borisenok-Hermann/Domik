@@ -38,7 +38,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "Domik"
-VERSION = "2.2"
+VERSION = "2.4"
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = os.path.join(HERE, "web")
 
@@ -1000,7 +1000,7 @@ class UserData:
     @staticmethod
     def _user(d, pid):
         u = d["users"].setdefault(pid, {})
-        for k, v in (("favorites", []), ("playlists", []), ("plays", {}), ("resume", {}), ("history", [])):
+        for k, v in (("favorites", []), ("playlists", []), ("plays", {}), ("resume", {}), ("history", []), ("dislikes", [])):
             u.setdefault(k, v)
         return u
 
@@ -1044,6 +1044,14 @@ class UserData:
                     u["favorites"].remove(tid)
                 if b.get("on"):
                     u["favorites"].insert(0, tid)
+            elif op == "dislike":
+                tid = str(b.get("id", ""))
+                if tid in u["dislikes"]:
+                    u["dislikes"].remove(tid)
+                if b.get("on", True):
+                    u["dislikes"].append(tid)
+                    if tid in u["favorites"]:
+                        u["favorites"].remove(tid)
             elif op == "played":
                 tid = str(b.get("id", ""))
                 p = u["plays"].setdefault(tid, {"n": 0, "t": 0})
@@ -1901,7 +1909,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({"error": "Falsches Passwort"}, 403)
         if not self.authed():
             return self.send_json({"error": "Passwort nötig"}, 401)
-        m = re.match(r"^/api/user/(fav|played|resume|mood|create|update|add|delete)$", path)
+        m = re.match(r"^/api/user/(fav|dislike|played|resume|mood|create|update|add|delete)$", path)
         if m:
             res = USER.handle(m.group(1), self.read_body(), self.profile())
             return self.send_json(res) if res is not None else self.not_found()

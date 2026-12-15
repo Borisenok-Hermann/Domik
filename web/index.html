@@ -485,6 +485,59 @@ html.aurora{--accent:hsl(var(--ah,340) 90% 64%);--acc2:hsl(calc(var(--ah,340) + 
 /* Sparmodus hat Vorrang */
 .lite #bgfx i{animation:none;filter:blur(40px)}
 .lite .sheet .bgimg::before{display:none}
+/* ===================== Meine Welle ===================== */
+.wavehero{position:relative;height:min(60vh,460px);margin:-8px -20px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+.wavehero canvas{position:absolute;inset:0;width:100%;height:100%}
+#wave{filter:blur(14px) saturate(125%)}
+.lite #wave{filter:none}
+.wcenter{position:relative;z-index:1;text-align:center;padding:0 24px}
+.wplay{width:82px;height:82px;border-radius:50%;background:rgba(255,255,255,.96);color:#101014;display:grid;place-items:center;margin:0 auto 16px;
+  box-shadow:0 14px 44px rgba(0,0,0,.4);transition:transform .2s}
+.wplay:active{transform:scale(.92)}
+.wplay svg{width:36px;height:36px}
+.wtitle{font-size:32px;font-weight:850;letter-spacing:-.02em;text-shadow:0 2px 20px rgba(0,0,0,.35)}
+.wsub{color:rgba(255,255,255,.82);font-size:15px;margin-top:4px;max-width:78vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 10px rgba(0,0,0,.4)}
+.wchips{position:absolute;bottom:16px;left:0;right:0;z-index:1;display:flex;justify-content:center;gap:8px;padding:0 20px}
+.wchips .chip{background:rgba(0,0,0,.35);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:inset 0 1px 0 rgba(255,255,255,.15);white-space:nowrap;max-width:60vw;overflow:hidden;text-overflow:ellipsis}
+.wchips .chip.on{background:rgba(255,255,255,.18);color:#fff}
+.days .chip{white-space:nowrap}
+/* Mixe für dich */
+.gcover{position:relative;aspect-ratio:1;border-radius:16px;overflow:hidden;padding:12px;display:flex;flex-direction:column;justify-content:flex-end;text-align:left;
+  background:radial-gradient(120% 90% at 85% 10%,var(--g1),transparent 60%),radial-gradient(110% 90% at 10% 100%,var(--g2),transparent 65%),#16161c;
+  box-shadow:0 14px 34px rgba(0,0,0,.45)}
+.gcover i{position:absolute;inset:-30%;background:repeating-radial-gradient(circle at 70% 30%,rgba(255,255,255,.13) 0 1.5px,transparent 2px 16px);opacity:.7}
+.gcover b{position:relative;font-size:19px;font-weight:850;line-height:1.05;letter-spacing:-.01em;text-shadow:0 2px 12px rgba(0,0,0,.35)}
+.gcover small{position:relative;font-size:11px;font-weight:700;opacity:.75;text-transform:uppercase;letter-spacing:.06em;margin-top:4px}
+.gcover.big{width:min(68vw,290px)}
+.gcover.big b{font-size:30px}
+.row>.tile.gm{flex-basis:160px}
+.mi-dis svg{transform:rotate(180deg)}
+/* ===================== Design „Welle“ ===================== */
+html.welle{--accent:hsl(var(--ah,45) 95% 58%);--acc2:hsl(calc(var(--ah,45) + 30) 95% 58%)}
+.welle body{background:#0b0b0e}
+.welle .aura{display:none}
+.welle .glass{background:rgba(26,26,32,.86);-webkit-backdrop-filter:blur(26px) saturate(160%);backdrop-filter:blur(26px) saturate(160%);border:1px solid rgba(255,255,255,.07);box-shadow:0 18px 50px rgba(0,0,0,.55)}
+.welle .tabs{border-radius:34px}
+.welle .tab.on{background:none;box-shadow:none;color:#fff}
+.welle .tab.on svg{color:var(--accent)}
+.welle .tabpill{display:block;position:absolute;top:5px;bottom:5px;left:0;border-radius:28px;z-index:0;background:rgba(255,255,255,.1);transition:transform .45s cubic-bezier(.3,1.3,.5,1),width .45s}
+.welle .tabs{position:relative}.welle .tab{position:relative;z-index:1}
+.welle .list{background:none;border-radius:0}
+.welle .li{padding-left:2px}
+.welle .li+.li::before{left:60px}
+.welle .art{border-radius:12px}
+.welle .tile .art{box-shadow:none}
+.welle h1{font-size:32px}
+.welle h2{font-size:23px;margin-top:32px}
+.welle .btn{border-radius:16px;background:rgba(255,255,255,.08)}
+.welle .btn.solid{background:var(--accent);color:#111;box-shadow:none}
+.welle .btn.solid svg{color:#111}
+.welle .mini{border-radius:20px}
+.welle .mix,.welle .mood,.welle .suggest,.welle .mtile,.welle .gtile{box-shadow:none}
+.welle .sheet .bgimg{filter:blur(60px) saturate(150%) brightness(.5)}
+.welle .ctrls .main{background:#fff;color:#111;border-radius:50%}
+.welle .ctrls .main svg{width:40px;height:40px}
+.welle .kicker{color:var(--accent)}
 </style>
 </head>
 <body>
@@ -509,6 +562,7 @@ html.aurora{--accent:hsl(var(--ah,340) 90% 64%);--acc2:hsl(calc(var(--ah,340) + 
     <div class="big"><div class="art" id="pArt"></div></div>
     <div class="pinfo">
       <div class="meta"><div class="a" id="pT"></div><div class="b" id="pA"></div></div>
+      <button class="iconbtn hidden" id="pDis" aria-label="Nicht mögen"></button>
       <button class="iconbtn" id="pFav" aria-label="Favorit"></button>
       <button class="iconbtn" id="pMore" aria-label="Mehr"></button>
     </div>
@@ -598,6 +652,7 @@ const I = {
   text:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18 7.5 6 12 18M4.5 14h6M14 18l3.5-9 3.5 9M15.2 15.2h4.6"/></svg>',
   family:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="8" cy="7" r="3"/><circle cx="16.5" cy="8.5" r="2.5"/><path d="M2.5 19c0-3.3 2.5-5.5 5.5-5.5s5.5 2.2 5.5 5.5v1h-11zM14 20v-1c0-1.8-.5-3.3-1.4-4.4a4.6 4.6 0 0 1 3.9-1.6c2.8 0 5 2 5 4.8V20z"/></svg>',
   image:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8" fill="currentColor"/><path d="M4 17.5l5-4.5 4 3.5 3-2.5 4 3.5"/></svg>',
+  thumbDown:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3.5v10M17 13.5l-4 7.5a2.3 2.3 0 0 1-2.3-2.6l.7-4.9H5.6a2 2 0 0 1-2-2.3l1.2-6.3A2 2 0 0 1 6.8 3.5H17zM17 3.5h2.5a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H17"/></svg>',
   spark:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5l-2.2-6.3L3.5 10l6.3-1.7zM19 15l1 2.6 2.6 1-2.6 1L19 22l-1-2.4-2.6-1 2.6-1z"/></svg>',
 };
 
@@ -621,8 +676,8 @@ function applyLite() { document.documentElement.classList.toggle("lite", isLite(
 applyLite();
 
 /* ---------------- Design: Aurora (neu) oder Klassisch ---------------- */
-const theme = () => load("theme") || (isLite() ? "classic" : "aurora");
-function applyTheme() { document.documentElement.classList.toggle("aurora", theme() === "aurora"); requestAnimationFrame(placePill); }
+const theme = () => load("theme") || (isLite() ? "classic" : "welle");
+function applyTheme() { const t = theme(); document.documentElement.classList.toggle("aurora", t === "aurora"); document.documentElement.classList.toggle("welle", t === "welle"); requestAnimationFrame(placePill); }
 function placePill() {
   const pill = document.querySelector(".tabpill"), on = document.querySelector(".tab.on");
   if (!pill || !on) return;
@@ -646,7 +701,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.3";
+const VERSION = "2.4";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -724,7 +779,7 @@ function setUser(u) {
     historyCount:me.historyCount || 0, moods:u.moods || {}, overrides:u.overrides || {}, hidden:u.hidden || [],
     playlists:[...(me.playlists || []), ...(u.shared || []).map(p => Object.assign(p, {shared:true}))]};
   if (u.profile && load("profile") !== u.profile) store("profile", u.profile);
-  FAV = new Set(S.user.favorites);
+  FAV = new Set(S.user.favorites); DIS = new Set(me.dislikes || []);
 }
 const meProfile = () => (S.user.profiles || []).find(p => p.id === S.user.profile) || {name:"Ich", emoji:"🎧", color:340};
 function showLogin() {
@@ -746,7 +801,7 @@ function cur() { const st = S.stacks[S.tab]; return st[st.length - 1]; }
 function push(view) { cur().y = scrollY; S.stacks[S.tab].push(view); render(); scrollTo(0,0); }
 function pop() { const st = S.stacks[S.tab]; if (st.length > 1) { st.pop(); render(); scrollTo(0, cur().y || 0); } }
 const VIEW_NAMES = {home:"Jetzt hören", library:"Mediathek", playlists:"Playlists", search:"Suche", albums:"Alben", artists:"Interpreten",
-  tracks:"Titel", genres:"Genres", moods:"Nach Laune", offline:"Heruntergeladen", cleanup:"Aufräumen", enrich:"Verbessern", remoteAccess:"Unterwegs", alarm:"Wecker", favorites:"Lieblingssongs", settings:"Einstellungen", recent:"Zuletzt hinzugefügt"};
+  tracks:"Titel", genres:"Genres", moods:"Nach Laune", offline:"Heruntergeladen", cleanup:"Aufräumen", enrich:"Verbessern", remoteAccess:"Unterwegs", genmix:"Für dich", alarm:"Wecker", favorites:"Lieblingssongs", settings:"Einstellungen", recent:"Zuletzt hinzugefügt"};
 function backBtn(right = "") {
   const st = S.stacks[S.tab]; if (st.length < 2) return "";
   const prev = st[st.length - 2];
@@ -764,13 +819,14 @@ function render() {
   const v = cur();
   if ((S.user.profiles || []).length > 1 && !load("whoAsked")) { app.innerHTML = vWho(); $("#dock").classList.add("hidden"); return; }
   $("#dock").classList.remove("hidden");
-  const views = {remoteAccess:vRemote, enrich:vEnrich, offline:vOffline, cleanup:vCleanup, alarm:vAlarm, home:vHome, library:vLibrary, playlists:vPlaylists, search:vSearch, albums:vAlbums, artists:vArtists, tracks:vTracks,
+  const views = {genmix:vGenMix, remoteAccess:vRemote, enrich:vEnrich, offline:vOffline, cleanup:vCleanup, alarm:vAlarm, home:vHome, library:vLibrary, playlists:vPlaylists, search:vSearch, albums:vAlbums, artists:vArtists, tracks:vTracks,
     genres:vGenres, genre:vGenre, moods:vMoods, mood:vMood, favorites:vFavorites, album:vAlbum, artist:vArtist, playlist:vPlaylist, recent:vRecent,
     settings:vSettings, browse:vBrowse};
   S.lz = {};
   app.innerHTML = `<div class="fade">${(views[v.v] || vHome)(v)}</div>`;
   setupLazy();
   if (v.v === "offline") showQuota();
+  if (v.v === "home") mountWave();
   if (v.v === "search") { const inp = $("#q"); inp.value = S.q; inp.oninput = () => { S.q = inp.value; $("#res").innerHTML = searchResults(); setupLazy(); markPlaying(); }; }
   markPlaying();
 }
@@ -1007,6 +1063,7 @@ function ctxIds(ctx, id) {
   if (ctx === "all") return sortedTracks().map(t => t.id);
   if (ctx === "fav") return favTracks();
   if (ctx.startsWith("mood:")) return MOODIX[ctx.slice(5)] || [];
+  if (ctx.startsWith("gm:")) return ((S.gen || {})[ctx.slice(3)] || {ids:[]}).ids.filter(id => T[id]);
   if (ctx === "offline") return [...OFF].filter(id => T[id]);
   if (ctx === "ai") return (S.aiIds || []).slice(0, 60);
   if (ctx === "top") return topTracks().map(t => t.id);
@@ -1040,28 +1097,26 @@ function playButtons(act, data = "") {
 /* ---------------- Ansichten ---------------- */
 function vHome() {
   const e = emptyState(); if (e) return headTitle("Jetzt hören") + e;
-  const hr = new Date().getHours();
-  const greet = hr < 4 ? "Gute Nacht" : hr < 11 ? "Guten Morgen" : hr < 17 ? "Guten Tag" : "Guten Abend";
   const favN = favTracks().length, gs = genres().slice(0, 3), rec = recentAlbums(), top = topTracks(8);
+  computeMixes();
   let mixes = `<button class="mix" style="--h:340" data-act="mix" data-kind="all">${I.shuffle}<div><b>Alles zufällig</b><span>${plural(S.lib.music.tracks.length, "Titel", "Titel")}</span></div></button>`;
   if (favN) mixes += `<button class="mix" style="--h:320" data-act="mix" data-kind="fav">${I.heartF}<div><b>Lieblings-Mix</b><span>${plural(favN, "Lieblingssong", "Lieblingssongs")}</span></div></button>`;
-  mixes += `<button class="mix" style="--h:200" data-act="mix" data-kind="discover">${I.spark}<div><b>Neu entdecken</b><span>Selten gehörte Titel</span></div></button>`;
   gs.forEach(g => mixes += `<button class="mix" style="--h:${hue(g.name)}" data-act="mix" data-kind="genre" data-genre="${esc(g.name)}">${I.tag}<div><b>${esc(g.name)}-Mix</b><span>${plural(g.tracks.length, "Titel", "Titel")}</span></div></button>`);
-  const sg = suggestMood();
-  let h = headTitle("Jetzt hören") + `<div class="kicker" style="margin-top:-12px;margin-bottom:14px">${greet}</div>`;
-  if (sg) h += `<button class="suggest" style="--h:${sg.h}" data-act="playMood" data-mood="${sg.k}"><span class="em">${sg.e}</span>
-    <div class="meta"><small>Passt gerade</small><b>${sg.n}</b><span>${plural(MOODIX[sg.k].length, "Titel", "Titel")} zufällig gemischt</span></div><span class="pl">${I.play}</span></button>`;
-  h += `<h2 style="margin-top:4px">Nach Laune<button class="link" data-act="open" data-v="moods">Alle</button></h2>
-    ${S.lib.analysis && S.lib.analysis.pending ? `<div class="listen">${I.wave}<span>Domik hört deine Musik an</span><span class="barx"><i style="width:${Math.round(S.lib.analysis.done / Math.max(1, S.lib.analysis.total) * 100)}%"></i></span><span>${Math.round(S.lib.analysis.done / Math.max(1, S.lib.analysis.total) * 100)} %</span></div>` : ""}
-    <div class="moodrow">${MOODS.map(m => `<button class="mood ${MOODIX[m.k].length ? "" : "off"}" style="--h:${m.h}" data-act="playMood" data-mood="${m.k}"><i>${m.e}</i>${m.n}</button>`).join("")}</div>
-    <h2>Mixe</h2><div class="mixes">${mixes}</div>`;
+  const me = meProfile();
+  let h = `<div class="topbar"><button class="avatar" data-act="profiles" style="--h:${me.color}" aria-label="Profil wechseln">${me.emoji}</button><div class="tools"><button class="iconbtn glass" data-act="rescan" aria-label="Aktualisieren">${I.refresh}</button><button class="iconbtn glass" data-act="settings" aria-label="Einstellungen">${I.gear}</button></div></div>`;
+  h += waveHero();
+  if (S.lib.analysis && S.lib.analysis.pending) h += `<div class="listen">${I.wave}<span>Domik hört deine Musik an</span><span class="barx"><i style="width:${Math.round(S.lib.analysis.done / Math.max(1, S.lib.analysis.total) * 100)}%"></i></span><span>${Math.round(S.lib.analysis.done / Math.max(1, S.lib.analysis.total) * 100)} %</span></div>`;
+  const gk = Object.keys(S.gen || {});
+  if (gk.length) h += `<h2 style="margin-top:18px">Für dich</h2><div class="row">${gk.map(k => `<button class="tile gm" data-gm="${k}">${genCover(S.gen[k])}<div class="t2" style="margin-top:6px;white-space:normal;line-height:1.3">${esc(S.gen[k].d)}</div></button>`).join("")}</div>`;
+  h += `<h2>Nach Laune<button class="link" data-act="open" data-v="moods">Alle</button></h2>
+    <div class="moodrow">${MOODS.map(m => `<button class="mood ${MOODIX[m.k].length ? "" : "off"}" style="--h:${m.h}" data-act="playMood" data-mood="${m.k}"><i>${m.e}</i>${m.n}</button>`).join("")}</div>`;
   const rs = resumeItems();
   if (rs.length) h += `<h2>Weiterhören</h2><div class="row">${rs.map(([id, r]) => { const t = T[id]; return `<button class="tile" data-act="resumePlay" data-id="${id}">${albumArt(t.albumId)}<div class="t1">${esc(t.title)}</div><div class="t2">noch ${fmt((r.dur || 0) - r.pos)}</div><div class="resume-bar"><i style="width:${r.dur ? Math.round(r.pos / r.dur * 100) : 0}%"></i></div></button>`; }).join("")}</div>`;
-  if (S.user.historyCount >= 5) h += `<button class="suggest" style="--h:265;margin-top:22px" data-act="review"><span class="em">🏆</span><div class="meta"><small>Rückblick</small><b>Dein Jahr ${new Date().getFullYear()}</b><span>Top-Songs, Minuten und mehr</span></div><span class="pl">${I.play}</span></button>`;
   if (rec.length) h += `<h2>Zuletzt gespielt</h2><div class="row">${rec.map(a => albumTile(a)).join("")}</div>`;
+  h += `<h2>Mixe</h2><div class="mixes">${mixes}</div>`;
+  if (S.user.historyCount >= 5) h += `<button class="suggest" style="--h:265;margin-top:22px" data-act="review"><span class="em">🏆</span><div class="meta"><small>Rückblick</small><b>Dein Jahr ${new Date().getFullYear()}</b><span>Top-Songs, Minuten und mehr</span></div><span class="pl">${I.play}</span></button>`;
   h += `<h2>Zuletzt hinzugefügt<button class="link" data-act="open" data-v="recent">Alle</button></h2><div class="row">${newestAlbums().map(a => albumTile(a)).join("")}</div>`;
   if (top.length) h += `<h2>Meistgespielt</h2><div class="list">${top.map((t,i) => trackRow(t, i, {ctx:"top"})).join("")}</div>`;
-  if (!rec.length) h += `<div class="sub" style="margin-top:24px;text-align:center">Je mehr du hörst, desto persönlicher wird diese Seite.</div>`;
   h += `<div class="support"><b>Gefällt dir Domik?</b><div class="sub">Kostenlos, werbefrei und mit Liebe gebaut.</div>
     <div class="btns"><button class="chip" data-act="share">${I.share}Weiterempfehlen</button><button class="chip" data-act="donate">${I.coffee}Kaffee spendieren</button></div></div>`;
   return h;
@@ -1237,7 +1292,7 @@ function vSettings() {
     <button class="li" data-act="toggleBig"><span class="ico" style="--h:100">${I.text}</span><div class="meta"><div class="a">Großschrift</div><div class="b">Größere Schrift und Knöpfe</div></div><span class="switch ${isBig() ? "on" : ""}"></span></button>
     <button class="li" data-act="xfade"><span class="ico" style="--h:320">${I.wave}</span><div class="meta"><div class="a">Übergang zwischen Titeln</div><div class="b">${S.xfade ? S.xfade + " s ein-/ausblenden" : "Aus"} · nächster Titel wird vorgeladen${IS_IOS ? " (Blenden nur am Mac/PC)" : ""}</div></div><span class="chev">${I.chev}</span></button>
     <button class="li" data-act="eq"><span class="ico" style="--h:280">${I.sliders}</span><div class="meta"><div class="a">Equalizer</div><div class="b">${S.eq.on ? "An · " + esc(S.eq.preset) : "Aus"}</div></div><span class="chev">${I.chev}</span></button>
-    <button class="li" data-act="themeMenu"><span class="ico" style="--h:300">${I.spark}</span><div class="meta"><div class="a">Design</div><div class="b">${theme() === "aurora" ? "Aurora – Liquid Glass, Farben aus dem Cover" : "Klassisch – schlicht und sparsam"}</div></div><span class="chev">${I.chev}</span></button>
+    <button class="li" data-act="themeMenu"><span class="ico" style="--h:300">${I.spark}</span><div class="meta"><div class="a">Design</div><div class="b">${{welle:"Welle – schwarz, klar, Meine Welle im Mittelpunkt", aurora:"Aurora – Liquid Glass, Farben aus dem Cover", classic:"Klassisch – schlicht und sparsam"}[theme()]}</div></div><span class="chev">${I.chev}</span></button>
     <button class="li" data-act="toggleLite"><span class="ico" style="--h:150">${I.phone}</span><div class="meta"><div class="a">Sparmodus für ältere iPhones</div><div class="b">${liteAuto() ? "Auf diesem iPhone empfohlen" : "Weniger Effekte, läuft flüssiger"}</div></div><span class="switch ${isLite() ? "on" : ""}"></span></button></div>
     <div class="sub" style="margin:10px 4px 0">Die Einstellungen hier gelten nur für dieses Gerät.</div>
     <h2>Über Domik</h2><div class="list">
@@ -1301,6 +1356,7 @@ function trackMenu(id, ctx) {
   const t = T[id]; if (!t) return;
   const items = [
     {icon:I.radio, label:"Song-Radio starten", fn:() => startRadio(id)},
+    {icon:I.thumbDown, label:"Nicht mögen (nicht mehr in Meine Welle)", fn:() => dislike(id)},
     {icon:I.playNext, label:"Als Nächstes spielen", fn:() => playNext([id])},
     {icon:I.playLater, label:"Später spielen", fn:() => playLater([id])},
     {icon:I.listAdd, label:"Zur Playlist hinzufügen …", fn:() => pickPlaylist([id])},
@@ -1369,7 +1425,7 @@ async function removeFromPlaylist(pid, id) {
 }
 async function toggleFav(id) {
   const on = !FAV.has(id);
-  if (on) { FAV.add(id); S.user.favorites.unshift(id); } else { FAV.delete(id); S.user.favorites = S.user.favorites.filter(x => x !== id); }
+  if (on) { FAV.add(id); S.user.favorites.unshift(id); WAVE.pulse = 1; DIS.delete(id); } else { FAV.delete(id); S.user.favorites = S.user.favorites.filter(x => x !== id); }
   api("/api/user/fav", {id, on}).catch(() => {});
   toast(on ? "Zu Lieblingssongs hinzugefügt" : "Aus Lieblingssongs entfernt", 1600);
   render(); updatePlayerUI();
@@ -1791,6 +1847,187 @@ function vRemote() {
   return h;
 }
 
+/* ================= Meine Welle ================= */
+const MOODCOL = {happy:"#FFC83D", relax:"#2FD39A", energy:"#FF5A3C", focus:"#4C8DFF", party:"#C04DFF", love:"#FF4F93", sad:"#6476FF", sleep:"#8A63FF"};
+const WAVE_OPTS = {
+  char:[["mix","Gemischt"],["fav","Lieblinge"],["new","Unbekanntes"],["pop","Beliebt"]],
+  mood:[["","Alle"],["happy","Fröhlich"],["energy","Energie"],["relax","Ruhig"],["love","Romantisch"],["sad","Nachdenklich"]],
+  act:[["","Keine"],["wake","Aufwachen"],["sport","Sport"],["work","Arbeit & Lernen"],["road","Unterwegs"],["party","Party"],["sleep","Einschlafen"]],
+};
+const ACT_MOODS = {wake:["happy"], sport:["energy"], work:["focus"], road:["happy", "energy"], party:["party"], sleep:["sleep", "relax"]};
+S.wave = {on:false}; S.waveCfg = Object.assign({char:"mix", mood:"", act:""}, load("wave") || {});
+let DIS = new Set();
+const waveLabel = () => { const c = S.waveCfg, parts = [];
+  if (c.char !== "mix") parts.push(WAVE_OPTS.char.find(x => x[0] === c.char)[1]);
+  if (c.mood) parts.push(WAVE_OPTS.mood.find(x => x[0] === c.mood)[1]);
+  if (c.act) parts.push(WAVE_OPTS.act.find(x => x[0] === c.act)[1]);
+  if (!parts.length) { const sg = suggestMood(); return sg ? "Passt gerade: " + sg.n : "Endlos Musik nach deinem Geschmack"; }
+  return parts.join(" · "); };
+function pickWave(n) {
+  const c = S.waveCfg, pl = S.user.plays, now = Date.now() / 1000;
+  const want = new Set([...(c.mood ? [c.mood] : []), ...(ACT_MOODS[c.act] || [])]);
+  const ctxMood = !want.size && suggestMood() ? suggestMood().k : null;
+  const recent = new Set(S.queue.slice(Math.max(0, S.qi - 150)));
+  const seed = T[S.queue[S.qi]];
+  const out = [], perArtist = {};
+  const scored = S.lib.music.tracks.filter(t => !isSpoken(t) && !DIS.has(t.id) && !recent.has(t.id)).map(t => {
+    const p = pl[t.id], plays = p ? p.n : 0, fav = FAV.has(t.id), m = trackMoods(t);
+    let s = Math.random() * 0.9;
+    if (c.char === "fav") s += fav ? 1.4 : plays >= 3 ? 0.7 : -0.4;
+    else if (c.char === "new") s += plays ? -0.8 : 1.0;
+    else if (c.char === "pop") s += Math.log(plays + 1) * 0.6 + (fav ? 0.4 : 0);
+    else s += (fav ? 0.6 : 0) + Math.min(plays, 5) * 0.08 + (plays ? 0 : 0.25);
+    if (want.size) s += [...want].some(k => m.has(k)) ? 1.3 : -0.9;
+    else if (ctxMood && m.has(ctxMood)) s += 0.35;
+    if (p && now - p.t < 3600 * 6) s -= 0.6;                          // gerade erst gehört
+    if (seed && seed.f && t.f) s -= (Math.abs(Math.log2(t.f[0] / seed.f[0])) + Math.abs(t.f[1] - seed.f[1])) * 0.35;
+    return [t, s];
+  }).sort((a, b) => b[1] - a[1]);
+  for (const [t] of scored) { if ((perArtist[t.artist] = (perArtist[t.artist] || 0) + 1) > 2) continue; out.push(t.id); if (out.length >= n) break; }
+  return out;
+}
+function startWave() {
+  const ids = pickWave(25); if (!ids.length) return toast("Noch zu wenig Musik für eine Welle");
+  playList(ids, 0, false, true); S.wave.on = true; updatePlayerUI(); render();
+  toast("🌊 Meine Welle – " + waveLabel(), 1800);
+}
+function extendWave() {
+  if (!S.wave.on || S.queue.length - S.qi > 4) return;
+  const more = pickWave(15); S.queue.push(...more); S.origin.push(...more);
+}
+function waveSettings() {
+  const c = Object.assign({}, S.waveCfg);
+  const grp = (k, title) => `<div class="mtitle">${title}</div><div class="days" data-g="${k}">${WAVE_OPTS[k].map(([v, l]) => `<button class="chip ${c[k] === v ? "on" : ""}" data-v="${v}">${l}</button>`).join("")}</div>`;
+  const o = openMenu("", [{html:`<div class="eqp"><div class="eqh"><b>Meine Welle einstellen</b></div>${grp("act", "Beschäftigung")}${grp("char", "Charakter")}${grp("mood", "Stimmung")}
+    <div class="btns"><button class="btn" id="wvReset">Zurücksetzen</button><button class="btn solid" id="wvGo">${I.play}Los geht's</button></div></div>`}]);
+  o.addEventListener("click", e => { const b = e.target.closest("[data-g] .chip"); if (!b) return; const g = b.parentElement.dataset.g; c[g] = b.dataset.v;
+    b.parentElement.querySelectorAll(".chip").forEach(x => x.classList.toggle("on", x === b)); });
+  o.querySelector("#wvReset").onclick = () => { closeMenu(); S.waveCfg = {char:"mix", mood:"", act:""}; store("wave", S.waveCfg); render(); };
+  o.querySelector("#wvGo").onclick = () => { closeMenu(); S.waveCfg = c; store("wave", c);
+    if (S.wave.on) { S.queue.splice(S.qi + 1); S.origin = [...S.queue]; extendWave(); renderQueue(); render(); toast("🌊 Welle angepasst – " + waveLabel(), 1800); } else startWave(); };
+}
+async function dislike(id) {
+  DIS.add(id); FAV.delete(id); S.user.favorites = S.user.favorites.filter(x => x !== id);
+  api("/api/user/dislike", {id, on:true}).catch(() => {});
+  toast("👎 Kommt nicht mehr in deiner Welle", 1600);
+  if (S.queue[S.qi] === id) next(false); else { S.queue = S.queue.filter((x, i) => x !== id || i <= S.qi); renderQueue(); }
+}
+
+/* ---- Animation: Farbball im Takt ---- */
+const WAVE = {raf:0, pulse:0, last:0, cur:null};
+const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+function personalColors() {
+  const c = {}; Object.entries(S.user.plays).forEach(([id, p]) => { const t = T[id]; if (t) trackMoods(t).forEach(k => c[k] = (c[k] || 0) + p.n); });
+  let ks = Object.keys(c).sort((a, b) => c[b] - c[a]).slice(0, 3); if (!ks.length) ks = ["party", "focus", "happy"];
+  while (ks.length < 3) ks.push(ks[ks.length - 1] === "focus" ? "love" : "focus");
+  return ks.map(k => MOODCOL[k]);
+}
+function waveColors() {
+  const t = T[S.queue[S.qi]];
+  if (t && (S.wave.on || isPlaying())) { const m = [...trackMoods(t)]; if (m.length) { while (m.length < 3) m.push(m[0] === "focus" ? "love" : m.length === 1 ? "focus" : m[0]); return m.slice(0, 3).map(k => MOODCOL[k]); } }
+  const want = S.waveCfg.mood || (ACT_MOODS[S.waveCfg.act] || [])[0];
+  if (want) return [MOODCOL[want], MOODCOL[want], personalColors()[0]];
+  return personalColors();
+}
+function mountWave() { WAVE.cv = $("#wave"); WAVE.lv = $("#waveLines"); if (WAVE.cv && !WAVE.raf) WAVE.raf = requestAnimationFrame(drawWave); }
+function blob(ctx, cx, cy, rr, amp, t, i, steps) {
+  ctx.beginPath();
+  for (let k = 0; k <= steps; k++) {
+    const a = k / steps * Math.PI * 2;
+    const n = Math.sin(3 * a + t * .8 + i * 1.9) * .5 + Math.sin(5 * a - t * 1.1 + i * .7) * .3 + Math.sin(2 * a + t * .45 + i * 2.6) * .45;
+    const r = rr * (1 + amp * n), x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+    k ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+  }
+  ctx.closePath();
+}
+function drawWave(now) {
+  WAVE.raf = 0;
+  const cv = WAVE.cv; if (!cv || !cv.isConnected || document.hidden) return;
+  if (now - WAVE.last < (isLite() ? 66 : 28)) { WAVE.raf = requestAnimationFrame(drawWave); return; }
+  WAVE.last = now;
+  const dpr = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight;
+  [cv, WAVE.lv].forEach(c => { if (c && (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr))) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); } });
+  const ctx = cv.getContext("2d"), lx = WAVE.lv && WAVE.lv.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  if (lx) { lx.setTransform(dpr, 0, 0, dpr, 0, 0); lx.clearRect(0, 0, w, h); }
+  const want = waveColors().map(hexRgb);
+  WAVE.cur = (WAVE.cur || want).map((c, i) => c.map((v, j) => v + (want[i][j] - v) * .05));
+  const t = now / 1000, tr = T[S.queue[S.qi]], playing = isPlaying();
+  let beat = 0;
+  if (playing && !S.remote && tr && tr.f) { const ph = (audio.currentTime * tr.f[0] / 60) % 1; beat = Math.pow(1 - ph, 4) * (.55 + .45 * (tr.f[1] || .5)); }
+  else if (playing) beat = Math.pow(1 - ((t * 2) % 1), 4) * .5;
+  WAVE.pulse *= .93;
+  const amp = (playing ? .1 : .05) + beat * .08 + WAVE.pulse * .14;
+  const cx = w / 2, cy = h / 2, R = Math.min(w, h) * .3 * (1 + beat * .05 + WAVE.pulse * .18);
+  ctx.globalCompositeOperation = "lighter";
+  for (let i = 0; i < 4; i++) {
+    const col = WAVE.cur[i % 3].map(v => v | 0), rr = R * (1.2 - i * .14);
+    blob(ctx, cx, cy, rr, amp, t, i, 64);
+    const g = ctx.createRadialGradient(cx, cy, rr * .05, cx, cy, rr * 1.25);
+    g.addColorStop(0, `rgba(${col},.62)`); g.addColorStop(.7, `rgba(${col},.22)`); g.addColorStop(1, `rgba(${col},0)`);
+    ctx.fillStyle = g; ctx.fill();
+  }
+  if (lx) {
+    lx.globalCompositeOperation = "lighter"; lx.lineWidth = 1.3;
+    for (let i = 0; i < 6; i++) {
+      const col = WAVE.cur[i % 3].map(v => v | 0);
+      blob(lx, cx, cy, R * (1.02 + i * .085), amp * (1.1 + i * .12), t * (1 + i * .04), i * .9 + 3, 96);
+      lx.strokeStyle = `rgba(${col},${Math.max(.06, .5 - i * .08)})`; lx.stroke();
+    }
+  }
+  WAVE.raf = requestAnimationFrame(drawWave);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) mountWave(); });
+function waveHero() {
+  const tr = T[S.queue[S.qi]], on = S.wave.on, playing = isPlaying();
+  return `<section class="wavehero"><canvas id="wave"></canvas><canvas id="waveLines"></canvas>
+    <div class="wcenter"><button class="wplay" data-act="wave" aria-label="Meine Welle">${on && playing ? I.pause : I.play}</button>
+      <div class="wtitle">Meine Welle</div>
+      <div class="wsub">${on && tr ? esc(tr.title) + " · " + esc(tr.artist) : esc(waveLabel())}</div></div>
+    <div class="wchips"><button class="chip" data-act="waveSet">${I.sliders}Einstellen</button>${S.waveCfg.act || S.waveCfg.mood || S.waveCfg.char !== "mix" ? `<span class="chip on">${esc(waveLabel())}</span>` : ""}</div></section>`;
+}
+
+/* ================= Mixe für dich ================= */
+function dayRng(seed) { let h = 2166136261; for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 1e6) / 1e6; }; }
+function computeMixes() {
+  const r = dayRng(new Date().toDateString() + (S.user.profile || ""));
+  const sh = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const pl = S.user.plays, now = Date.now() / 1000;
+  const tr = S.lib.music.tracks.filter(t => !isSpoken(t) && !DIS.has(t.id));
+  const known = tr.filter(t => FAV.has(t.id) || (pl[t.id] && pl[t.id].n >= 2));
+  const unknown = tr.filter(t => !pl[t.id]);
+  let daily = sh(known).slice(0, 12).map(t => t.id);
+  const seed = known.length ? sh(known)[0] : sh(tr)[0];
+  if (seed) daily.push(...radioFor(seed.id, 30).filter(id => !daily.includes(id)).slice(0, 12));
+  daily.push(...sh(unknown).map(t => t.id).filter(id => !daily.includes(id)).slice(0, 30 - daily.length));
+  daily = sh(daily).slice(0, 30);
+  let deja = tr.filter(t => pl[t.id] && pl[t.id].n >= 2 && now - pl[t.id].t > 45 * 86400).sort((a, b) => pl[b.id].n - pl[a.id].n).map(t => t.id);
+  if (deja.length < 8) deja = tr.filter(t => pl[t.id] && now - pl[t.id].t > 14 * 86400).map(t => t.id);
+  const neu = [...tr].sort((a, b) => b.added - a.added).filter(t => !pl[t.id]).slice(0, 40).map(t => t.id);
+  const favArtists = new Set(tr.filter(t => FAV.has(t.id) || (pl[t.id] && pl[t.id].n >= 3)).map(t => t.artist));
+  let hid = sh(unknown.filter(t => favArtists.has(t.artist))).map(t => t.id);
+  if (hid.length < 10) hid = [...hid, ...sh(unknown).map(t => t.id).filter(id => !hid.includes(id))];
+  const colsOf = ids => { const c = {}; ids.slice(0, 40).forEach(id => trackMoods(T[id]).forEach(k => c[k] = (c[k] || 0) + 1));
+    const ks = Object.keys(c).sort((a, b) => c[b] - c[a]); return [MOODCOL[ks[0] || "party"], MOODCOL[ks[1] || "focus"]]; };
+  S.gen = {};
+  [["daily", "Playlist des Tages", "Lieblinge und Neues, jeden Tag frisch", daily],
+   ["deja", "Déjà-vu", "Lange nicht gehört – erinnerst du dich?", deja.slice(0, 40)],
+   ["new", "Neu bei dir", "Frisch hinzugefügt, noch nicht gehört", neu],
+   ["hidden", "Versteck", "Ungehörte Schätze deiner Lieblingskünstler", hid.slice(0, 40)]].forEach(([k, n, d, ids]) => {
+    if (ids.length >= 5) S.gen[k] = {k, n, d, ids, cols:colsOf(ids)};
+  });
+}
+function genCover(g, big) {
+  return `<div class="gcover ${big ? "big" : ""}" style="--g1:${g.cols[0]};--g2:${g.cols[1]}"><i></i><b>${esc(g.n)}</b><small>${new Date().toLocaleDateString("de-DE", {day:"numeric", month:"short"})}</small></div>`;
+}
+function vGenMix(v) {
+  const g = (S.gen || {})[v.kind]; if (!g) return backBtn();
+  return backBtn() + `<div class="hero">${genCover(g, true)}<div><div class="ttl">${esc(g.n)}</div><div class="sub" style="margin-top:4px">${esc(g.d)} · ${plural(g.ids.length, "Titel", "Titel")}</div>
+    ${playButtons("playCtx", `data-ctx="gm:${v.kind}"`)}</div></div>
+    <div class="list" style="margin-top:14px">${lazy(g.ids.filter(id => T[id]).map((id, i) => trackRow(T[id], i, {ctx:"gm:" + v.kind})))}</div>`;
+}
+
 /* ================= Hörspiel: weiterhören ================= */
 async function toggleSpoken(aid) {
   const t = {albumId:aid, genre:(A[aid] || {}).genre};
@@ -1809,8 +2046,9 @@ function resumeItems() {
 
 /* ---------------- Player ---------------- */
 function shuffled(arr) { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-function playList(ids, start = 0, shuffle = false) {
+function playList(ids, start = 0, shuffle = false, keepWave = false) {
   ids = ids.filter(id => T[id]); if (!ids.length) return;
+  if (!keepWave) S.wave.on = false;
   S.shuffle = shuffle; S.origin = [...ids];
   if (shuffle) { const first = start ? ids[start] : null; let s = shuffled(ids); if (first) s = [first, ...s.filter(x => x !== first)]; S.queue = s; S.qi = 0; }
   else { S.queue = [...ids]; S.qi = start; }
@@ -1838,6 +2076,7 @@ S.remote = false; S.mac = null;
 const IS_IOS = IOS_V > 0;
 const isPlaying = () => S.remote ? !!(S.mac && S.mac.id && !S.mac.paused) : !audio.paused;
 function loadTrack(autoplay, at = 0) {
+  extendWave();
   const t = T[S.queue[S.qi]]; if (!t) return;
   counted = false; preloaded = null;
   if (S.remote) { macCmd({cmd:"play", ids:S.queue.slice(S.qi, S.qi + 300), index:0}); S.macBase = S.qi; updatePlayerUI(); setMediaSession(t); savePlayer(); return; }
@@ -1960,6 +2199,9 @@ function updatePlayerUI() {
   $("#pT").textContent = t.title; $("#pA").textContent = t.artist + " — " + t.album;
   $("#pFav").innerHTML = FAV.has(t.id) ? I.heartF : I.heart; $("#pFav").classList.toggle("on", FAV.has(t.id));
   $("#pMore").innerHTML = I.more;
+  $("#pDis").innerHTML = I.thumbDown; $("#pDis").classList.toggle("hidden", !S.wave.on);
+  const hp = $(".wplay"); if (hp) hp.innerHTML = S.wave.on && playing ? I.pause : I.play;
+  const ws = $(".wsub"); if (ws && S.wave.on) ws.textContent = t.title + " · " + t.artist;
   $("#pPlay").innerHTML = playing ? I.pause : I.play;
   if (spoken && !S.remote) {   // Hörspiel-Modus: spulen statt springen, Tempo statt Zufall
     $("#pPrev").innerHTML = I.back15; $("#pNext").innerHTML = I.fwd30;
@@ -2151,7 +2393,7 @@ document.addEventListener("click", async ev => {
     if (k === "track") trackMenu(id, more.dataset.ctx); else if (k === "album") albumMenu(id); else if (k === "playlist") playlistMenu(id);
     return;
   }
-  const el = ev.target.closest("[data-tab],[data-act],[data-album],[data-artist],[data-play],[data-pl],[data-genre]");
+  const el = ev.target.closest("[data-tab],[data-act],[data-album],[data-artist],[data-play],[data-pl],[data-genre],[data-gm]");
   if (!el) return;
   const d = el.dataset;
   if (d.tab) { if (S.tab === d.tab) { S.stacks[d.tab].length = 1; } else cur().y = scrollY; S.tab = d.tab;
@@ -2162,6 +2404,7 @@ document.addEventListener("click", async ev => {
   if (d.artist) return push({v:"artist", artist:d.artist});
   if (d.pl) return push({v:"playlist", id:d.pl});
   if (d.genre) return push({v:"genre", genre:d.genre});
+  if (d.gm) return push({v:"genmix", kind:d.gm});
   if (d.play) { const ids = ctxIds(d.ctx || "", d.play); playList(ids, Math.max(0, ids.indexOf(d.play)), false); return; }
   switch (d.act) {
     case "back": pop(); break;
@@ -2214,6 +2457,8 @@ document.addEventListener("click", async ev => {
     case "sortMenu": sortMenu(d.kind); break;
     case "eq": eqPanel(); break;
     case "playMood": playMood(d.mood); break;
+    case "wave": if (S.wave.on && S.queue[S.qi]) toggle(); else startWave(); render(); break;
+    case "waveSet": waveSettings(); break;
     case "playAi": playList(S.aiIds || [], 0, true); $("#sheet").classList.add("open"); break;
     case "toggleAnalysis": {
       const on = !(S.lib.analysis && S.lib.analysis.on);
@@ -2222,8 +2467,8 @@ document.addEventListener("click", async ev => {
     }
     case "reanalyze": await api("/api/analysis/restart", {}); toast("Domik hört deine Musik neu an …"); setTimeout(() => loadLib().catch(() => {}), 1500); break;
     case "openMood": push({v:"mood", mood:d.mood}); break;
-    case "themeMenu": openMenu("", [["aurora", "Aurora (neu)"], ["classic", "Klassisch"]].map(([k, l]) => ({icon:I.spark, label:l, check:theme() === k,
-      fn:() => { store("theme", k); applyTheme(); render(); toast(k === "aurora" ? "✨ Aurora an" : "Klassisches Design", 1400); }})), "Design"); break;
+    case "themeMenu": openMenu("", [["welle", "Welle (neu)"], ["aurora", "Aurora"], ["classic", "Klassisch"]].map(([k, l]) => ({icon:I.spark, label:l, check:theme() === k,
+      fn:() => { store("theme", k); applyTheme(); render(); toast("Design: " + l, 1400); }})), "Design"); break;
     case "toggleLite": store("lite", !isLite()); applyLite(); applyTheme(); render(); toast(isLite() ? "Sparmodus an" : "Sparmodus aus", 1500); break;
     case "share": shareApp(); break;
     case "donate": window.open(PAYPAL, "_blank", "noopener"); break;
@@ -2301,6 +2546,7 @@ $("#pOut").onclick = outputMenu;
 $("#pLyr").onclick = () => lyricsPanel();
 $("#pFav").onclick = () => { const id = S.queue[S.qi]; if (id) toggleFav(id); };
 $("#pMore").onclick = () => { const id = S.queue[S.qi]; if (id) trackMenu(id); };
+$("#pDis").onclick = () => { const id = S.queue[S.qi]; if (id) dislike(id); };
 $("#pTimer").onclick = sleepMenu;
 $("#pEq").onclick = eqPanel;
 $("#pQueueBtn").onclick = () => { $("#queue").classList.toggle("open"); renderQueue(); };
