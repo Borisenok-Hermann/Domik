@@ -38,7 +38,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "Domik"
-VERSION = "2.6"
+VERSION = "2.7"
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = os.path.join(HERE, "web")
 
@@ -1667,6 +1667,8 @@ class Enricher:
                         with self.lock:
                             self.data["tracks"][t["id"]] = {"score": round(bs * score, 2), "f": self._fields(bm, best)}
                 return
+        if not single_mode and self._mb_album(a, tlist):
+            return
         # einzelne Titel suchen
         for t in tlist[:40]:
             term = t["title"] if unknown_artist else t["artist"] + " " + t["title"]
@@ -1684,6 +1686,77 @@ class Enricher:
                     with self.lock:
                         self.data["tracks"][t["id"]] = {"score": round(score * (0.85 if unknown_artist else 1), 2), "f": f,
                                                         "cover": re.sub(r"/\d+x\d+bb\.(jpg|png)$", "/1400x1400bb.jpg", best.get("artworkUrl100") or "")}
+
+    @staticmethod
+    def _mb_credit(obj):
+        return "".join(c.get("name", "") for c in (obj or []) if isinstance(c, dict))
+
+    def _mb_album(self, a, tlist):
+        """Zweite Quelle (MusicBrainz): Album, Jahr, Interpret, Tracknummern. Cover kommt aus dem Cover Art Archive."""
+        def q(t):
+            return '"%s"' % t.replace('"', " ").strip()
+        code, body = ONLINE._get("https://musicbrainz.org/ws/2/release/?" + urllib.parse.urlencode(
+            {"query": "release:%s AND artist:%s" % (q(a["title"]), q(a["artist"])), "fmt": "json", "limit": "5"}))
+        time.sleep(1.1)  # MusicBrainz: höchstens eine Anfrage pro Sekunde
+        if code != 200:
+            return False
+        try:
+            rels = json.loads(body.decode("utf-8")).get("releases", [])
+        except Exception:
+            return False
+        best, score = None, 0
+        for r in rels:
+            if int(r.get("score", 0)) < 90 or not r.get("id"):
+                continue
+            sa = similar(r.get("title", ""), a["title"])
+            sb = similar(self._mb_credit(r.get("artist-credit")), a["artist"])
+            tc = 1 - min(1, abs((r.get("track-count") or 0) - len(tlist)) / max(len(tlist), 1))
+            sc = 0.5 * sa + 0.35 * sb + 0.15 * tc
+            if sa >= 0.75 and sb >= 0.6 and sc > score:
+                best, score = r, sc
+        if not best or score < 0.72:
+            return False
+        code, body = ONLINE._get("https://musicbrainz.org/ws/2/release/%s?inc=recordings+artist-credits&fmt=json" % best["id"])
+        time.sleep(1.1)
+        if code != 200:
+            return False
+        try:
+            rel = json.loads(body.decode("utf-8"))
+        except Exception:
+            return False
+        album_credit = self._mb_credit(rel.get("artist-credit")) or self._mb_credit(best.get("artist-credit"))
+        year = (rel.get("date") or "")[:4]
+        multi_disc = len(rel.get("media") or []) > 1
+        songs = []
+        for m in rel.get("media") or []:
+            for t in m.get("tracks") or []:
+                songs.append({"title": t.get("title") or (t.get("recording") or {}).get("title", ""),
+                              "number": str(t.get("position") or ""), "disc": str(m.get("position") or 1),
+                              "artist": self._mb_credit(t.get("artist-credit")) or album_credit})
+        with self.lock:
+            self.data["albums"][a["id"]] = {"score": round(score, 2), "cover": "https://coverartarchive.org/release/%s/front-1200" % best["id"],
+                                            "px": self._cover_px(a["id"]), "name": rel.get("title", ""), "artist": album_credit, "year": year}
+        used = set()
+        for t in tlist:
+            bm, bs = None, 0
+            for s in songs:
+                if id(s) in used:
+                    continue
+                st = similar(s["title"], t["title"])
+                num = bool(t.get("track")) and s["number"] == t["track"] and s["disc"] == (t.get("disc") or "1")
+                sc = st * 0.7 + (0.3 if num else 0)
+                if sc > bs:
+                    bm, bs = s, sc
+            if bm and bs >= 0.55:
+                used.add(id(bm))
+                f = {"title": bm["title"], "artist": bm["artist"], "album": rel.get("title", ""), "albumartist": album_credit, "year": year}
+                if bm["number"]:
+                    f["track"] = bm["number"]
+                if multi_disc:
+                    f["disc"] = bm["disc"]
+                with self.lock:
+                    self.data["tracks"][t["id"]] = {"score": round(bs * score, 2), "f": {k: v for k, v in f.items() if v}}
+        return True
 
     def view(self, lib):
         """Vorschläge, verglichen mit dem aktuellen Stand (Übernommenes verschwindet automatisch)."""
