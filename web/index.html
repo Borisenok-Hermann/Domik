@@ -588,6 +588,31 @@ html.hell{--bg:#f6f3fc;--card:#ffffff;--text:#1d1b26;--dim:rgba(42,38,62,.62);--
 .hell .pfoot .iconbtn{background:rgba(255,255,255,.7)}
 .hell .pbar,.hell .prog{background:rgba(92,72,150,.14)}
 
+
+/* ===================== Glanz: Apple-Schrift, Bewegung, Tiefe (nicht im Sparmodus) ===================== */
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",system-ui,"Helvetica Neue",sans-serif;-webkit-font-smoothing:antialiased;font-feature-settings:"ss01"}
+h1{font-size:38px;font-weight:800;letter-spacing:-.035em}
+.tile .t1,.li .a,.ttl{letter-spacing:-.01em}
+#app>*{animation:glanzRise .7s cubic-bezier(.2,.8,.2,1) both}
+#app>*:nth-child(2){animation-delay:.05s}#app>*:nth-child(3){animation-delay:.1s}#app>*:nth-child(4){animation-delay:.15s}
+#app>*:nth-child(5){animation-delay:.2s}#app>*:nth-child(6){animation-delay:.25s}#app>*:nth-child(n+7){animation-delay:.3s}
+@keyframes glanzRise{from{opacity:0;transform:translateY(16px) scale(.985);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+.tile,.li,.chip,.btn,.iconbtn,.tab{transition:transform .38s cubic-bezier(.34,1.56,.64,1),background .3s,color .3s,opacity .3s}
+.tile:active,.li:active,.chip:active,.btn:active,.iconbtn:active{transform:scale(.955)}
+.tile .art,.tile img{border-radius:16px;box-shadow:0 14px 34px rgba(0,0,0,.28);transition:transform .5s cubic-bezier(.2,.9,.2,1),box-shadow .5s}
+.tile:active .art{transform:scale(.97)}
+.sheet .big .art{box-shadow:0 34px 90px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.08);transition:transform .7s cubic-bezier(.2,.9,.2,1)}
+.wavehero{isolation:isolate}
+.wavehero::before{content:"";position:absolute;inset:-25%;z-index:-1;pointer-events:none;
+  background:conic-gradient(from 0deg,var(--c1,#8b5cf6),var(--c2,#ec4899),var(--c3,#22d3ee),var(--c1,#8b5cf6));
+  filter:blur(70px) saturate(140%);opacity:.32;animation:glanzSpin 26s linear infinite}
+@keyframes glanzSpin{to{transform:rotate(360deg)}}
+.tab.on{transform:translateY(-1px)}
+.tabs{box-shadow:0 18px 50px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.12)}
+.hell .wavehero::before{opacity:.42}
+.lite #app>*,.lite .tile,.lite .li{animation:none!important;transition:none!important}
+.lite .wavehero::before{display:none}
+@media (prefers-reduced-motion:reduce){#app>*,.wavehero::before,.lfx i,.lfx b{animation:none!important}}
 </style>
 </head>
 <body>
@@ -752,7 +777,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.11";
+const VERSION = "2.12";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };

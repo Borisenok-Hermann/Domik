@@ -94,3 +94,6 @@ Der Equalizer startet beim Öffnen immer aus. Mit eingeschaltetem Equalizer stop
 Der Player zeigt jetzt fließendes Licht in den Farben des Covers, mit leichten Lichtstrahlen. Auf älteren iPhones (Sparmodus) ist der Effekt aus.
 
 Für bessere Cover: Unter Bibliothek verbessern einmal „Alles neu prüfen“ wählen. Dann werden auch Alben erneut geprüft, die schon einmal bearbeitet wurden, und kleine Cover bekommen einen Vorschlag mit größerem Bild (über Apple, Deezer oder MusicBrainz).
+
+## Design „Glanz“
+Schrift: die Systemschrift des Geräts (auf dem iPhone San Francisco). Bewegung: sanftes Einblenden beim Öffnen, weiche Druck-Effekte, ein langsam drehender Farbschein hinter „Meine Welle“. Im Sparmodus und bei „Bewegung reduzieren“ ist alles aus.
