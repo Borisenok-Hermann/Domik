@@ -97,3 +97,5 @@ Für bessere Cover: Unter Bibliothek verbessern einmal „Alles neu prüfen“ w
 
 ## Design „Glanz“
 Schrift: die Systemschrift des Geräts (auf dem iPhone San Francisco). Bewegung: sanftes Einblenden beim Öffnen, weiche Druck-Effekte, ein langsam drehender Farbschein hinter „Meine Welle“. Im Sparmodus und bei „Bewegung reduzieren“ ist alles aus.
+
+Im Dialog „Meine Welle einstellen“ steht unten, wie viele Titel zur Auswahl passen und wie weit die Klanganalyse ist. Wenn wenige Titel passen, hilft „Alles neu analysieren“ unter Einstellungen → Klanganalyse.

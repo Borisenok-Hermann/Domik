@@ -777,7 +777,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.12";
+const VERSION = "2.13";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -935,7 +935,7 @@ const RU_PHRASES = Object.entries({
 /* Ganze Sätze mit Platzhaltern */
 const RU_MON = {Januar:"январе", Februar:"феврале", März:"марте", April:"апреле", Mai:"мае", Juni:"июне", Juli:"июле", August:"августе", September:"сентябре", Oktober:"октябре", November:"ноябре", Dezember:"декабре"};
 const RU_PATTERNS = [
-  [/^Jahresrückblick (\d+)$/, "Итоги года $1"], [/^Am meisten im (\S+)$/, (m, mo) => "Больше всего в " + (RU_MON[mo] || mo)],
+  [/^Passend: (\d+) von (\d+) Titeln · Klang analysiert: (\d+) von (\d+)$/, "Подходит: $1 из $2 треков · звук проанализирован: $3 из $4"],   [/^Jahresrückblick (\d+)$/, "Итоги года $1"], [/^Am meisten im (\S+)$/, (m, mo) => "Больше всего в " + (RU_MON[mo] || mo)],
   [/^Zu „(.+)“ hinzugefügt$/, "Добавлено в «$1»"], [/^(.+) Hallo (.+)!$/, "$1 Привет, $2!"], [/^⏰ Wecker gestellt auf (.+) Uhr$/, "⏰ Будильник на $1"],
   [/^Keine Treffer für „(.+)“\.?$/, "Ничего не найдено по запросу «$1»"], [/^Für (\d+) gibt es noch keine Wiedergaben in diesem Profil$/, "За $1 год в этом профиле пока нет прослушиваний"],
   [/^Musik stoppt in (\d+) Minuten$/, "Музыка остановится через $1 мин"], [/^(\d+) Minuten$/, "$1 мин"], [/^(\d+) min$/, "$1 мин"], [/^(\d+) Sekunden$/, "$1 сек"],
@@ -2194,13 +2194,26 @@ function extendWave() {
   if (!S.wave.on || S.queue.length - S.qi > 4) return;
   const more = pickWave(15); S.queue.push(...more); S.origin.push(...more);
 }
+/* Wie viele Titel passen zur Auswahl, und wie weit ist die Klanganalyse? */
+function waveInfo(c) {
+  const want = new Set([...(c.mood ? [c.mood] : []), ...(ACT_MOODS[c.act] || [])]);
+  const all = S.lib.music.tracks.filter(t => !isSpoken(t));
+  const hit = want.size ? all.filter(t => { const m = trackMoods(t); return [...want].some(k => m.has(k)); }).length : all.length;
+  return {hit, all: all.length, an: all.filter(t => t.f).length};
+}
+function waveInfoText(c) {
+  const i = waveInfo(c);
+  return `Passend: ${i.hit} von ${i.all} Titeln · Klang analysiert: ${i.an} von ${i.all}`;
+}
 function waveSettings() {
   const c = Object.assign({}, S.waveCfg);
   const grp = (k, title) => `<div class="mtitle">${title}</div><div class="days" data-g="${k}">${WAVE_OPTS[k].map(([v, l]) => `<button class="chip ${c[k] === v ? "on" : ""}" data-v="${v}">${l}</button>`).join("")}</div>`;
   const o = openMenu("", [{html:`<div class="eqp"><div class="eqh"><b>Meine Welle einstellen</b></div>${grp("act", "Beschäftigung")}${grp("char", "Charakter")}${grp("mood", "Stimmung")}
+    <div class="wvinfo" id="wvInfo" style="font-size:13px;opacity:.7;margin:8px 2px 4px">${waveInfoText(c)}</div>
     <div class="btns"><button class="btn" id="wvReset">Zurücksetzen</button><button class="btn solid" id="wvGo">${I.play}Los geht's</button></div></div>`}]);
   o.addEventListener("click", e => { const b = e.target.closest("[data-g] .chip"); if (!b) return; const g = b.parentElement.dataset.g; c[g] = b.dataset.v;
-    b.parentElement.querySelectorAll(".chip").forEach(x => x.classList.toggle("on", x === b)); });
+    b.parentElement.querySelectorAll(".chip").forEach(x => x.classList.toggle("on", x === b));
+    const info = o.querySelector("#wvInfo"); if (info) info.textContent = waveInfoText(c); });
   o.querySelector("#wvReset").onclick = () => { closeMenu(); S.waveCfg = {char:"mix", mood:"", act:""}; store("wave", S.waveCfg); render(); };
   o.querySelector("#wvGo").onclick = () => { closeMenu(); S.waveCfg = c; store("wave", c);
     if (S.wave.on) { S.queue.splice(S.qi + 1); S.origin = [...S.queue]; extendWave(); renderQueue(); render(); toast("🌊 Welle angepasst – " + waveLabel(), 1800); } else startWave(); };
