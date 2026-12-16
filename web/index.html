@@ -777,7 +777,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.13";
+const VERSION = "2.14";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -2166,11 +2166,12 @@ function pickWave(n) {
   const want = new Set([...(c.mood ? [c.mood] : []), ...(ACT_MOODS[c.act] || [])]);
   const ctxMood = !want.size && suggestMood() ? suggestMood().k : null;
   const recent = new Set(S.queue.slice(Math.max(0, S.qi - 150)));
-  const seed = T[S.queue[S.qi]];
+  const cur = S.queue[S.qi]; if (cur) recent.add(cur);   // der laufende Titel kommt nie gleich wieder
+  const seed = T[cur];
   const out = [], perArtist = {};
   const scored = S.lib.music.tracks.filter(t => !isSpoken(t) && !DIS.has(t.id) && !recent.has(t.id)).map(t => {
     const p = pl[t.id], plays = p ? p.n : 0, fav = FAV.has(t.id), m = trackMoods(t);
-    let s = Math.random() * 0.9;
+    let s = Math.random() * (want.size ? 1.6 : 0.9);   // mehr Zufall, damit die Welle nicht immer dieselben Titel nimmt
     if (c.char === "fav") s += fav ? 1.4 : plays >= 3 ? 0.7 : -0.4;
     else if (c.char === "new") s += plays ? -0.8 : 1.0;
     else if (c.char === "pop") s += Math.log(plays + 1) * 0.6 + (fav ? 0.4 : 0);
@@ -2216,7 +2217,7 @@ function waveSettings() {
     const info = o.querySelector("#wvInfo"); if (info) info.textContent = waveInfoText(c); });
   o.querySelector("#wvReset").onclick = () => { closeMenu(); S.waveCfg = {char:"mix", mood:"", act:""}; store("wave", S.waveCfg); render(); };
   o.querySelector("#wvGo").onclick = () => { closeMenu(); S.waveCfg = c; store("wave", c);
-    if (S.wave.on) { S.queue.splice(S.qi + 1); S.origin = [...S.queue]; extendWave(); renderQueue(); render(); toast("🌊 Welle angepasst – " + waveLabel(), 1800); } else startWave(); };
+    startWave(); };
 }
 async function dislike(id) {
   DIS.add(id); FAV.delete(id); S.user.favorites = S.user.favorites.filter(x => x !== id);
