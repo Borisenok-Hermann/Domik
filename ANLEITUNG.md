@@ -1,4 +1,4 @@
-# Domik (Домик) 2.9 – deine Musik für zu Hause
+# Domik (Домик) 2.10 – deine Musik für zu Hause
 
 Domik läuft auf dem Mac mini, liest deine Musik aus iCloud Drive und streamt sie an iPhone, MacBook und Windows-PC (Safari oder Firefox).
 
@@ -89,3 +89,6 @@ Die Welle richtet sich nach der gewählten Beschäftigung und Stimmung: Gewählt
 
 ## Equalizer und Sperre
 Der Equalizer startet beim Öffnen immer aus. Mit eingeschaltetem Equalizer stoppt die Musik auf dem iPhone, sobald der Bildschirm gesperrt wird; das liegt an iOS.
+
+## Player-Hintergrund
+Der Player zeigt jetzt fließendes Licht in den Farben des Covers, mit leichten Lichtstrahlen. Auf älteren iPhones (Sparmodus) ist der Effekt aus.

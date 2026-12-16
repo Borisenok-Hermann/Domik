@@ -483,7 +483,24 @@ html.aurora{--accent:hsl(var(--ah,340) 90% 64%);--acc2:hsl(calc(var(--ah,340) + 
 .aurora .lyrics .ln.on{text-shadow:0 0 28px rgba(255,255,255,.5)}
 .aurora .menu{border-radius:30px;background:linear-gradient(150deg,rgba(60,60,72,.72),rgba(30,30,38,.82))}
 .aurora .story .art{border-radius:22px}
+/* Player: fließendes Licht in den Farben des Covers (Vorbild: Yandex-Musik-Player) */
+.lfx{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0;contain:strict}
+.lfx i{position:absolute;width:95vmax;height:95vmax;border-radius:50%;filter:blur(48px);mix-blend-mode:screen;opacity:.95;will-change:transform;animation:lfloat 16s ease-in-out infinite alternate}
+.lfx i:nth-child(1){background:var(--c1,#8b5cf6);left:-35%;top:-18%}
+.lfx i:nth-child(2){background:var(--c2,#c084fc);right:-42%;top:18%;animation-duration:20s;animation-delay:-7s;opacity:.6}
+.lfx i:nth-child(3){background:var(--c3,#6366f1);left:0;bottom:-45%;animation-duration:24s;animation-delay:-11s;opacity:.5}
+.lfx b{position:absolute;left:50%;top:34%;width:240vmax;height:240vmax;margin:-120vmax 0 0 -120vmax;
+  background:repeating-conic-gradient(from 0deg,rgba(255,255,255,.16) 0deg 1.6deg,transparent 1.6deg 14deg);
+  -webkit-mask-image:radial-gradient(circle,#000 0%,transparent 42%);mask-image:radial-gradient(circle,#000 0%,transparent 42%);
+  mix-blend-mode:screen;opacity:.8;animation:lspin 90s linear infinite}
+@keyframes lfloat{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(9vmax,7vmax,0) scale(1.18)}}
+@keyframes lspin{to{transform:rotate(360deg)}}
+.sheet .lfx{z-index:0}
+.sheet .inner{position:relative;z-index:1}
+.hell .lfx{opacity:.45}
+.welle .lfx i{opacity:.9}
 /* Sparmodus hat Vorrang */
+.lite .lfx{display:none}
 .lite #bgfx i{animation:none;filter:blur(40px)}
 .lite .sheet .bgimg::before{display:none}
 /* ===================== Meine Welle ===================== */
@@ -590,6 +607,7 @@ html.hell{--bg:#f6f3fc;--card:#ffffff;--text:#1d1b26;--dim:rgba(42,38,62,.62);--
 
 <section class="sheet" id="sheet">
   <div class="bgimg" id="pBg"></div>
+  <div class="lfx" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
   <div class="inner">
     <button class="closebtn" id="pClose" aria-label="Schließen"><div class="grab"></div></button>
     <div class="big"><div class="art" id="pArt"></div></div>
@@ -734,7 +752,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.9";
+const VERSION = "2.10";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
