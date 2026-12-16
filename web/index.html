@@ -777,7 +777,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.14";
+const VERSION = "2.15";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -915,7 +915,7 @@ const RU = {
   "Flach":"Ровно", "Bass+":"Бас+", "Höhen+":"Высокие+", "Sprache":"Речь", "Rock":"Рок", "Pop":"Поп", "Jazz":"Джаз", "Klassik":"Классика", "Loudness":"Громкость", "Nachts":"Ночью", "Eigene":"Своя",
   "Heimnetz":"Домашняя сеть", "Weiterhören · ":"Продолжить · ", "Fortsetzen":"Продолжить", "gehört":"прослушано", "Hörspiel":"Аудиоспектакль",
   "Auf diesem Mac nicht verfügbar":"На этом Mac недоступно", "Hört gerade zu …":"Слушает …", "Profil wechseln":"Сменить профиль", "Aktualisieren":"Обновить",
-  "Nicht mögen":"Не нравится", "Abspielen/Pause":"Пуск/пауза", "Nächster Titel":"Следующий трек", "Vorheriger Titel":"Предыдущий трек", "Favorit":"Избранное", "Liedtext":"Текст песни", "Ergebnis":"Результат", "Verbessern":"Улучшить", "Für die Familie ":"Для семьи",
+  "Nicht mögen":"Не нравится", "Abspielen/Pause":"Пуск/пауза", "Nächster Titel":"Следующий трек", "Vorheriger Titel":"Предыдущий трек", "Favorit":"Избранное", "Liedtext":"Текст песни", "Ergebnis":"Результат", "Verbessern":"Улучшить", "Für die Familie ":"Для семьи", "Position":"Позиция", "Zufall":"Перемешать", "Weiter":"Далее", "Wiederholen":"Повтор", "Ich":"Я",
   "Neue Playlist ":"Новый плейлист", "Alle entfernen":"Удалить всё", "Geräte":"Устройства",
 };
 /* Bruchstücke in zusammengesetzten Texten (längste zuerst) */
