@@ -38,7 +38,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "Domik"
-VERSION = "2.10"
+VERSION = "2.11"
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = os.path.join(HERE, "web")
 
@@ -1667,8 +1667,15 @@ class Enricher:
                         with self.lock:
                             self.data["tracks"][t["id"]] = {"score": round(bs * score, 2), "f": self._fields(bm, best)}
                 return
-        if not single_mode and self._mb_album(a, tlist):
-            return
+        if not single_mode:
+            if self._mb_album(a, tlist):
+                return
+            # Deezer: nur ein Cover-Vorschlag, die Titel werden weiter einzeln gesucht
+            cover = ONLINE._deezer_cover(a["artist"], a["title"], unknown_artist)
+            if cover:
+                with self.lock:
+                    self.data["albums"][a["id"]] = {"score": 0.7, "cover": cover, "px": self._cover_px(a["id"]),
+                                                    "name": a["title"], "artist": a["artist"], "year": ""}
         # einzelne Titel suchen
         for t in tlist[:40]:
             term = t["title"] if unknown_artist else t["artist"] + " " + t["title"]
