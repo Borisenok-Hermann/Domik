@@ -38,7 +38,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "Domik"
-VERSION = "2.5"
+VERSION = "2.6"
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = os.path.join(HERE, "web")
 
@@ -715,6 +715,7 @@ class OnlineCovers:
         if kind == "album":
             artist, album = parts
             unknown = norm(artist) in ("unbekannt", "")
+            # 1. Apple (iTunes)
             res = self._search({"term": album if unknown else artist + " " + album, "media": "music", "entity": "album"})
             if res is None:
                 return None
@@ -724,8 +725,57 @@ class OnlineCovers:
                 sb = 1.0 if unknown else similar(r.get("artistName", ""), artist)
                 if sa >= (0.9 if unknown else 0.75) and sb >= 0.6 and sa + sb > score:
                     best, score = r, sa + sb
-            return (best or {}).get("artworkUrl100"), "1000x1000"
+            if best and best.get("artworkUrl100"):
+                return best["artworkUrl100"], "1000x1000"
+            # 2. Deezer (öffentliche API, ohne Schlüssel)
+            url = self._deezer_cover(artist, album, unknown)
+            if url:
+                return url, ""
+            # 3. MusicBrainz + Cover Art Archive
+            return self._caa_cover(artist, album, unknown) or "", ""
         return "", ""
+
+    @staticmethod
+    def _good_match(sa, sb, unknown):
+        return sa >= (0.9 if unknown else 0.75) and sb >= 0.6
+
+    def _deezer_cover(self, artist, album, unknown):
+        q = album if unknown else artist + " " + album
+        code, body = self._get("https://api.deezer.com/search/album?" + urllib.parse.urlencode({"q": q, "limit": "15"}))
+        if code != 200:
+            return None
+        try:
+            res = json.loads(body.decode("utf-8")).get("data", [])
+        except Exception:
+            return None
+        best, score = None, 0
+        for r in res:
+            sa = similar(r.get("title", ""), album)
+            sb = 1.0 if unknown else similar((r.get("artist") or {}).get("name", ""), artist)
+            if self._good_match(sa, sb, unknown) and sa + sb > score and (r.get("cover_xl") or r.get("cover_big")):
+                best, score = r, sa + sb
+        return (best or {}).get("cover_xl") or (best or {}).get("cover_big")
+
+    def _caa_cover(self, artist, album, unknown):
+        def lucene(t):
+            return '"%s"' % t.replace('"', " ").strip()
+        q = ("release:%s" % lucene(album)) + ("" if unknown else " AND artist:%s" % lucene(artist))
+        code, body = self._get("https://musicbrainz.org/ws/2/release/?" + urllib.parse.urlencode({"query": q, "fmt": "json", "limit": "5"}))
+        if code != 200:
+            return None
+        try:
+            rels = json.loads(body.decode("utf-8")).get("releases", [])
+        except Exception:
+            return None
+        for r in rels:
+            if int(r.get("score", 0)) < 90 or not r.get("id"):
+                continue
+            credit = "".join(c.get("name", "") for c in r.get("artist-credit", []) if isinstance(c, dict))
+            sa = similar(r.get("title", ""), album)
+            sb = 1.0 if unknown else similar(credit, artist)
+            if self._good_match(sa, sb, unknown):
+                return "https://coverartarchive.org/release/%s/front-1200" % r["id"]
+        return None
 
     def _apply(self, kind, ident, path):
         lib = self.lib
@@ -756,7 +806,8 @@ class OnlineCovers:
                 base = self._key(kind, *parts)
                 ok = False
                 if url:
-                    url = re.sub(r"/\d+x\d+bb\.(jpg|png)$", "/%sbb.jpg" % size, url)
+                    if size:
+                        url = re.sub(r"/\d+x\d+bb\.(jpg|png)$", "/%sbb.jpg" % size, url)
                     code, img = self._get(url)
                     if code == 200 and len(img) > 1000:
                         with open(base + ".jpg", "wb") as fh:

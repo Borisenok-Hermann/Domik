@@ -1,4 +1,4 @@
-# Domik (Домик) 2.5 – deine Musik für zu Hause
+# Domik (Домик) 2.6 – deine Musik für zu Hause
 
 Domik läuft auf dem Mac mini, liest deine Musik aus iCloud Drive und streamt sie an iPhone, MacBook und Windows-PC (Safari oder Firefox).
 
@@ -77,3 +77,6 @@ Unterwegs: siehe **Zahnrad → Zugang von unterwegs**. Dort zeigt Domik Schritt 
 
 ## Sprache
 Domik ist zweisprachig: Русский und Deutsch. Umschalten unter Einstellungen → „Язык · Sprache“. Die Einstellung gilt nur für das jeweilige Gerät; Standard ist Russisch. Titel, Interpreten und Alben bleiben in ihrer Originalsprache.
+
+## Cover aus dem Internet
+Fehlt ein Cover, sucht Domik nacheinander bei Apple (iTunes), bei Deezer und zuletzt über MusicBrainz/Cover Art Archive. Es wird nur übernommen, wenn Album und Interpret gut zusammenpassen.
