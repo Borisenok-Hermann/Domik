@@ -734,7 +734,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.8";
+const VERSION = "2.9";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1734,7 +1734,8 @@ function eqApply() {
 function eqResume() { if (EQ && EQ.ctx.state !== "running") EQ.ctx.resume().catch(() => {}); }
 ["touchend", "click", "keydown"].forEach(ev => document.addEventListener(ev, eqResume, true));
 audio.addEventListener("play", eqResume);
-if (S.eq.on) eqBuild();
+// Equalizer startet immer aus: Sonst leitet iOS die Musik über Web Audio, und sie stoppt beim Sperren.
+S.eq.on = false;
 const dbTxt = v => (v > 0 ? "+" : "") + String(v).replace(".", ",") + " dB";
 function eqPanel() {
   const o = openMenu("", [{html:`<div class="eqp ${S.eq.on ? "" : "eqoff"}" id="eqp"></div>`}]);
@@ -1744,7 +1745,7 @@ function eqPanel() {
     box.innerHTML = `<div class="eqh"><b>Equalizer</b><span class="switch ${S.eq.on ? "on" : ""}" id="eqSw" role="switch"></span></div>
       <div class="eqpre">${Object.keys(EQ_P).map(n => `<button class="chip ${S.eq.on && S.eq.preset === n ? "on" : ""}" data-pre="${n}">${n}</button>`).join("")}${S.eq.preset === "Eigene" && S.eq.on ? `<span class="chip on">Eigene</span>` : ""}</div>
       ${EQ_F.map((f, i) => `<label class="eqb"><span>${EQ_L[i]}</span><input type="range" min="-12" max="12" step="0.5" value="${S.eq.g[i]}" data-band="${i}" style="--p:${(S.eq.g[i] + 12) / 24 * 100}%"><em>${dbTxt(S.eq.g[i])}</em></label>`).join("")}
-      <div class="sub" style="margin:12px 4px 6px;font-size:12.5px">Hinweis: Mit Equalizer kann die Musik auf dem iPhone bei gesperrtem Bildschirm pausieren, und AirPlay klingt neutral.
+      <div class="sub" style="margin:12px 4px 6px;font-size:12.5px">Hinweis: Mit Equalizer stoppt die Musik auf dem iPhone, sobald der Bildschirm gesperrt wird. Deshalb startet Domik immer ohne Equalizer. Bei AirPlay klingt er neutral.
       ${EQ && !S.eq.on ? `Zum vollständigen Abschalten <button class="link" style="color:var(--accent);font-size:12.5px" id="eqReload">Domik neu laden</button>.` : ""}</div>`;
   };
   const save = () => { store("eq", S.eq); updatePlayerUI(); };

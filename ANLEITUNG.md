@@ -1,4 +1,4 @@
-# Domik (Домик) 2.8 – deine Musik für zu Hause
+# Domik (Домик) 2.9 – deine Musik für zu Hause
 
 Domik läuft auf dem Mac mini, liest deine Musik aus iCloud Drive und streamt sie an iPhone, MacBook und Windows-PC (Safari oder Firefox).
 
@@ -86,3 +86,6 @@ Beim Abgleich der Bibliothek nutzt Domik bei Alben, die Apple nicht findet, zus�
 ## Design und Welle
 Standard ist jetzt das helle Design „Hell“. Unter Einstellungen → Design kannst du weiter „Welle (dunkel)“, „Aurora“ oder „Klassisch“ wählen.
 Die Welle richtet sich nach der gewählten Beschäftigung und Stimmung: Gewählte Stimmungen haben Vorrang vor dem Klang des gerade laufenden Titels.
+
+## Equalizer und Sperre
+Der Equalizer startet beim Öffnen immer aus. Mit eingeschaltetem Equalizer stoppt die Musik auf dem iPhone, sobald der Bildschirm gesperrt wird; das liegt an iOS.
