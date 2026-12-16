@@ -427,6 +427,7 @@ html.aurora{--accent:hsl(var(--ah,340) 90% 64%);--acc2:hsl(calc(var(--ah,340) + 
 @keyframes drift{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(10vmax,7vmax,0) scale(1.12)}100%{transform:translate3d(-7vmax,12vmax,0) scale(.94)}}
 @media (prefers-reduced-motion:reduce){.aurora #bgfx i,.aurora .sheet .bgimg,.aurora .sheet .bgimg::before{animation:none!important}}
 
+
 /* Glas: hellere Kante oben links, tiefer Schatten, mehr Unschärfe */
 .aurora .glass{background:linear-gradient(140deg,rgba(255,255,255,.16),rgba(255,255,255,.04) 55%,rgba(255,255,255,.08)),rgba(18,18,26,.5);
   -webkit-backdrop-filter:blur(40px) saturate(210%);backdrop-filter:blur(40px) saturate(210%);border:1px solid rgba(255,255,255,.14);
@@ -538,6 +539,38 @@ html.welle{--accent:hsl(var(--ah,45) 95% 58%);--acc2:hsl(calc(var(--ah,45) + 30)
 .welle .ctrls .main{background:#fff;color:#111;border-radius:50%}
 .welle .ctrls .main svg{width:40px;height:40px}
 .welle .kicker{color:var(--accent)}
+/* ===================== Design „Hell“ (Standard): weich, licht, mit Farbakzenten ===================== */
+html.hell{--bg:#f6f3fc;--card:#ffffff;--text:#1d1b26;--dim:rgba(42,38,62,.62);--dim2:rgba(42,38,62,.42);--line:rgba(60,50,110,.09);
+  --glass:rgba(255,255,255,.78);--glass-hi:rgba(255,255,255,.95);--accent:hsl(var(--ah,18) 92% 58%);--acc2:hsl(calc(var(--ah,18) + 40) 92% 60%)}
+.hell body{background:radial-gradient(90% 55% at 8% -4%,#ffd9e6 0%,transparent 70%),radial-gradient(80% 50% at 100% 6%,#dcd6ff 0%,transparent 70%),radial-gradient(70% 50% at 50% 100%,#d5f3ea 0%,transparent 70%),#f6f3fc;background-attachment:fixed;color:var(--text)}
+.hell .glass{background:rgba(255,255,255,.8);-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);border:1px solid rgba(255,255,255,.95);box-shadow:0 12px 36px rgba(92,72,150,.13)}
+.hell .tabs{background:rgba(255,255,255,.82);box-shadow:0 10px 30px rgba(92,72,150,.16)}
+.hell .tabpill{background:rgba(92,72,150,.09)}
+.hell .tab{color:var(--dim)}
+.hell .tab.on{color:var(--text)}
+.hell .art,.hell .tile .art{box-shadow:0 8px 22px rgba(92,72,150,.18)}
+.hell .li+.li::before{background:rgba(60,50,110,.08)}
+.hell h1,.hell h2,.hell .a{color:var(--text)}
+.hell .sub,.hell .b,.hell .mtitle{color:var(--dim)}
+.hell .chip{background:rgba(255,255,255,.9);color:var(--text);box-shadow:0 2px 8px rgba(92,72,150,.1)}
+.hell .chip.on{background:var(--text);color:#fff}
+.hell .btn{background:rgba(255,255,255,.9);color:var(--text);box-shadow:0 2px 10px rgba(92,72,150,.12)}
+.hell .btn.solid{background:var(--text);color:#fff}
+.hell .menu,.hell .sheet{background:rgba(252,250,255,.97);color:var(--text)}
+.hell .gcover{box-shadow:0 12px 30px rgba(92,72,150,.2)}
+.hell .gcover b{color:#fff}
+.hell .wsub{color:var(--dim)}
+.hell .sheet{background:#f6f3fc}
+.hell .sheet .bgimg{filter:blur(40px) saturate(140%);opacity:.55}
+.hell .sheet .bgimg::after{background:linear-gradient(rgba(255,255,255,.55),rgba(255,255,255,.88) 70%)!important}
+.hell .sheet,.hell .sheet .meta .a,.hell .sheet .meta .b,.hell .sheet h2{color:var(--text)}
+.hell .sheet .meta .b{color:var(--dim)}
+.hell .sheet .ctl,.hell .sheet .xbtn{color:var(--text)}
+.hell .times{color:var(--dim)}
+.hell .pfoot .iconbtn,.hell .pfoot .iconbtn svg{color:var(--text)}
+.hell .pfoot .iconbtn{background:rgba(255,255,255,.7)}
+.hell .pbar,.hell .prog{background:rgba(92,72,150,.14)}
+
 </style>
 </head>
 <body>
@@ -676,8 +709,8 @@ function applyLite() { document.documentElement.classList.toggle("lite", isLite(
 applyLite();
 
 /* ---------------- Design: Aurora (neu) oder Klassisch ---------------- */
-const theme = () => load("theme") || (isLite() ? "classic" : "welle");
-function applyTheme() { const t = theme(); document.documentElement.classList.toggle("aurora", t === "aurora"); document.documentElement.classList.toggle("welle", t === "welle"); requestAnimationFrame(placePill); }
+const theme = () => load("theme") || (isLite() ? "classic" : "hell");
+function applyTheme() { const t = theme(); document.documentElement.classList.toggle("aurora", t === "aurora"); document.documentElement.classList.toggle("welle", t === "welle" || t === "hell"); document.documentElement.classList.toggle("hell", t === "hell"); requestAnimationFrame(placePill); }
 function placePill() {
   const pill = document.querySelector(".tabpill"), on = document.querySelector(".tab.on");
   if (!pill || !on) return;
@@ -701,7 +734,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.7";
+const VERSION = "2.8";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -743,7 +776,7 @@ const RU = {
   "Ungehörte Schätze deiner Lieblingskünstler":"Неслушанные сокровища любимых исполнителей", "Nach Laune":"По настроению", "Gute Laune":"Хорошее настроение",
   "Entspannt":"Расслабление", "Konzentration":"Концентрация", "Weiterhören":"Продолжить", "Zuletzt gespielt":"Недавно играло", "Mixe":"Миксы",
   "Alles zufällig":"Всё вперемешку", "Lieblings-Mix":"Любимый микс", "Neu entdecken":"Открыть новое", "Selten gehörte Titel":"Редко слушаемые треки",
-  "Rückblick":"Итоги", "Dein Jahr":"Ваш год", "(App Store) und mit demselben Konto anmelden – für das iPhone deines Vaters genauso, oder ihn unter „Users → Invite“ einladen.":"(App Store) и войдите с тем же аккаунтом — для iPhone вашего отца так же, или пригласите его через „Users → Invite“.", "iCloud Drive/Musik":"iCloud Drive/Музыка", "Top-Songs, Minuten und mehr":"Топ-песни, минуты и многое другое", "Zuletzt hinzugefügt":"Недавно добавлено",
+  "Rückblick":"Итоги", "Dein Jahr":"Ваш год", "Hell – weich und licht, Meine Welle im Mittelpunkt":"Светлая — мягкая, «Моя волна» в центре", "Welle – dunkel, klar, Meine Welle im Mittelpunkt":"Волна — тёмная, чёткая, «Моя волна» в центре", "Hell (neu)":"Светлая (новая)", "Welle (dunkel)":"Волна (тёмная)", "Hell":"Светлая", "(App Store) und mit demselben Konto anmelden – für das iPhone deines Vaters genauso, oder ihn unter „Users → Invite“ einladen.":"(App Store) и войдите с тем же аккаунтом — для iPhone вашего отца так же, или пригласите его через „Users → Invite“.", "iCloud Drive/Musik":"iCloud Drive/Музыка", "Top-Songs, Minuten und mehr":"Топ-песни, минуты и многое другое", "Zuletzt hinzugefügt":"Недавно добавлено",
   "Meistgespielt":"Чаще всего", "Gefällt dir Domik?":"Нравится Domik?", "Kostenlos, werbefrei und mit Liebe gebaut.":"Бесплатно, без рекламы и с любовью.",
   "Weiterempfehlen":"Рекомендовать", "Kaffee spendieren":"Угостить кофе", "Passt gerade":"Сейчас подходит", "Passt gerade:":"Сейчас подходит:",
   "Domik hört deine Musik an":"Domik слушает вашу музыку", "Lieblingssongs":"Любимые песни", "Interpreten":"Исполнители", "Alben":"Альбомы", "Titel":"Треки",
@@ -1513,7 +1546,7 @@ function vSettings() {
     <button class="li" data-act="toggleBig"><span class="ico" style="--h:100">${I.text}</span><div class="meta"><div class="a">Großschrift</div><div class="b">Größere Schrift und Knöpfe</div></div><span class="switch ${isBig() ? "on" : ""}"></span></button>
     <button class="li" data-act="xfade"><span class="ico" style="--h:320">${I.wave}</span><div class="meta"><div class="a">Übergang zwischen Titeln</div><div class="b">${S.xfade ? S.xfade + " s ein-/ausblenden" : "Aus"} · nächster Titel wird vorgeladen${IS_IOS ? " (Blenden nur am Mac/PC)" : ""}</div></div><span class="chev">${I.chev}</span></button>
     <button class="li" data-act="eq"><span class="ico" style="--h:280">${I.sliders}</span><div class="meta"><div class="a">Equalizer</div><div class="b">${S.eq.on ? "An · " + esc(S.eq.preset) : "Aus"}</div></div><span class="chev">${I.chev}</span></button>
-    <button class="li" data-act="themeMenu"><span class="ico" style="--h:300">${I.spark}</span><div class="meta"><div class="a">Design</div><div class="b">${{welle:"Welle – schwarz, klar, Meine Welle im Mittelpunkt", aurora:"Aurora – Liquid Glass, Farben aus dem Cover", classic:"Klassisch – schlicht und sparsam"}[theme()]}</div></div><span class="chev">${I.chev}</span></button>
+    <button class="li" data-act="themeMenu"><span class="ico" style="--h:300">${I.spark}</span><div class="meta"><div class="a">Design</div><div class="b">${{hell:"Hell – weich und licht, Meine Welle im Mittelpunkt", welle:"Welle – dunkel, klar, Meine Welle im Mittelpunkt", aurora:"Aurora – Liquid Glass, Farben aus dem Cover", classic:"Klassisch – schlicht und sparsam"}[theme()]}</div></div><span class="chev">${I.chev}</span></button>
     <button class="li" data-act="toggleLite"><span class="ico" style="--h:150">${I.phone}</span><div class="meta"><div class="a">Sparmodus für ältere iPhones</div><div class="b">${liteAuto() ? "Auf diesem iPhone empfohlen" : "Weniger Effekte, läuft flüssiger"}</div></div><span class="switch ${isLite() ? "on" : ""}"></span></button></div>
     <div class="sub" style="margin:10px 4px 0">Die Einstellungen hier gelten nur für dieses Gerät.</div>
     <h2>Über Domik</h2><div class="list">
@@ -2098,13 +2131,14 @@ function pickWave(n) {
     else if (c.char === "new") s += plays ? -0.8 : 1.0;
     else if (c.char === "pop") s += Math.log(plays + 1) * 0.6 + (fav ? 0.4 : 0);
     else s += (fav ? 0.6 : 0) + Math.min(plays, 5) * 0.08 + (plays ? 0 : 0.25);
-    if (want.size) s += [...want].some(k => m.has(k)) ? 1.3 : -0.9;
+    if (want.size) s += [...want].some(k => m.has(k)) ? 2.2 : -1.2;   // gewählte Stimmung/Beschäftigung hat Vorrang
     else if (ctxMood && m.has(ctxMood)) s += 0.35;
     if (p && now - p.t < 3600 * 6) s -= 0.6;                          // gerade erst gehört
-    if (seed && seed.f && t.f) s -= (Math.abs(Math.log2(t.f[0] / seed.f[0])) + Math.abs(t.f[1] - seed.f[1])) * 0.35;
+    if (seed && seed.f && t.f && !want.size) s -= (Math.abs(Math.log2(t.f[0] / seed.f[0])) + Math.abs(t.f[1] - seed.f[1])) * 0.35;
     return [t, s];
   }).sort((a, b) => b[1] - a[1]);
-  for (const [t] of scored) { if ((perArtist[t.artist] = (perArtist[t.artist] || 0) + 1) > 2) continue; out.push(t.id); if (out.length >= n) break; }
+  const perMax = want.size ? 6 : 2;   // mit gewählter Stimmung dürfen Künstler öfter vorkommen
+  for (const [t] of scored) { if ((perArtist[t.artist] = (perArtist[t.artist] || 0) + 1) > perMax) continue; out.push(t.id); if (out.length >= n) break; }
   return out;
 }
 function startWave() {
@@ -2689,7 +2723,7 @@ document.addEventListener("click", async ev => {
     }
     case "reanalyze": await api("/api/analysis/restart", {}); toast("Domik hört deine Musik neu an …"); setTimeout(() => loadLib().catch(() => {}), 1500); break;
     case "openMood": push({v:"mood", mood:d.mood}); break;
-    case "themeMenu": openMenu("", [["welle", "Welle (neu)"], ["aurora", "Aurora"], ["classic", "Klassisch"]].map(([k, l]) => ({icon:I.spark, label:l, check:theme() === k,
+    case "themeMenu": openMenu("", [["hell", "Hell (neu)"], ["welle", "Welle (dunkel)"], ["aurora", "Aurora"], ["classic", "Klassisch"]].map(([k, l]) => ({icon:I.spark, label:l, check:theme() === k,
       fn:() => { store("theme", k); applyTheme(); render(); toast("Design: " + l, 1400); }})), "Design"); break;
     case "toggleLite": store("lite", !isLite()); applyLite(); applyTheme(); render(); toast(isLite() ? "Sparmodus an" : "Sparmodus aus", 1500); break;
     case "share": shareApp(); break;

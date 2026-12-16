@@ -1,4 +1,4 @@
-# Domik (Домик) 2.7 – deine Musik für zu Hause
+# Domik (Домик) 2.8 – deine Musik für zu Hause
 
 Domik läuft auf dem Mac mini, liest deine Musik aus iCloud Drive und streamt sie an iPhone, MacBook und Windows-PC (Safari oder Firefox).
 
@@ -82,3 +82,7 @@ Domik ist zweisprachig: Русский und Deutsch. Umschalten unter Einstellung
 Fehlt ein Cover, sucht Domik nacheinander bei Apple (iTunes), bei Deezer und zuletzt über MusicBrainz/Cover Art Archive. Es wird nur übernommen, wenn Album und Interpret gut zusammenpassen.
 
 Beim Abgleich der Bibliothek nutzt Domik bei Alben, die Apple nicht findet, zusätzlich MusicBrainz für Album, Jahr, Interpret und Tracknummern.
+
+## Design und Welle
+Standard ist jetzt das helle Design „Hell“. Unter Einstellungen → Design kannst du weiter „Welle (dunkel)“, „Aurora“ oder „Klassisch“ wählen.
+Die Welle richtet sich nach der gewählten Beschäftigung und Stimmung: Gewählte Stimmungen haben Vorrang vor dem Klang des gerade laufenden Titels.
