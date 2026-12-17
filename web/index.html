@@ -613,6 +613,15 @@ h1{font-size:38px;font-weight:800;letter-spacing:-.035em}
 .lite #app>*,.lite .tile,.lite .li{animation:none!important;transition:none!important}
 .lite .wavehero::before{display:none}
 @media (prefers-reduced-motion:reduce){#app>*,.wavehero::before,.lfx i,.lfx b{animation:none!important}}
+
+/* Glanz 2: einheitlicher Look, weicher Übergang unter der Welle, kräftigere Typografie */
+.wavehero{-webkit-mask-image:linear-gradient(transparent 0,#000 14%,#000 56%,transparent 100%);mask-image:linear-gradient(transparent 0,#000 14%,#000 56%,transparent 100%)}
+h1{font-weight:800;letter-spacing:-.025em}
+h2{font-weight:750;letter-spacing:-.01em}
+.wplay{box-shadow:0 0 0 12px rgba(255,255,255,.12),0 22px 56px rgba(0,0,0,.35)}
+.welle .wavehero::before,.aurora .wavehero::before{opacity:.95}
+.mini{box-shadow:0 16px 44px rgba(0,0,0,.28)}
+.hell .mini{box-shadow:0 16px 44px rgba(92,72,150,.22)}
 </style>
 </head>
 <body>
@@ -656,7 +665,6 @@ h1{font-size:38px;font-weight:800;letter-spacing:-.035em}
     <div class="pfoot">
       <button class="iconbtn" id="pTimer" aria-label="Schlaf-Timer"></button>
       <button class="iconbtn" id="pLyr" aria-label="Liedtext"></button>
-      <button class="iconbtn" id="pEq" aria-label="Equalizer"></button>
       <button class="iconbtn" id="pOut" aria-label="Wiedergabe auf"></button>
       <button class="iconbtn hidden" id="pAir" aria-label="AirPlay"></button>
       <button class="iconbtn" id="pQueueBtn" aria-label="Als Nächstes"></button>
@@ -777,7 +785,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.16";
+const VERSION = "2.17";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1430,8 +1438,6 @@ function vLibrary() {
     ${navRow("open", I.download, 140, "Heruntergeladen", [...OFF].filter(id => T[id]).length, 'data-v="offline"')}</div>
     <div class="list nav" style="margin-top:14px">
     ${navRow("review", I.trophy, 265, "Jahresrückblick " + new Date().getFullYear(), "")}
-    ${navRow("openEnrich", I.image, 210, "Bibliothek verbessern", "")}
-    ${navRow("open", I.broom, 180, "Aufräumen (Doppelte)", duplicates().length || "", 'data-v="cleanup"')}
     ${navRow("openAlarm", I.alarm, 30, "Wecker", "")}</div>
     <h2>Zuletzt hinzugefügt</h2><div class="grid">${newestAlbums(6).map(a => albumTile(a)).join("")}</div>`;
 }
@@ -1570,6 +1576,9 @@ function vSettings() {
       <button class="li" data-act="addFolder" style="color:var(--accent)"><span style="width:26px;display:grid;place-items:center">${I.plus}</span><div class="meta"><div class="a">Ordner hinzufügen</div></div></button></div>
     <div class="sub" style="margin:10px 4px 0">Du kannst mehrere Ordner aus iCloud Drive hinzufügen, z. B. für Hörspiele.</div>
     <div class="btns" style="margin-top:18px"><button class="btn solid" data-act="saveFolders">Speichern & aktualisieren</button></div>
+    <h2>Bibliothek</h2><div class="list">
+    <button class="li" data-act="openEnrich"><span class="ico" style="--h:210">${I.image}</span><div class="meta"><div class="a">Bibliothek verbessern</div><div class="b">Tags und Cover aus dem Netz abgleichen</div></div><span class="chev">${I.chev}</span></button>
+    <button class="li" data-act="open" data-v="cleanup"><span class="ico" style="--h:180">${I.broom}</span><div class="meta"><div class="a">Aufräumen (Doppelte)</div><div class="b">${duplicates().length ? plural(duplicates().length, "doppelter Titel", "doppelte Titel") : "Keine doppelten Titel"}</div></div><span class="chev">${I.chev}</span></button></div>
     <h2>Cover</h2><div class="list">
     <button class="li" data-act="toggleOnline"><div class="meta"><div class="a">Cover aus dem Internet laden</div><div class="b">Fehlende Album-Cover von Apple holen</div></div><span class="switch ${S.set.online ? "on" : ""}"></span></button>
     <button class="li" data-act="retryCovers" style="color:var(--accent)"><div class="meta"><div class="a">Fehlende Cover erneut suchen</div></div></button></div>
@@ -1588,7 +1597,6 @@ function vSettings() {
     <h2>Klang & Darstellung</h2><div class="list">
     <button class="li" data-act="toggleBig"><span class="ico" style="--h:100">${I.text}</span><div class="meta"><div class="a">Großschrift</div><div class="b">Größere Schrift und Knöpfe</div></div><span class="switch ${isBig() ? "on" : ""}"></span></button>
     <button class="li" data-act="xfade"><span class="ico" style="--h:320">${I.wave}</span><div class="meta"><div class="a">Übergang zwischen Titeln</div><div class="b">${S.xfade ? S.xfade + " s ein-/ausblenden" : "Aus"} · nächster Titel wird vorgeladen${IS_IOS ? " (Blenden nur am Mac/PC)" : ""}</div></div><span class="chev">${I.chev}</span></button>
-    <button class="li" data-act="eq"><span class="ico" style="--h:280">${I.sliders}</span><div class="meta"><div class="a">Equalizer</div><div class="b">${S.eq.on ? "An · " + esc(S.eq.preset) : "Aus"}</div></div><span class="chev">${I.chev}</span></button>
     <button class="li" data-act="themeMenu"><span class="ico" style="--h:300">${I.spark}</span><div class="meta"><div class="a">Design</div><div class="b">${{hell:"Hell – weich und licht, Meine Welle im Mittelpunkt", welle:"Welle – dunkel, klar, Meine Welle im Mittelpunkt", aurora:"Aurora – Liquid Glass, Farben aus dem Cover", classic:"Klassisch – schlicht und sparsam"}[theme()]}</div></div><span class="chev">${I.chev}</span></button>
     <button class="li" data-act="toggleLite"><span class="ico" style="--h:150">${I.phone}</span><div class="meta"><div class="a">Sparmodus für ältere iPhones</div><div class="b">${liteAuto() ? "Auf diesem iPhone empfohlen" : "Weniger Effekte, läuft flüssiger"}</div></div><span class="switch ${isLite() ? "on" : ""}"></span></button></div>
     <div class="sub" style="margin:10px 4px 0">Die Einstellungen hier gelten nur für dieses Gerät.</div>
@@ -1748,67 +1756,6 @@ async function shareApp() {
   catch (e) { toast(data.url, 5000); }
 }
 
-/* ---------------- Equalizer ---------------- */
-const EQ_F = [60, 150, 400, 1000, 2400, 6000, 15000], EQ_L = ["60", "150", "400", "1k", "2,4k", "6k", "15k"];
-const EQ_P = {"Flach":[0,0,0,0,0,0,0], "Bass+":[6,4.5,1.5,0,0,0,0], "Höhen+":[0,0,0,0,2,4.5,6], "Sprache":[-4,-2,1,4,4.5,2,-1],
-  "Rock":[4.5,3,-1,-2,1,3,4.5], "Pop":[-1,1.5,3,3.5,1.5,-.5,-1], "Jazz":[3,2,0,1.5,-1,2,3], "Klassik":[3.5,2,0,0,0,2,3.5],
-  "Loudness":[5,3,0,-1,0,3,5], "Nachts":[-3,-1,0,1.5,1.5,0,-3]};
-S.eq = Object.assign({on:false, preset:"Flach", g:[0,0,0,0,0,0,0]}, load("eq") || {});
-let EQ = null;
-function eqBuild() {
-  if (EQ) return true;
-  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
-  try {
-    const ctx = new AC(), src = ctx.createMediaElementSource(audio), pre = ctx.createGain();
-    src.connect(pre); let last = pre;
-    const f = EQ_F.map((hz, i) => { const b = ctx.createBiquadFilter();
-      b.type = i === 0 ? "lowshelf" : i === EQ_F.length - 1 ? "highshelf" : "peaking"; b.frequency.value = hz; b.Q.value = 1.05;
-      last.connect(b); last = b; return b; });
-    last.connect(ctx.destination);
-    EQ = {ctx, f, pre}; eqApply(); return true;
-  } catch (e) { return false; }
-}
-function eqApply() {
-  if (!EQ) return;
-  const g = S.eq.on ? S.eq.g : EQ_F.map(() => 0);
-  g.forEach((v, i) => { EQ.f[i].gain.value = v; });
-  EQ.pre.gain.value = Math.pow(10, -Math.max(0, ...g) * .7 / 20);   // Reserve gegen Übersteuern
-}
-function eqResume() { if (EQ && EQ.ctx.state !== "running") EQ.ctx.resume().catch(() => {}); }
-["touchend", "click", "keydown"].forEach(ev => document.addEventListener(ev, eqResume, true));
-audio.addEventListener("play", eqResume);
-// Equalizer startet immer aus: Sonst leitet iOS die Musik über Web Audio, und sie stoppt beim Sperren.
-S.eq.on = false;
-const dbTxt = v => (v > 0 ? "+" : "") + String(v).replace(".", ",") + " dB";
-function eqPanel() {
-  const o = openMenu("", [{html:`<div class="eqp ${S.eq.on ? "" : "eqoff"}" id="eqp"></div>`}]);
-  const box = o.querySelector("#eqp");
-  const draw = () => {
-    box.className = "eqp " + (S.eq.on ? "" : "eqoff");
-    box.innerHTML = `<div class="eqh"><b>Equalizer</b><span class="switch ${S.eq.on ? "on" : ""}" id="eqSw" role="switch"></span></div>
-      <div class="eqpre">${Object.keys(EQ_P).map(n => `<button class="chip ${S.eq.on && S.eq.preset === n ? "on" : ""}" data-pre="${n}">${n}</button>`).join("")}${S.eq.preset === "Eigene" && S.eq.on ? `<span class="chip on">Eigene</span>` : ""}</div>
-      ${EQ_F.map((f, i) => `<label class="eqb"><span>${EQ_L[i]}</span><input type="range" min="-12" max="12" step="0.5" value="${S.eq.g[i]}" data-band="${i}" style="--p:${(S.eq.g[i] + 12) / 24 * 100}%"><em>${dbTxt(S.eq.g[i])}</em></label>`).join("")}
-      <div class="sub" style="margin:12px 4px 6px;font-size:12.5px">Hinweis: Mit Equalizer stoppt die Musik auf dem iPhone, sobald der Bildschirm gesperrt wird. Deshalb startet Domik immer ohne Equalizer. Bei AirPlay klingt er neutral.
-      ${EQ && !S.eq.on ? `Zum vollständigen Abschalten <button class="link" style="color:var(--accent);font-size:12.5px" id="eqReload">Domik neu laden</button>.` : ""}</div>`;
-  };
-  const save = () => { store("eq", S.eq); updatePlayerUI(); };
-  const turnOn = () => { if (!eqBuild()) { toast("Equalizer wird hier nicht unterstützt"); return false; } S.eq.on = true; eqResume(); return true; };
-  box.addEventListener("click", e => {
-    if (e.target.id === "eqSw") { if (S.eq.on) S.eq.on = false; else turnOn(); eqApply(); save(); draw(); }
-    else if (e.target.id === "eqReload") { savePlayer(); location.reload(); }
-    else if (e.target.dataset.pre) { if (!S.eq.on && !turnOn()) return; S.eq.preset = e.target.dataset.pre; S.eq.g = [...EQ_P[S.eq.preset]]; eqApply(); save(); draw(); }
-  });
-  box.addEventListener("input", e => {
-    const i = e.target.dataset.band; if (i === undefined) return;
-    if (!S.eq.on && !turnOn()) return;
-    const v = +e.target.value; S.eq.g[+i] = v; S.eq.preset = "Eigene";
-    e.target.style.setProperty("--p", (v + 12) / 24 * 100 + "%"); e.target.nextElementSibling.textContent = dbTxt(v);
-    eqApply(); box.className = "eqp";
-    box.querySelectorAll(".eqpre .chip").forEach(c => c.classList.remove("on"));
-  });
-  box.addEventListener("change", () => { save(); draw(); });
-  draw();
-}
 
 /* ================= Offline: Titel aufs Gerät laden (IndexedDB) ================= */
 const OFF = new Set(load("offline") || []);
@@ -2531,7 +2478,6 @@ function updatePlayerUI() {
   $("#mini").classList.toggle("remote", S.remote);
   if (S.remote && S.mac) { $("#pCur").textContent = fmt(S.mac.pos); $("#pRem").textContent = "am Mac"; }
   $("#pQueueBtn").innerHTML = I.queue; $("#pAir").innerHTML = I.airplay;
-  $("#pEq").innerHTML = I.sliders; $("#pEq").classList.toggle("on", !!S.eq.on);
   $("#sheet").classList.toggle("paused", !playing);
   updateTimerUI(); markPlaying(); renderQueue();
 }
@@ -2771,7 +2717,6 @@ document.addEventListener("click", async ev => {
     case "toggleBig": store("bigtext", !isBig()); applyBig(); render(); toast(isBig() ? "Großschrift an" : "Großschrift aus", 1400); break;
     case "xfade": openMenu("", [[0, "Aus"], [3, "3 Sekunden"], [6, "6 Sekunden"], [10, "10 Sekunden"]].map(([v, l]) => ({label:l, check:S.xfade === v, fn:() => { S.xfade = v; store("xfade", v); render(); }})), "Übergang zwischen Titeln"); break;
     case "sortMenu": sortMenu(d.kind); break;
-    case "eq": eqPanel(); break;
     case "playMood": playMood(d.mood); break;
     case "wave": if (S.wave.on && S.queue[S.qi]) toggle(); else startWave(); render(); break;
     case "waveSet": waveSettings(); break;
@@ -2864,7 +2809,6 @@ $("#pFav").onclick = () => { const id = S.queue[S.qi]; if (id) toggleFav(id); };
 $("#pMore").onclick = () => { const id = S.queue[S.qi]; if (id) trackMenu(id); };
 $("#pDis").onclick = () => { const id = S.queue[S.qi]; if (id) dislike(id); };
 $("#pTimer").onclick = sleepMenu;
-$("#pEq").onclick = eqPanel;
 $("#pQueueBtn").onclick = () => { $("#queue").classList.toggle("open"); renderQueue(); };
 // Player nach unten wischen zum Schließen
 (() => { const sh = $("#sheet"); let y0 = null, dy = 0;

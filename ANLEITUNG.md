@@ -47,7 +47,7 @@ Unterwegs: siehe **Zahnrad → Zugang von unterwegs**. Dort zeigt Domik Schritt 
 - **Liedtexte:** Sprechblase im Player. Texte laufen mit (von lrclib.net, kostenlos); auf eine Zeile tippen springt dorthin.
 - **Hörspiel-Modus:** Automatisch bei Genre Hörspiel/Hörbuch oder per Album-⋯ → „Als Hörspiel behandeln“. Domik merkt sich die Stelle (geräteübergreifend), hat 15 s zurück / 30 s vor und Tempo 0,75–2×.
 - **Übergänge:** Zahnrad → „Übergang zwischen Titeln“. Der nächste Titel wird immer vorgeladen (kaum Pause). Ein-/Ausblenden funktioniert am Mac/PC – Safari auf dem iPhone erlaubt Web-Apps keine Lautstärkeänderung.
-- **Equalizer, Schlaf-Timer, AirPlay, Warteschlange** im Player.
+- **Schlaf-Timer, AirPlay, Warteschlange** im Player.
 
 **Familie**
 - **Profile:** Tipp auf das runde Profilbild oben links. Jedes Profil hat eigene Lieblingssongs, Playlists, Verlauf und Jahresrückblick. Bei mehreren Profilen fragt Domik auf jedem Gerät einmal „Wer hört?“.
@@ -87,8 +87,8 @@ Beim Abgleich der Bibliothek nutzt Domik bei Alben, die Apple nicht findet, zus�
 Standard ist jetzt das helle Design „Hell“. Unter Einstellungen → Design kannst du weiter „Welle (dunkel)“, „Aurora“ oder „Klassisch“ wählen.
 Die Welle richtet sich nach der gewählten Beschäftigung und Stimmung: Gewählte Stimmungen haben Vorrang vor dem Klang des gerade laufenden Titels.
 
-## Equalizer und Sperre
-Der Equalizer startet beim Öffnen immer aus. Mit eingeschaltetem Equalizer stoppt die Musik auf dem iPhone, sobald der Bildschirm gesperrt wird; das liegt an iOS.
+## Bibliothek pflegen
+Unter Einstellungen → Bibliothek findest du „Bibliothek verbessern“ (Tags und Cover) und „Aufräumen (Doppelte)“.
 
 ## Player-Hintergrund
 Der Player zeigt jetzt fließendes Licht in den Farben des Covers, mit leichten Lichtstrahlen. Auf älteren iPhones (Sparmodus) ist der Effekt aus.
