@@ -38,7 +38,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "Domik"
-VERSION = "2.20"
+VERSION = "2.21"
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = os.path.join(HERE, "web")
 
@@ -2003,8 +2003,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"error": "Ordner nicht gefunden"}, 404)
             try:
                 dirs = sorted((d for d in os.listdir(base) if not d.startswith(".") and os.path.isdir(os.path.join(base, d))), key=str.lower)
-            except OSError:
-                dirs = []
+            except OSError as e:
+                # Nicht still leer zurückgeben: sonst sieht man nur ein leeres Auswahlfenster ohne Ursache
+                return self.send_json({"error": "Ordner nicht lesbar (%s). Bitte Festplattenvollzugriff für Domik prüfen." % (e.strerror or "Zugriff verweigert")}, 403)
             return self.send_json({"path": "" if base == self.lib.root else os.path.relpath(base, self.lib.root), "dirs": dirs})
         m = re.match(r"^/api/(file|cover)/([0-9a-f]+)$", path)
         if m:
