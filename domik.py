@@ -38,7 +38,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "Domik"
-VERSION = "2.21"
+VERSION = "2.22"
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = os.path.join(HERE, "web")
 
@@ -2144,8 +2144,15 @@ class Handler(BaseHTTPRequestHandler):
             for k in ("music",):
                 lst = []
                 for r in b.get(k, []):
-                    r = str(r).strip().strip("/")
-                    if r and r not in lst and os.path.isdir(self.lib.resolve(r)):
+                    r = os.path.expanduser(str(r).strip())
+                    if not os.path.isabs(r):
+                        r = r.strip("/")
+                        ok = bool(r) and os.path.isdir(self.lib.resolve(r))
+                    else:
+                        # Absoluter Pfad (eingetippt, z. B. ~/Library/Mobile Documents/…): direkt prüfen
+                        r = os.path.normpath(r)
+                        ok = os.path.isdir(r)
+                    if r and r not in lst and ok:
                         lst.append(r)
                 new[k] = lst
             self.lib.folders = new
