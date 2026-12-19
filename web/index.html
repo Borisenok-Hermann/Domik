@@ -27,6 +27,8 @@ html,body{margin:0;background:var(--bg);color:var(--text);
   -webkit-font-smoothing:antialiased;overscroll-behavior-y:none}
 body{min-height:100vh}
 html,body,#app{overflow-x:clip}
+html,body,.menu,.emogrid{scrollbar-width:none}
+html::-webkit-scrollbar,body::-webkit-scrollbar,.menu::-webkit-scrollbar,.emogrid::-webkit-scrollbar{display:none;width:0;height:0}
 html,body,button,a,input{touch-action:manipulation}
 .aura{left:0!important;right:0!important}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
@@ -842,7 +844,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.36";
+const VERSION = "2.37";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
