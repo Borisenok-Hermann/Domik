@@ -682,6 +682,16 @@ button:active{transform:scale(.94)}
 .chip,.btn{border-radius:999px}
 .tabs{border-radius:999px}
 .mini{border-radius:26px}
+
+/* Dock: weicher Übergang statt durchscheinender Inhalte */
+:root{--dockfade:#0b0b0e}
+html.hell{--dockfade:#f4f0fb}
+html.kz{--dockfade:#021c28}
+html.aurora{--dockfade:#06060a}
+.dock::before{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(var(--safe-b) + 190px);z-index:-1;pointer-events:none;
+  background:linear-gradient(to bottom,transparent 0,color-mix(in srgb,var(--dockfade) 75%,transparent) 22%,var(--dockfade) 50%)}
+.hell .tabpill{background:color-mix(in srgb,var(--accent) 13%,#fff);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 18%,transparent)}
+.hell .tab.on svg{color:var(--accent)}
 .tabpill{transition:transform .5s cubic-bezier(.34,1.45,.64,1),width .5s cubic-bezier(.34,1.45,.64,1)}
 @media (prefers-reduced-motion:reduce){.glass,.tabs,.mini,button,.tile,.mtile,.mix,.tabpill{transition:none!important;transform:none!important}}
 
@@ -867,7 +877,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.38";
+const VERSION = "2.39";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1025,6 +1035,7 @@ const RU_PHRASES = Object.entries({
 /* Ganze Sätze mit Platzhaltern */
 const RU_MON = {Januar:"январе", Februar:"феврале", März:"марте", April:"апреле", Mai:"мае", Juni:"июне", Juli:"июле", August:"августе", September:"сентябре", Oktober:"октябре", November:"ноябре", Dezember:"декабре"};
 const RU_PATTERNS = [
+  [/^Suche läuft … noch (.+)$/, "Идёт поиск … осталось $1"], [/^(\d+ \S+) ohne Cover$/, "$1 без обложки"],
   [/^1 doppelter Titel$/, "1 дубликат"], [/^([2-4]) doppelte Titel$/, "$1 дубликата"], [/^(\d+) doppelte Titel$/, "$1 дубликатов"],
   [/^Passend: (\d+) von (\d+) Titeln · Klang analysiert: (\d+) von (\d+)$/, "Подходит: $1 из $2 треков · звук проанализирован: $3 из $4"],   [/^Jahresrückblick (\d+)$/, "Итоги года $1"], [/^Am meisten im (\S+)$/, (m, mo) => "Больше всего в " + (RU_MON[mo] || mo)],
   [/^Zu „(.+)“ hinzugefügt$/, "Добавлено в «$1»"], [/^(.+) Hallo (.+)!$/, "$1 Привет, $2!"], [/^⏰ Wecker gestellt auf (.+) Uhr$/, "⏰ Будильник на $1"],
@@ -1658,7 +1669,7 @@ function vSettings() {
     <button class="li" data-act="open" data-v="cleanup"><span class="ico" style="--h:180">${I.broom}</span><div class="meta"><div class="a">Aufräumen (Doppelte)</div><div class="b">${duplicates().length ? plural(duplicates().length, "doppelter Titel", "doppelte Titel") : "Keine doppelten Titel"}</div></div><span class="chev">${I.chev}</span></button></div>
     <h2>Cover</h2><div class="list">
     <button class="li" data-act="toggleOnline"><div class="meta"><div class="a">Cover aus dem Internet laden</div><div class="b">Fehlende Album-Cover von Apple holen</div></div><span class="switch ${S.set.online ? "on" : ""}"></span></button>
-    <button class="li" data-act="retryCovers" style="color:var(--accent)"><div class="meta"><div class="a">Fehlende Cover erneut suchen</div></div></button></div>
+    <button class="li" data-act="retryCovers" style="color:var(--accent)"><div class="meta"><div class="a">Fehlende Cover erneut suchen</div><div class="b">${S.lib.fetching ? "Suche läuft … noch " + plural(S.lib.fetching, "Album", "Alben") : plural(S.lib.music.albums.filter(a => !a.cover).length, "Album", "Alben") + " ohne Cover"}</div></div></button></div>
     <div class="sub" style="margin:10px 4px 0">Eigene Bilder haben Vorrang: Lege eine <b>cover.jpg</b> in den Album-Ordner.</div>
     <h2>Klanganalyse (KI)</h2><div class="list">
     <button class="li" data-act="toggleAnalysis"><span class="ico" style="--h:190">${I.wave}</span><div class="meta"><div class="a">Musik anhören & analysieren</div><div class="b">${analysisText()}</div></div><span class="switch ${S.lib.analysis && S.lib.analysis.on ? "on" : ""}"></span></button>
