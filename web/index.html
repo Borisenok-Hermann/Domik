@@ -833,7 +833,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.31";
+const VERSION = "2.32";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1619,16 +1619,6 @@ function vSettings() {
   if (!S.set) return backBtn();
   const fs = S.set.folders.music;
   return backBtn() + `<h1>Einstellungen</h1>
-    <h2>Musik-Ordner</h2><div class="list">${fs.map((f, i) => `<div class="li"><span style="color:var(--accent);width:26px;display:grid;place-items:center">${I.folder}</span>
-      <div class="meta"><div class="a">${esc(f.name)}</div><div class="b">${f.ok ? "iCloud Drive/" + esc(f.path) : "⚠︎ nicht gefunden: " + esc(f.path)}</div></div>
-      <button class="more" style="color:#ff453a" data-act="rmFolder" data-i="${i}" aria-label="Entfernen">${I.minus}</button></div>`).join("")}
-      <div class="list" style="margin-bottom:12px"><div class="li" style="flex-direction:column;align-items:stretch;gap:10px">
-      <div class="a">Pfad eintippen</div>
-      <input id="typedPath" placeholder="~/Library/Mobile Documents/com~apple~CloudDocs/Musik" style="width:100%;font:inherit;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:inherit">
-      <button class="btn solid" data-act="typedPath">Diesen Pfad nehmen</button></div></div>
-    <button class="li" data-act="addFolder" style="color:var(--accent)"><span style="width:26px;display:grid;place-items:center">${I.plus}</span><div class="meta"><div class="a">Ordner hinzufügen</div></div></button></div>
-    <div class="sub" style="margin:10px 4px 0">Du kannst mehrere Ordner aus iCloud Drive hinzufügen, z. B. für Hörspiele.</div>
-    <div class="btns" style="margin-top:18px"><button class="btn solid" data-act="saveFolders">Speichern & aktualisieren</button></div>
     <h2>Bibliothek</h2><div class="list">
     <button class="li" data-act="openEnrich"><span class="ico" style="--h:210">${I.image}</span><div class="meta"><div class="a">Bibliothek verbessern</div><div class="b">Tags und Cover aus dem Netz abgleichen</div></div><span class="chev">${I.chev}</span></button>
     <button class="li" data-act="open" data-v="cleanup"><span class="ico" style="--h:180">${I.broom}</span><div class="meta"><div class="a">Aufräumen (Doppelte)</div><div class="b">${duplicates().length ? plural(duplicates().length, "doppelter Titel", "doppelte Titel") : "Keine doppelten Titel"}</div></div><span class="chev">${I.chev}</span></button></div>
