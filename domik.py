@@ -38,7 +38,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "Domik"
-VERSION = "2.23"
+VERSION = "2.24"
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = os.path.join(HERE, "web")
 
@@ -2381,8 +2381,8 @@ def local_addresses():
 
 def main():
     ap = argparse.ArgumentParser(description="Domik – privater Musik-Streamingdienst")
-    ap.add_argument("--ordner", default=ICLOUD_DIR, help="Hauptordner (Standard: iCloud Drive)")
-    ap.add_argument("--musik", default="Musik", help="Name des Musik-Ordners")
+    ap.add_argument("--ordner", default="~/Domik-Musik", help="Hauptordner (Standard: ~/Domik-Musik, ein ungeschützter Ordner)")
+    ap.add_argument("--musik", default=".", help="Unterordner im Hauptordner (Standard: der Hauptordner selbst)")
     ap.add_argument("--port", type=int, default=8642)
     ap.add_argument("--passwort", default=os.environ.get("DOMIK_PASSWORT"),
                     help="Optionales Passwort (empfohlen für Zugriff von unterwegs)")
@@ -2390,6 +2390,7 @@ def main():
 
     os.makedirs(DATA_DIR, exist_ok=True)
     root = os.path.expanduser(args.ordner)
+    os.makedirs(root, exist_ok=True)
     if not os.path.isdir(root):
         print("\n  Ordner nicht gefunden:", root)
         print("  Ist iCloud Drive auf diesem Mac eingeschaltet?\n")
