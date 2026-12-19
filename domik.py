@@ -13,6 +13,7 @@ Start:  python3 domik.py
 
 import argparse
 import hashlib
+import hmac
 import json
 import mimetypes
 import os
@@ -38,7 +39,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "Domik"
-VERSION = "2.39"
+VERSION = "2.40"
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = os.path.join(HERE, "web")
 
@@ -1078,7 +1079,9 @@ class UserData:
             d["profiles"] = [{"id": "ich", "name": "Ich", "emoji": "🎧", "color": 340}]
         for p in d["profiles"]:
             self._user(d, p["id"])
+        d.setdefault("secret", secrets.token_hex(16))
         self.data = d
+        self.fails = {}
         self.save()
 
     @staticmethod
@@ -1090,7 +1093,63 @@ class UserData:
 
     def pid(self, pid):
         ids = [p["id"] for p in self.data["profiles"]]
-        return pid if pid in ids else ids[0]
+        return pid if pid in ids else self.open_pid()
+
+    def open_pid(self):
+        """Erstes Profil ohne PIN (Standard, wenn kein gültiges Profil gewählt ist)."""
+        for p in self.data["profiles"]:
+            if not p.get("pin") and not p.get("hidden"):
+                return p["id"]
+        for p in self.data["profiles"]:
+            if not p.get("pin"):
+                return p["id"]
+        return self.data["profiles"][0]["id"]
+
+    @staticmethod
+    def _pinhash(secret, pid, pin):
+        return hashlib.sha256((secret + "|" + pid + "|" + str(pin)).encode("utf-8")).hexdigest()
+
+    def token_for(self, p):
+        return hmac.new(self.data["secret"].encode(), (p["id"] + "|" + (p.get("pin") or "")).encode(), hashlib.sha256).hexdigest()[:32]
+
+    def authorized(self, pid, token):
+        """Gibt die Profil-ID zurück, wenn sie benutzt werden darf, sonst das Standardprofil."""
+        with self.lock:
+            for p in self.data["profiles"]:
+                if p["id"] == pid:
+                    if not p.get("pin") or hmac.compare_digest(self.token_for(p), token or ""):
+                        return pid
+                    break
+            return self.open_pid()
+
+    def public_profiles(self, current):
+        out = []
+        for p in self.data["profiles"]:
+            if p.get("hidden") and p["id"] != current:
+                continue
+            out.append({"id": p["id"], "name": p["name"], "emoji": p["emoji"], "color": p["color"],
+                        "locked": bool(p.get("pin")), "hidden": bool(p.get("hidden"))})
+        return out
+
+    def unlock(self, b, ip):
+        f = self.fails.get(ip, [0, 0])
+        if f[0] >= 5 and time.time() - f[1] < 60:
+            return {"error": "Zu viele Versuche – bitte eine Minute warten"}
+        pin = str(b.get("pin") or "")
+        with self.lock:
+            cands = self.data["profiles"]
+            if b.get("id"):
+                cands = [p for p in cands if p["id"] == b.get("id")]
+            else:
+                name = str(b.get("name") or "").strip().lower()
+                cands = [p for p in cands if p["name"].strip().lower() == name]
+            for p in cands:
+                if p.get("pin") and hmac.compare_digest(p["pin"], self._pinhash(self.data["secret"], p["id"], pin)):
+                    self.fails.pop(ip, None)
+                    return {"id": p["id"], "token": self.token_for(p)}
+        time.sleep(0.8)
+        self.fails[ip] = [f[0] + 1 if time.time() - f[1] < 60 else 1, time.time()]
+        return {"error": "Falsche PIN" if b.get("id") else "Name oder PIN falsch"}
 
     def save(self):
         tmp = self.file + ".tmp"
@@ -1105,7 +1164,7 @@ class UserData:
             u = d["users"][pid]
             me = {k: v for k, v in u.items() if k != "history"}
             me["historyCount"] = len(u["history"])
-            return {"profile": pid, "profiles": d["profiles"], "me": me, "shared": d["shared"],
+            return {"profile": pid, "profiles": self.public_profiles(pid), "me": me, "shared": d["shared"],
                     "moods": d["moods"], "overrides": d["overrides"], "hidden": d["hidden"]}
 
     def _find_pl(self, u, plid):
@@ -1195,31 +1254,63 @@ class UserData:
             self.save()
             return {"ok": True}
 
-    def profile_op(self, op, b):
+    def _apply_lock(self, d, p, b):
+        if "pin" in b:
+            pin = str(b.get("pin") or "")
+            if pin and not re.match(r"^\d{4,8}$", pin):
+                return "Die PIN muss aus 4 bis 8 Ziffern bestehen"
+            if pin:
+                others_open = [q for q in d["profiles"] if q["id"] != p["id"] and not q.get("pin")]
+                if not others_open:
+                    return "Mindestens ein Profil muss ohne PIN bleiben"
+                p["pin"] = self._pinhash(d["secret"], p["id"], pin)
+            else:
+                p.pop("pin", None)
+        if "hidden" in b:
+            if b.get("hidden") and not p.get("pin"):
+                return "Ein verstecktes Profil braucht eine PIN"
+            p["hidden"] = bool(b.get("hidden"))
+        if not p.get("pin"):
+            p.pop("hidden", None)
+        return None
+
+    def profile_op(self, op, b, token=""):
         with self.lock:
             d = self.data
             if op == "create":
                 p = {"id": "p" + secrets.token_hex(4), "name": str(b.get("name") or "Profil")[:30],
                      "emoji": str(b.get("emoji") or "🙂")[:12], "color": int(b.get("color") or 200) % 360}
                 d["profiles"].append(p)
+                err = self._apply_lock(d, p, b)
+                if err:
+                    d["profiles"].remove(p)
+                    return {"error": err}
                 self._user(d, p["id"])
                 self.save()
-                return p
+                return dict(self.public_profiles(p["id"])[-1], token=self.token_for(p))
             for p in d["profiles"]:
                 if p["id"] == b.get("id"):
+                    if p.get("pin") and not hmac.compare_digest(self.token_for(p), token or ""):
+                        return {"error": "Für dieses Profil ist die PIN nötig"}
                     if op == "update":
                         for k in ("name", "emoji"):
                             if b.get(k):
                                 p[k] = str(b[k])[:30 if k == "name" else 12]
                         if "color" in b:
                             p["color"] = int(b["color"]) % 360
+                        err = self._apply_lock(d, p, b)
+                        if err:
+                            return {"error": err}
                     elif op == "delete":
                         if len(d["profiles"]) < 2:
                             return {"error": "Das letzte Profil kann nicht gelöscht werden"}
+                        if not [q for q in d["profiles"] if q["id"] != p["id"] and not q.get("pin")]:
+                            return {"error": "Mindestens ein Profil muss ohne PIN bleiben"}
                         d["profiles"].remove(p)
                         d["users"].pop(p["id"], None)
                     self.save()
-                    return p
+                    out = {q["id"]: q for q in self.public_profiles(p["id"])}.get(p["id"], {"id": p["id"]})
+                    return dict(out, token=self.token_for(p)) if op == "update" else out
             return None
 
     def set_override(self, tid, fields):
@@ -1951,7 +2042,8 @@ class Handler(BaseHTTPRequestHandler):
         return bool(m and m.group(1) in Handler.tokens)
 
     def profile(self):
-        return urllib.parse.unquote(self.headers.get("X-Domik-Profil") or "")
+        pid = urllib.parse.unquote(self.headers.get("X-Domik-Profil") or "")
+        return USER.authorized(pid, self.headers.get("X-Domik-Token") or "")
 
     def read_body(self):
         raw = getattr(self, "_raw", b"")
@@ -2078,9 +2170,11 @@ class Handler(BaseHTTPRequestHandler):
         if m:
             res = USER.handle(m.group(1), self.read_body(), self.profile())
             return self.send_json(res) if res is not None else self.not_found()
+        if path == "/api/profile/unlock":
+            return self.send_json(USER.unlock(self.read_body(), self.client_address[0]))
         m = re.match(r"^/api/profile/(create|update|delete)$", path)
         if m:
-            res = USER.profile_op(m.group(1), self.read_body())
+            res = USER.profile_op(m.group(1), self.read_body(), self.headers.get("X-Domik-Token") or "")
             return self.send_json(res) if res is not None else self.not_found()
         if path == "/api/override":
             b = self.read_body()

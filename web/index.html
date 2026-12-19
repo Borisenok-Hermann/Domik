@@ -877,7 +877,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.39";
+const VERSION = "2.40";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -969,7 +969,7 @@ const RU = {
   "Hinzufügen zu":"Добавить в", "Neue Familien-Playlist":"Новый семейный плейлист", "Erstellen":"Создать", "Speichern":"Сохранить", "Playlist umbenennen":"Переименовать плейлист",
   "Stimmung für diesen Titel":"Настроение этого трека", "Stimmung fürs ganze Album":"Настроение всего альбома", "Wer hört?":"Кто слушает?",
   "Neues Profil …":"Новый профиль …", "Dieses Profil bearbeiten …":"Изменить этот профиль …", "Neues Profil":"Новый профиль", "Profil bearbeiten":"Изменить профиль",
-  "Name":"Имя", "Bild":"Картинка", "Kasachstan":"Казахстан", "Kasachstan – Himmelblau und Gold, Sonne und Adler":"Казахстан – небесно-голубой и золото, солнце и орёл", "Meine Welle in Blau-Gold":"Моя волна в сине-золотом", "Farben der kasachischen Flagge":"Цвета флага Казахстана", "Design: Kasachstan":"Оформление: Казахстан", "Eigenes Emoji":"Свой эмодзи", "Emoji eintippen":"Введите эмодзи", "Farbe":"Цвет", "Anlegen":"Создать", "Löschen":"Удалить",
+  "Name":"Имя", "Bild":"Картинка", "z. B. Papa":"напр. Папа", "PIN (4–8 Ziffern)":"PIN (4–8 цифр)", "Ohne PIN":"Без PIN", "•••• – leer lassen = unverändert":"•••• – оставьте пустым, чтобы не менять", "PIN entfernen":"Убрать PIN", "Versteckt":"Скрытый", "Nicht in der Profil-Liste – öffnen über „Verstecktes Profil …“":"Не виден в списке – открыть через «Скрытый профиль …»", "Verstecktes Profil …":"Скрытый профиль …", "🔐 Verstecktes Profil …":"🔐 Скрытый профиль …", "Verstecktes Profil öffnen":"Открыть скрытый профиль", "Name des Profils":"Имя профиля", "PIN":"PIN", "Öffnen":"Открыть", "Falsche PIN":"Неверный PIN", "Name oder PIN falsch":"Неверное имя или PIN", "Zu viele Versuche – bitte eine Minute warten":"Слишком много попыток – подождите минуту", "Die PIN muss aus 4 bis 8 Ziffern bestehen":"PIN должен состоять из 4–8 цифр", "Ein verstecktes Profil braucht eine PIN":"Скрытому профилю нужен PIN", "Mindestens ein Profil muss ohne PIN bleiben":"Хотя бы один профиль должен остаться без PIN", "Für dieses Profil ist die PIN nötig":"Для этого профиля нужен PIN", "Versteckt – öffnen über „Verstecktes Profil …“":"Скрыт – открыть через «Скрытый профиль …»", "Kasachstan":"Казахстан", "Kasachstan – Himmelblau und Gold, Sonne und Adler":"Казахстан – небесно-голубой и золото, солнце и орёл", "Meine Welle in Blau-Gold":"Моя волна в сине-золотом", "Farben der kasachischen Flagge":"Цвета флага Казахстана", "Design: Kasachstan":"Оформление: Казахстан", "Eigenes Emoji":"Свой эмодзи", "Emoji eintippen":"Введите эмодзи", "Farbe":"Цвет", "Anlegen":"Создать", "Löschen":"Удалить",
   "Jedes Profil hat eigene Lieblingssongs, Playlists und Vorschläge.":"У каждого профиля свои любимые песни, плейлисты и рекомендации.",
   "Schlaf-Timer":"Таймер сна", "Timer ausschalten":"Выключить таймер", "Am Ende des Titels":"В конце трека", "Titelende":"Конец трека",
   "Wiedergabe auf":"Воспроизведение на", "Dieses Gerät":"Это устройство", "Mac mini (Lautsprecher)":"Mac mini (динамики)", "Mac mini – nur auf dem Mac verfügbar":"Mac mini — доступно только на Mac",
@@ -1111,7 +1111,7 @@ document.documentElement.lang = isRu() ? "ru" : "de";
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => translateTree(document.body)); else setTimeout(() => translateTree(document.body));
 
 async function api(path, body) {
-  const headers = {"X-Domik-Profil": encodeURIComponent(load("profile") || "")};
+  const headers = {"X-Domik-Profil": encodeURIComponent(load("profile") || ""), "X-Domik-Token": ptoks()[load("profile") || ""] || ""};
   if (body) headers["Content-Type"] = "application/json";
   const r = await fetch(path, body ? {method:"POST", headers, body:JSON.stringify(body)} : {headers});
   if (r.status === 401) { showLogin(); throw new Error("auth"); }
@@ -1936,14 +1936,41 @@ function lyricsTick(c) {
 const EMOJIS = ["🎧","👴","👵","👨","👩","🧒","👦","👧","👶","🧔","👱‍♀️","👨‍🦳","👩‍🦰","🧑‍🎤","🥷","🤴","👸","🎅","😎","🤓","🥳","😇","🤠","👻","🤖","👽","🐻","🦊","🐱","🐶","🐼","🐨","🦁","🐯","🐸","🐵","🦄","🐧","🦉","🐬","🦋","🐞","🎸","🎹","🥁","🎤","🎷","🎺","🎻","📻","💿","🌻","🌹","🌴","🍀","🌈","☀️","🌙","⭐️","🔥","⚽️","🏀","🎮","🚗","🏍️","✈️","🚀","⚓️","☕️","🍕","🍔","🍦","🍓","🍺","🍷","❤️","💜","💙","💚","💛","🧡","🏠","🎁","💎","👑"];
 const PCOLORS = [340, 0, 20, 45, 70, 110, 140, 170, 190, 220, 245, 265, 285, 300, 320, 30];
 const firstGrapheme = s => { s = (s || "").trim(); if (!s) return ""; try { return [...new Intl.Segmenter(undefined, {granularity:"grapheme"}).segment(s)][0].segment; } catch (e) { return [...s][0]; } };
+function ptoks() { return load("ptok") || {}; }
+function setPtok(id, tok) { const t = ptoks(); if (tok) t[id] = tok; else delete t[id]; store("ptok", t); }
+/* PIN-Abfrage: Ziffernfeld, prüft der Mac */
+function askPin(title, cb, withName) {
+  const o = openMenu("", [{html:`<div style="padding:8px 8px 2px"><div style="font-weight:700;font-size:17px;margin:4px 4px 8px">${esc(title)}</div>
+    ${withName ? `<input id="pinName" maxlength="30" placeholder="Name des Profils" autocomplete="off">` : ""}
+    <input id="pinIn" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="PIN" autocomplete="off" style="letter-spacing:6px;font-size:22px;text-align:center">
+    <div class="sub" id="pinErr" style="color:#ff453a;min-height:18px;margin:0 4px"></div>
+    <div class="btns"><button class="btn" id="pinNo">Abbrechen</button><button class="btn solid" id="pinOk">Öffnen</button></div></div>`}]);
+  const inp = o.querySelector("#pinIn"), nm = o.querySelector("#pinName");
+  setTimeout(() => (nm || inp).focus(), 280);
+  const ok = async () => { const pin = inp.value.trim(); if (!pin) return inp.focus();
+    const r = await cb(pin, nm ? nm.value.trim() : ""); if (r && r.error) { o.querySelector("#pinErr").textContent = window.tr(r.error); inp.value = ""; inp.focus(); } };
+  o.querySelector("#pinOk").onclick = ok; o.querySelector("#pinNo").onclick = closeMenu;
+  inp.onkeydown = e => { if (e.key === "Enter") ok(); };
+}
+async function pickProfile(p) {
+  if (!p.locked || ptoks()[p.id] && p.id === S.user.profile) return switchProfile(p.id);
+  askPin(`${p.emoji} ${p.name}`, async pin => { const r = await api("/api/profile/unlock", {id:p.id, pin}); if (r.error) return r;
+    setPtok(r.id, r.token); closeMenu(); switchProfile(r.id); });
+}
+function openHiddenProfile() {
+  askPin("Verstecktes Profil öffnen", async (pin, name) => { const r = await api("/api/profile/unlock", {name, pin}); if (r.error) return r;
+    setPtok(r.id, r.token); closeMenu(); switchProfile(r.id); }, true);
+}
 function profileMenu() {
   const ps = S.user.profiles || [];
-  const items = ps.map(p => ({icon:`<span style="font-size:20px;width:21px;text-align:center">${p.emoji}</span>`, label:p.name, check:p.id === S.user.profile, fn:() => switchProfile(p.id)}));
+  const items = ps.map(p => ({icon:`<span style="font-size:20px;width:21px;text-align:center">${p.emoji}</span>`, label:p.name + (p.locked ? " 🔒" : ""), check:p.id === S.user.profile, fn:() => pickProfile(p)}));
   items.push({icon:I.plus, label:"Neues Profil …", fn:() => editProfile(null)});
   items.push({icon:I.pencil, label:"Dieses Profil bearbeiten …", fn:() => editProfile(meProfile())});
+  items.push({icon:`<span style="font-size:18px;width:21px;text-align:center">🔐</span>`, label:"Verstecktes Profil …", fn:openHiddenProfile});
   openMenu("", items, "Wer hört?");
 }
 async function switchProfile(pid) {
+  const t = ptoks(); Object.keys(t).forEach(k => { if (k !== pid) delete t[k]; }); store("ptok", t);   // beim Wechsel andere Profile wieder sperren
   store("profile", pid); store("whoAsked", true);
   await loadLib(); const p = meProfile(); toast(`${p.emoji} Hallo ${p.name}!`, 1600);
 }
@@ -1955,6 +1982,10 @@ function editProfile(p) {
     <label>Bild</label><div class="days emogrid" id="pfEmo">${(EMOJIS.includes(emoji) ? EMOJIS : [emoji, ...EMOJIS]).map(e => `<button class="chip ${e === emoji ? "on" : ""}" data-e="${e}" style="font-size:20px;min-width:46px">${e}</button>`).join("")}</div>
     <label>Eigenes Emoji</label><input id="pfEmoIn" maxlength="16" placeholder="Emoji eintippen" autocomplete="off" style="font-size:18px;padding:10px 14px">
     <label>Farbe</label><div class="days colgrid" id="pfCol">${PCOLORS.map(h => `<button class="chip colsw ${h === +color ? "on" : ""}" data-h="${h}" style="background:hsl(${h} 65% 48%)" aria-label="Farbe"></button>`).join("")}</div>
+    <label>PIN (4–8 Ziffern)</label><input id="pfPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password" placeholder="${p.locked ? "•••• – leer lassen = unverändert" : "Ohne PIN"}">
+    ${p.locked ? `<button class="chip" id="pfPinOff" style="margin:2px 0 4px">PIN entfernen</button>` : ""}
+    <button class="li" id="pfHid" style="padding:8px 2px"><div class="meta"><div class="a">Versteckt</div><div class="b">Nicht in der Profil-Liste – öffnen über „Verstecktes Profil …“</div></div><span class="switch ${p.hidden ? "on" : ""}"></span></button>
+    <div class="sub" id="pfErr" style="color:#ff453a;min-height:16px"></div>
     <div class="btns">${!isNew ? `<button class="btn" id="pfDel" style="color:#ff453a">Löschen</button>` : ""}<button class="btn solid" id="pfOk">${isNew ? "Anlegen" : "Speichern"}</button></div></div>`}]);
   o.querySelector("#pfEmo").onclick = e => { const b = e.target.closest("[data-e]"); if (!b) return; emoji = b.dataset.e; o.querySelectorAll("#pfEmo .chip").forEach(c => c.classList.toggle("on", c === b)); };
   o.querySelector("#pfEmoIn").oninput = e => { const g = firstGrapheme(e.target.value); if (!g || /^[\p{L}\p{N}\s]$/u.test(g)) return;
@@ -1962,19 +1993,30 @@ function editProfile(p) {
     if (!b) { b = document.createElement("button"); b.className = "chip"; b.dataset.e = g; b.style.cssText = "font-size:20px;min-width:46px"; b.textContent = g; box.prepend(b); }
     box.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c === b)); box.scrollTop = 0; e.target.value = ""; e.target.blur(); };
   o.querySelector("#pfCol").onclick = e => { const b = e.target.closest("[data-h]"); if (!b) return; color = +b.dataset.h; o.querySelectorAll("#pfCol .chip").forEach(c => c.classList.toggle("on", c === b)); };
+  let hidden = !!p.hidden, pinOff = false;
+  o.querySelector("#pfHid").onclick = () => { hidden = !hidden; o.querySelector("#pfHid .switch").classList.toggle("on", hidden); };
+  const off = o.querySelector("#pfPinOff");
+  if (off) off.onclick = () => { pinOff = !pinOff; off.classList.toggle("on", pinOff); if (pinOff) { hidden = false; o.querySelector("#pfHid .switch").classList.remove("on"); } };
   o.querySelector("#pfOk").onclick = async () => {
     const name = o.querySelector("#pfName").value.trim(); if (!name) return o.querySelector("#pfName").focus();
-    closeMenu();
-    if (isNew) { const np = await api("/api/profile/create", {name, emoji, color}); await switchProfile(np.id); }
-    else { await api("/api/profile/update", {id:p.id, name, emoji, color}); await loadLib(); }
+    const pin = o.querySelector("#pfPin").value.trim(), err = m => { o.querySelector("#pfErr").textContent = window.tr(m); };
+    if (pin && !/^\d{4,8}$/.test(pin)) return err("Die PIN muss aus 4 bis 8 Ziffern bestehen");
+    if (hidden && !pin && !(p.locked && !pinOff)) return err("Ein verstecktes Profil braucht eine PIN");
+    const body = {name, emoji, color, hidden};
+    if (pin) body.pin = pin; else if (pinOff) body.pin = "";
+    const r = isNew ? await api("/api/profile/create", body) : await api("/api/profile/update", Object.assign({id:p.id}, body));
+    if (!r || r.error) return err((r && r.error) || "Fehler");
+    closeMenu(); if (r.token) setPtok(r.id, r.token);
+    if (isNew) await switchProfile(r.id); else { await loadLib(); if (hidden) toast("Versteckt – öffnen über „Verstecktes Profil …“", 2600); }
   };
   const del = o.querySelector("#pfDel");
-  if (del) del.onclick = async () => { closeMenu(); const r = await api("/api/profile/delete", {id:p.id}); if (r && r.error) return toast(r.error);
+  if (del) del.onclick = async () => { closeMenu(); const r = await api("/api/profile/delete", {id:p.id}); if (r && r.error) return toast(r.error); setPtok(p.id, null);
     store("profile", null); await loadLib(); toast("Profil gelöscht"); };
 }
 function vWho() {
   return `<div class="who fade"><h1 style="margin:0">Wer hört?</h1><div class="sub">Jedes Profil hat eigene Lieblingssongs, Playlists und Vorschläge.</div>
-    <div class="grid2">${(S.user.profiles || []).map(p => `<button class="pf" data-pick="${p.id}"><span class="avatar" style="--h:${p.color}">${p.emoji}</span>${esc(p.name)}</button>`).join("")}</div></div>`;
+    <div class="grid2">${(S.user.profiles || []).map(p => `<button class="pf" data-pick="${p.id}"><span class="avatar" style="--h:${p.color}">${p.emoji}</span>${esc(p.name)}${p.locked ? " 🔒" : ""}</button>`).join("")}</div>
+    <button class="btn" data-act="hiddenProfile" style="margin-top:16px">🔐 Verstecktes Profil …</button></div>`;
 }
 
 /* ================= Großschrift ================= */
@@ -2751,7 +2793,7 @@ document.addEventListener("click", async ev => {
   if (longPressed) { longPressed = false; ev.preventDefault(); return; }
   if (ev.target.closest(".overlay") || ev.target.closest("#queue")) return;
   const pick = ev.target.closest("[data-pick]");
-  if (pick) { store("whoAsked", true); store("profile", pick.dataset.pick); await loadLib(); return; }
+  if (pick) { store("whoAsked", true); const pp = (S.user.profiles || []).find(x => x.id === pick.dataset.pick); if (pp) pickProfile(pp); return; }
   const more = ev.target.closest("[data-more]");
   if (more) {
     ev.stopPropagation();
@@ -2835,6 +2877,7 @@ document.addEventListener("click", async ev => {
     case "openMood": push({v:"mood", mood:d.mood}); break;
     case "themeMenu": openMenu("", [["hell", "Hell (neu)"], ["welle", "Welle (dunkel)"], ["kz", "Kasachstan"], ["aurora", "Aurora"], ["classic", "Klassisch"]].map(([k, l]) => ({icon:I.spark, label:l, check:theme() === k,
       fn:() => { store("theme", k); applyTheme(); WAVE.cur = null; const ct = T[S.queue[S.qi]]; if (ct) setPlayerTint(ct); else setThemeColors(null, 340); render(); toast("Design: " + l, 1400); }})), "Design"); break;
+    case "hiddenProfile": openHiddenProfile(); break;
     case "toggleKzWave": store("kzwave", !load("kzwave")); WAVE.cur = null; render(); break;
     case "toggleLite": store("lite", !isLite()); applyLite(); applyTheme(); render(); toast(isLite() ? "Sparmodus an" : "Sparmodus aus", 1500); break;
     case "share": shareApp(); break;
