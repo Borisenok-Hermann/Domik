@@ -842,7 +842,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.35";
+const VERSION = "2.36";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -959,7 +959,7 @@ const RU = {
   "Tailscale auf dem Mac mini verbunden":"Tailscale на Mac mini подключён", "Tailscale-App am Mac öffnen und auf „Connect“ klicken.":"Откройте Tailscale на Mac и нажмите «Connect».",
   "Tailscale aufs iPhone":"Tailscale на iPhone", "Sichere https-Adresse einschalten":"Включить защищённый адрес https", "(empfohlen)":"(рекомендуется)",
   "https jetzt einschalten":"Включить https", "Passwort für Domik":"Пароль для Domik", "Ist gesetzt – fremde Geräte kommen nicht rein.":"Установлен — чужие устройства не войдут.",
-  "Noch keins gesetzt.":"Пока не установлен.", "Passwort festlegen":"Установить пароль", "Passwort ändern":"Сменить пароль", "Entfernen":"Убрать",
+  "Noch keins gesetzt.":"Пока не установлен.", "Noch keins gesetzt (optional).":"Пока не установлен (необязательно).", "Lass Tailscale auf dem Mac mini und auf dem iPhone eingeschaltet – dann läuft Domik auch unterwegs über LTE.":"Оставляйте Tailscale включённым на Mac mini и на iPhone – тогда Domik работает и вне дома через LTE.", "Passwort festlegen":"Установить пароль", "Passwort ändern":"Сменить пароль", "Entfernen":"Убрать",
   "Nochmal prüfen":"Проверить ещё раз", "Adressen":"Адреса", "Unterwegs (empfohlen)":"Вне дома (рекомендуется)", "Unterwegs über Tailscale":"Вне дома через Tailscale",
   "Nur im Heimnetz":"Только в домашней сети", "Kopieren":"Копировать", "Adresse teilen":"Поделиться адресом",
   "Für den Home-Bildschirm – funktioniert zu Hause und unterwegs.":"Для экрана «Домой» — работает дома и вне дома.",
@@ -2140,19 +2140,14 @@ function vRemote() {
   const r = S.remoteInfo || {};
   const step = (done, txt) => `<div style="display:flex;gap:10px;margin:8px 2px;align-items:flex-start"><span style="color:${done ? "#34c759" : "var(--dim2)"};font-size:18px;line-height:1.2">${done ? "✓" : "○"}</span><div style="${done ? "opacity:.6" : ""}">${txt}</div></div>`;
   let h = backBtn() + `<h1>Zugang von unterwegs</h1><div class="sub" style="margin:-10px 0 14px">Mit Tailscale erreichst du Domik überall – verschlüsselt und nur für deine eigenen Geräte. Am Speedport musst du nichts ändern.</div>`;
-  h += `<div class="aibox"><div class="lbl">${I.spark}Einrichtung</div>
-    ${step(r.installed, `<b>Tailscale auf dem Mac mini installieren</b><br><span class="sub">App von tailscale.com oder aus dem Mac App Store, dann anmelden.</span>`)}
-    ${step(r.running, `<b>Tailscale auf dem Mac mini verbunden</b>${r.installed && !r.running ? `<br><span class="sub">Tailscale-App am Mac öffnen und auf „Connect“ klicken.</span>` : ""}`)}
-    ${step(false, `<b>Tailscale aufs iPhone</b> (App Store) und mit demselben Konto anmelden – für das iPhone deines Vaters genauso, oder ihn unter „Users → Invite“ einladen.`)}
-    ${step(r.https, `<b>Sichere https-Adresse einschalten</b> (empfohlen)${r.running && !r.https ? `<div class="btns" style="margin:8px 0 0"><button class="btn solid" data-act="enableHttps">${I.spark}https jetzt einschalten</button></div>` : ""}`)}
-    ${step(r.password, `<b>Passwort für Domik</b><br><span class="sub">${r.password ? "Ist gesetzt – fremde Geräte kommen nicht rein." : "Noch keins gesetzt."}</span><div class="btns" style="margin:8px 0 0"><button class="btn" data-act="setPassword">${r.password ? "Passwort ändern" : "Passwort festlegen"}</button>${r.password ? `<button class="btn" data-act="clearPassword" style="color:#ff453a">Entfernen</button>` : ""}</div>`)}
-    <div class="btns" style="margin-top:12px"><button class="btn" data-act="openRemote">${I.refresh}Nochmal prüfen</button></div></div>`;
+  h += `<h2>Passwort</h2><div class="list"><div class="li" style="flex-direction:column;align-items:stretch;gap:8px"><div class="meta"><div class="a">Passwort für Domik</div><div class="b">${r.password ? "Ist gesetzt – fremde Geräte kommen nicht rein." : "Noch keins gesetzt (optional)."}</div></div>
+    <div class="btns" style="margin:0"><button class="btn" data-act="setPassword">${r.password ? "Passwort ändern" : "Passwort festlegen"}</button></div></div></div>`;
   h += `<h2>Adressen</h2><div class="list">`;
   if (r.httpsUrl) h += addrRow("Unterwegs (empfohlen)", r.httpsUrl, "Für den Home-Bildschirm – funktioniert zu Hause und unterwegs.", true);
-  if (r.tsUrl && r.running) h += addrRow("Unterwegs über Tailscale", r.tsUrl, r.ip ? "oder http://" + esc(r.ip) + ":" + location.port : "", true);
+  if (r.tsUrl || r.ip) h += addrRow("Unterwegs über Tailscale", r.tsUrl || ("http://" + r.ip + ":" + location.port), r.ip && r.tsUrl ? "oder http://" + esc(r.ip) + ":" + location.port : "", true);
   (r.lanUrls || []).forEach(u => h += addrRow("Nur im Heimnetz", u, "", false));
   h += `</div><div class="btns"><button class="btn" data-act="shareUrl" data-url="${esc(r.httpsUrl || r.tsUrl || (r.lanUrls || [])[0] || location.origin)}">${I.share}Adresse teilen</button></div>`;
-  h += `<div class="sub" style="margin:10px 4px">Tipp: Wenn du die https-Adresse benutzt, lösche das alte Domik-Symbol vom Home-Bildschirm und füge es über die neue Adresse neu hinzu. Dann funktioniert Domik zu Hause und unterwegs gleich.</div>`;
+  h += `<div class="sub" style="margin:10px 4px">Lass Tailscale auf dem Mac mini und auf dem iPhone eingeschaltet – dann läuft Domik auch unterwegs über LTE.</div>`;
   return h;
 }
 
