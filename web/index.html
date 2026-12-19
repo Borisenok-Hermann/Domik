@@ -142,9 +142,15 @@ h2 .link{font-size:15px;font-weight:500;color:var(--accent)}
 .days{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 .days .chip{min-width:40px;justify-content:center;padding:7px 9px}
 .days .chip.on,.chip.on{background:var(--accent);color:#fff}
-.emogrid{max-height:228px;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px}
-.days .chip.colsw{min-width:40px;width:40px;height:40px;padding:0;border-radius:50%;border:0;transition:transform .15s}
-.days .chip.colsw.on{box-shadow:0 0 0 3px #1c1b22,0 0 0 6px #fff;transform:scale(.92)}
+.emogrid{max-height:118px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:2px;gap:5px}
+.emogrid .chip{min-width:40px!important;height:40px;padding:0;font-size:20px!important}
+.days.colgrid{gap:8px}
+.days .chip.colsw{min-width:30px;width:30px;height:30px;padding:0;border-radius:50%;border:0;transition:transform .15s}
+.days .chip.colsw.on{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--text)}
+.menu{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.pform .btns{position:sticky;bottom:-8px;margin:6px -8px -8px!important;padding:10px 8px 8px;background:color-mix(in srgb,var(--bg) 94%,transparent);border-radius:0 0 26px 26px;z-index:2}
+.pform input{margin:4px 0 6px}
+.pform label{display:block;margin-top:6px}
 .timebig{font-size:54px;font-weight:300;letter-spacing:-.02em;background:none;border:0;color:var(--text);text-align:center;width:100%;font-family:inherit;font-variant-numeric:tabular-nums;color-scheme:dark}
 .resume-bar{height:3px;border-radius:2px;background:rgba(255,255,255,.15);margin-top:6px;overflow:hidden}
 .resume-bar i{display:block;height:100%;background:var(--accent)}
@@ -836,7 +842,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.34";
+const VERSION = "2.35";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1907,11 +1913,11 @@ async function switchProfile(pid) {
 function editProfile(p) {
   const isNew = !p; p = p || {name:"", emoji:"🙂", color:200};
   let emoji = p.emoji, color = p.color;
-  const o = openMenu("", [{html:`<div class="eqp form"><div class="eqh"><b>${isNew ? "Neues Profil" : "Profil bearbeiten"}</b></div>
+  const o = openMenu("", [{html:`<div class="eqp form pform"><div class="eqh"><b>${isNew ? "Neues Profil" : "Profil bearbeiten"}</b></div>
     <label>Name</label><input id="pfName" maxlength="30" value="${esc(p.name)}" placeholder="z. B. Papa">
     <label>Bild</label><div class="days emogrid" id="pfEmo">${(EMOJIS.includes(emoji) ? EMOJIS : [emoji, ...EMOJIS]).map(e => `<button class="chip ${e === emoji ? "on" : ""}" data-e="${e}" style="font-size:20px;min-width:46px">${e}</button>`).join("")}</div>
-    <label>Eigenes Emoji</label><input id="pfEmoIn" maxlength="16" placeholder="Emoji eintippen" autocomplete="off" style="font-size:22px">
-    <label>Farbe</label><div class="days" id="pfCol">${PCOLORS.map(h => `<button class="chip colsw ${h === +color ? "on" : ""}" data-h="${h}" style="background:hsl(${h} 65% 48%)" aria-label="Farbe"></button>`).join("")}</div>
+    <label>Eigenes Emoji</label><input id="pfEmoIn" maxlength="16" placeholder="Emoji eintippen" autocomplete="off" style="font-size:18px;padding:10px 14px">
+    <label>Farbe</label><div class="days colgrid" id="pfCol">${PCOLORS.map(h => `<button class="chip colsw ${h === +color ? "on" : ""}" data-h="${h}" style="background:hsl(${h} 65% 48%)" aria-label="Farbe"></button>`).join("")}</div>
     <div class="btns">${!isNew ? `<button class="btn" id="pfDel" style="color:#ff453a">Löschen</button>` : ""}<button class="btn solid" id="pfOk">${isNew ? "Anlegen" : "Speichern"}</button></div></div>`}]);
   o.querySelector("#pfEmo").onclick = e => { const b = e.target.closest("[data-e]"); if (!b) return; emoji = b.dataset.e; o.querySelectorAll("#pfEmo .chip").forEach(c => c.classList.toggle("on", c === b)); };
   o.querySelector("#pfEmoIn").oninput = e => { const g = firstGrapheme(e.target.value); if (!g || /^[\p{L}\p{N}\s]$/u.test(g)) return;
