@@ -836,7 +836,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.33";
+const VERSION = "2.34";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -2170,11 +2170,13 @@ function pickWave(n) {
   const c = S.waveCfg, pl = S.user.plays, now = Date.now() / 1000;
   const want = new Set([...(c.mood ? [c.mood] : []), ...(ACT_MOODS[c.act] || [])]);
   const ctxMood = !want.size && suggestMood() ? suggestMood().k : null;
-  const recent = new Set(S.queue.slice(Math.max(0, S.qi - 150)));
+  const recent = new Set(S.queue.slice(Math.max(0, S.qi - 150), S.qi + 1));   // nur schon Gehörtes, nicht die kommende Warteschlange
   const cur = S.queue[S.qi]; if (cur) recent.add(cur);   // der laufende Titel kommt nie gleich wieder
   const seed = T[cur];
   const out = [], perArtist = {};
-  const scored = S.lib.music.tracks.filter(t => !isSpoken(t) && !DIS.has(t.id) && !recent.has(t.id)).map(t => {
+  let pool = S.lib.music.tracks.filter(t => !isSpoken(t) && !DIS.has(t.id) && !recent.has(t.id));
+  if (pool.length < n) pool = S.lib.music.tracks.filter(t => !isSpoken(t) && !DIS.has(t.id) && t.id !== cur);   // kleine Bibliothek: lieber wiederholen als nichts
+  const scored = pool.map(t => {
     const p = pl[t.id], plays = p ? p.n : 0, fav = FAV.has(t.id), m = trackMoods(t);
     let s = Math.random() * (want.size ? 1.6 : 0.9);   // mehr Zufall, damit die Welle nicht immer dieselben Titel nimmt
     if (c.char === "fav") s += fav ? 1.4 : plays >= 3 ? 0.7 : -0.4;
