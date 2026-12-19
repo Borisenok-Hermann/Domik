@@ -38,7 +38,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "Domik"
-VERSION = "2.28"
+VERSION = "2.29"
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = os.path.join(HERE, "web")
 
@@ -317,6 +317,38 @@ def clean_genre(g):
     return g[:1].upper() + g[1:] if g else ""
 
 
+_CYR = re.compile(r"[\u0400-\u04FF]")
+
+
+def fix_mojibake(s):
+    """Repariert kyrillische Tags, die als Latin-1/CP1252 gelesen wurden (z. B. „Ñîôèÿ“ -> „София“)."""
+    if not isinstance(s, str) or not s or _CYR.search(s):
+        return s
+    letters = [c for c in s if c.isalpha()]
+    high = [c for c in letters if "\u00c0" <= c <= "\u00ff"]
+    if len(high) < 2 or len(high) < 0.5 * len(letters):
+        return s
+    for src in ("cp1252", "latin-1"):
+        try:
+            raw = s.encode(src)
+        except UnicodeEncodeError:
+            continue
+        for dst in ("utf-8", "cp1251"):
+            try:
+                out = raw.decode(dst)
+            except UnicodeDecodeError:
+                continue
+            cyr = len(_CYR.findall(out))
+            if cyr and cyr >= 0.5 * len([c for c in out if c.isalpha()]):
+                return out
+    return s
+
+
+def fix_tags(tags):
+    return {k: fix_mojibake(v) if k in ("title", "artist", "album", "albumartist", "genre") else v
+            for k, v in tags.items()}
+
+
 def read_tags(path, want_cover=False):
     ext = os.path.splitext(path)[1].lower()
     try:
@@ -508,6 +540,7 @@ class Library:
                         if not cloud:
                             new_cache[ck] = tags
                             keys[tid] = ck
+                    tags = fix_tags(tags)
                     ov = USER.data["overrides"].get(tid) if USER else None
                     if ov:                                   # eigene Korrekturen aus dem Tag-Editor
                         tags = dict(tags, **ov)
