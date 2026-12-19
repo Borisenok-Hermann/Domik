@@ -693,7 +693,7 @@ button:active{transform:scale(.94)}
     <div class="big"><div class="art" id="pArt"></div></div>
     <div class="pinfo">
       <div class="meta" translate="no"><div class="a" id="pT"></div><div class="b" id="pA"></div></div>
-      <button class="iconbtn hidden" id="pDis" aria-label="Nicht mögen"></button>
+      <button class="iconbtn" id="pDis" aria-label="Nicht mögen"></button>
       <button class="iconbtn" id="pFav" aria-label="Favorit"></button>
       <button class="iconbtn" id="pMore" aria-label="Mehr"></button>
     </div>
@@ -831,7 +831,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.27";
+const VERSION = "2.28";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -2519,7 +2519,7 @@ function updatePlayerUI() {
   $("#pT").textContent = t.title; $("#pA").textContent = t.artist + " — " + t.album;
   $("#pFav").innerHTML = FAV.has(t.id) ? I.heartF : I.heart; $("#pFav").classList.toggle("on", FAV.has(t.id));
   $("#pMore").innerHTML = I.more;
-  $("#pDis").innerHTML = I.thumbDown; $("#pDis").classList.toggle("hidden", !S.wave.on);
+  $("#pDis").innerHTML = I.thumbDown; $("#pDis").classList.remove("hidden");
   const hp = $(".wplay"); if (hp) hp.innerHTML = S.wave.on && playing ? I.pause : I.play;
   const ws = $(".wsub"); if (ws && S.wave.on) ws.textContent = t.title + " · " + t.artist;
   $("#pPlay").innerHTML = playing ? I.pause : I.play;
