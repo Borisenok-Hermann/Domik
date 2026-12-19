@@ -38,7 +38,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "Domik"
-VERSION = "2.32"
+VERSION = "2.33"
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = os.path.join(HERE, "web")
 
@@ -1200,7 +1200,7 @@ class UserData:
             d = self.data
             if op == "create":
                 p = {"id": "p" + secrets.token_hex(4), "name": str(b.get("name") or "Profil")[:30],
-                     "emoji": str(b.get("emoji") or "🙂")[:4], "color": int(b.get("color") or 200) % 360}
+                     "emoji": str(b.get("emoji") or "🙂")[:12], "color": int(b.get("color") or 200) % 360}
                 d["profiles"].append(p)
                 self._user(d, p["id"])
                 self.save()
@@ -1210,7 +1210,7 @@ class UserData:
                     if op == "update":
                         for k in ("name", "emoji"):
                             if b.get(k):
-                                p[k] = str(b[k])[:30 if k == "name" else 4]
+                                p[k] = str(b[k])[:30 if k == "name" else 12]
                         if "color" in b:
                             p["color"] = int(b["color"]) % 360
                     elif op == "delete":

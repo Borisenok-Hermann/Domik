@@ -142,6 +142,9 @@ h2 .link{font-size:15px;font-weight:500;color:var(--accent)}
 .days{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 .days .chip{min-width:40px;justify-content:center;padding:7px 9px}
 .days .chip.on,.chip.on{background:var(--accent);color:#fff}
+.emogrid{max-height:228px;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px}
+.days .chip.colsw{min-width:40px;width:40px;height:40px;padding:0;border-radius:50%;border:0;transition:transform .15s}
+.days .chip.colsw.on{box-shadow:0 0 0 3px #1c1b22,0 0 0 6px #fff;transform:scale(.92)}
 .timebig{font-size:54px;font-weight:300;letter-spacing:-.02em;background:none;border:0;color:var(--text);text-align:center;width:100%;font-family:inherit;font-variant-numeric:tabular-nums;color-scheme:dark}
 .resume-bar{height:3px;border-radius:2px;background:rgba(255,255,255,.15);margin-top:6px;overflow:hidden}
 .resume-bar i{display:block;height:100%;background:var(--accent)}
@@ -833,7 +836,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.32";
+const VERSION = "2.33";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -925,7 +928,7 @@ const RU = {
   "Hinzufügen zu":"Добавить в", "Neue Familien-Playlist":"Новый семейный плейлист", "Erstellen":"Создать", "Speichern":"Сохранить", "Playlist umbenennen":"Переименовать плейлист",
   "Stimmung für diesen Titel":"Настроение этого трека", "Stimmung fürs ganze Album":"Настроение всего альбома", "Wer hört?":"Кто слушает?",
   "Neues Profil …":"Новый профиль …", "Dieses Profil bearbeiten …":"Изменить этот профиль …", "Neues Profil":"Новый профиль", "Profil bearbeiten":"Изменить профиль",
-  "Name":"Имя", "Bild":"Картинка", "Farbe":"Цвет", "Anlegen":"Создать", "Löschen":"Удалить",
+  "Name":"Имя", "Bild":"Картинка", "Eigenes Emoji":"Свой эмодзи", "Emoji eintippen":"Введите эмодзи", "Farbe":"Цвет", "Anlegen":"Создать", "Löschen":"Удалить",
   "Jedes Profil hat eigene Lieblingssongs, Playlists und Vorschläge.":"У каждого профиля свои любимые песни, плейлисты и рекомендации.",
   "Schlaf-Timer":"Таймер сна", "Timer ausschalten":"Выключить таймер", "Am Ende des Titels":"В конце трека", "Titelende":"Конец трека",
   "Wiedergabe auf":"Воспроизведение на", "Dieses Gerät":"Это устройство", "Mac mini (Lautsprecher)":"Mac mini (динамики)", "Mac mini – nur auf dem Mac verfügbar":"Mac mini — доступно только на Mac",
@@ -1887,7 +1890,9 @@ function lyricsTick(c) {
 }
 
 /* ================= Profile ================= */
-const EMOJIS = ["🎧","👴","👵","👨","👩","🧒","👦","👧","🐻","🦊","🐱","🎸","🌻","⚽️","🚗","☕️"];
+const EMOJIS = ["🎧","👴","👵","👨","👩","🧒","👦","👧","👶","🧔","👱‍♀️","👨‍🦳","👩‍🦰","🧑‍🎤","🥷","🤴","👸","🎅","😎","🤓","🥳","😇","🤠","👻","🤖","👽","🐻","🦊","🐱","🐶","🐼","🐨","🦁","🐯","🐸","🐵","🦄","🐧","🦉","🐬","🦋","🐞","🎸","🎹","🥁","🎤","🎷","🎺","🎻","📻","💿","🌻","🌹","🌴","🍀","🌈","☀️","🌙","⭐️","🔥","⚽️","🏀","🎮","🚗","🏍️","✈️","🚀","⚓️","☕️","🍕","🍔","🍦","🍓","🍺","🍷","❤️","💜","💙","💚","💛","🧡","🏠","🎁","💎","👑"];
+const PCOLORS = [340, 0, 20, 45, 70, 110, 140, 170, 190, 220, 245, 265, 285, 300, 320, 30];
+const firstGrapheme = s => { s = (s || "").trim(); if (!s) return ""; try { return [...new Intl.Segmenter(undefined, {granularity:"grapheme"}).segment(s)][0].segment; } catch (e) { return [...s][0]; } };
 function profileMenu() {
   const ps = S.user.profiles || [];
   const items = ps.map(p => ({icon:`<span style="font-size:20px;width:21px;text-align:center">${p.emoji}</span>`, label:p.name, check:p.id === S.user.profile, fn:() => switchProfile(p.id)}));
@@ -1904,10 +1909,15 @@ function editProfile(p) {
   let emoji = p.emoji, color = p.color;
   const o = openMenu("", [{html:`<div class="eqp form"><div class="eqh"><b>${isNew ? "Neues Profil" : "Profil bearbeiten"}</b></div>
     <label>Name</label><input id="pfName" maxlength="30" value="${esc(p.name)}" placeholder="z. B. Papa">
-    <label>Bild</label><div class="days" id="pfEmo">${EMOJIS.map(e => `<button class="chip ${e === emoji ? "on" : ""}" data-e="${e}" style="font-size:20px;min-width:46px">${e}</button>`).join("")}</div>
-    <label>Farbe</label><div class="days" id="pfCol">${[340, 20, 45, 140, 190, 220, 265, 300].map(h => `<button class="chip ${h === color ? "on" : ""}" data-h="${h}" style="background:hsl(${h} 65% 48%);min-width:40px;height:34px"></button>`).join("")}</div>
+    <label>Bild</label><div class="days emogrid" id="pfEmo">${(EMOJIS.includes(emoji) ? EMOJIS : [emoji, ...EMOJIS]).map(e => `<button class="chip ${e === emoji ? "on" : ""}" data-e="${e}" style="font-size:20px;min-width:46px">${e}</button>`).join("")}</div>
+    <label>Eigenes Emoji</label><input id="pfEmoIn" maxlength="16" placeholder="Emoji eintippen" autocomplete="off" style="font-size:22px">
+    <label>Farbe</label><div class="days" id="pfCol">${PCOLORS.map(h => `<button class="chip colsw ${h === +color ? "on" : ""}" data-h="${h}" style="background:hsl(${h} 65% 48%)" aria-label="Farbe"></button>`).join("")}</div>
     <div class="btns">${!isNew ? `<button class="btn" id="pfDel" style="color:#ff453a">Löschen</button>` : ""}<button class="btn solid" id="pfOk">${isNew ? "Anlegen" : "Speichern"}</button></div></div>`}]);
   o.querySelector("#pfEmo").onclick = e => { const b = e.target.closest("[data-e]"); if (!b) return; emoji = b.dataset.e; o.querySelectorAll("#pfEmo .chip").forEach(c => c.classList.toggle("on", c === b)); };
+  o.querySelector("#pfEmoIn").oninput = e => { const g = firstGrapheme(e.target.value); if (!g || /^[\p{L}\p{N}\s]$/u.test(g)) return;
+    emoji = g; const box = o.querySelector("#pfEmo"); let b = [...box.children].find(c => c.dataset.e === g);
+    if (!b) { b = document.createElement("button"); b.className = "chip"; b.dataset.e = g; b.style.cssText = "font-size:20px;min-width:46px"; b.textContent = g; box.prepend(b); }
+    box.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c === b)); box.scrollTop = 0; e.target.value = ""; e.target.blur(); };
   o.querySelector("#pfCol").onclick = e => { const b = e.target.closest("[data-h]"); if (!b) return; color = +b.dataset.h; o.querySelectorAll("#pfCol .chip").forEach(c => c.classList.toggle("on", c === b)); };
   o.querySelector("#pfOk").onclick = async () => {
     const name = o.querySelector("#pfName").value.trim(); if (!name) return o.querySelector("#pfName").focus();
