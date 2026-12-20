@@ -27,10 +27,10 @@ html,body{margin:0;background:var(--bg);color:var(--text);
   -webkit-font-smoothing:antialiased;overscroll-behavior-y:none}
 body{min-height:100vh}
 html,body,#app{overflow-x:clip}
-html,body,.menu,.clog{max-height:52vh;overflow-y:auto;margin:4px 0 6px;display:flex;flex-direction:column;gap:10px;scrollbar-width:none}
+html,body,.menu,.emogrid,.clog{scrollbar-width:none}
+.clog{max-height:52vh;overflow-y:auto;margin:4px 0 6px;display:flex;flex-direction:column;gap:10px}
 .clv{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.35}
 .clb{flex:none;min-width:44px;text-align:center;padding:2px 8px;border-radius:999px;background:var(--accent);color:#fff;font-weight:700;font-size:13px;margin-top:1px}
-.emogrid{scrollbar-width:none}
 html::-webkit-scrollbar,body::-webkit-scrollbar,.menu::-webkit-scrollbar,.emogrid::-webkit-scrollbar{display:none;width:0;height:0}
 html,body,button,a,input{touch-action:manipulation}
 .aura{left:0!important;right:0!important}
@@ -880,7 +880,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.43";
+const VERSION = "2.44";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1144,6 +1144,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.44", ["Fehler behoben: Startseite und Meine Welle wurden verschoben angezeigt", "Исправлено: главная страница и Моя волна отображались со сдвигом"]],
   ["2.43", ["„Domik weiterempfehlen“ aus den Einstellungen entfernt", "«Рекомендовать Domik» убрано из настроек"]],
   ["2.42", ["„Was ist neu“ nach jedem Update – und jederzeit unter Einstellungen → Über Domik", "«Что нового» после каждого обновления – и в любой момент в Настройки → О Domik"]],
   ["2.41", ["Jedes Profil darf eine PIN haben – dann fragt Domik beim Start, wer hört", "PIN можно поставить на любой профиль – тогда Domik при запуске спрашивает, кто слушает"]],
