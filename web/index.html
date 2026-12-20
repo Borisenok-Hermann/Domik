@@ -692,6 +692,10 @@ button:active{transform:scale(.94)}
 .tabs{border-radius:999px}
 .mini{border-radius:26px}
 
+
+/* Player: Grundfarbe aus den Cover-Farben – falls iOS das unscharfe Cover unten abschneidet, entsteht kein schwarzer Balken */
+#sheet.sheet{background:linear-gradient(180deg,color-mix(in srgb,var(--c1) 62%,#000) 0%,color-mix(in srgb,var(--c2) 70%,#000) 55%,color-mix(in srgb,var(--c3) 72%,#000) 100%)}
+html.hell #sheet.sheet{background:linear-gradient(180deg,color-mix(in srgb,var(--c1) 55%,#fff) 0%,color-mix(in srgb,var(--c2) 60%,#fff) 100%)}
 /* Dock: weicher Übergang statt durchscheinender Inhalte */
 :root{--dockfade:#0b0b0e}
 html.hell{--dockfade:#f4f0fb}
@@ -860,7 +864,7 @@ function applyLite() { document.documentElement.classList.toggle("lite", isLite(
 applyLite();
 
 /* ---------------- Design: Aurora (neu) oder Klassisch ---------------- */
-const theme = () => load("theme") || (isLite() ? "classic" : "hell");
+const theme = () => { const t = load("theme"); return t === "kz" ? "welle" : (t || (isLite() ? "classic" : "hell")); };
 function applyTheme() { const t = theme(); document.documentElement.classList.toggle("aurora", t === "aurora"); document.documentElement.classList.toggle("welle", t === "welle" || t === "hell" || t === "kz"); document.documentElement.classList.toggle("hell", t === "hell"); document.documentElement.classList.toggle("kz", t === "kz"); requestAnimationFrame(placePill); }
 function placePill() {
   const pill = document.querySelector(".tabpill"), on = document.querySelector(".tab.on");
@@ -886,7 +890,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.45";
+const VERSION = "2.46";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1150,6 +1154,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.46", ["Kein schwarzer Balken mehr unten im Player; Design „Kasachstan“ entfernt", "Внизу плеера больше нет чёрной полосы; оформление «Казахстан» убрано"]],
   ["2.45", ["Genre-Kacheln zeigen jetzt passende Album-Cover; doppelte Genres (z. B. Pop/Поп) werden zusammengefasst", "Плитки жанров теперь с обложками альбомов; одинаковые жанры (напр. Pop/Поп) объединены"]],
   ["2.44", ["Fehler behoben: Startseite und Meine Welle wurden verschoben angezeigt", "Исправлено: главная страница и Моя волна отображались со сдвигом"]],
   ["2.43", ["„Domik weiterempfehlen“ aus den Einstellungen entfernt", "«Рекомендовать Domik» убрано из настроек"]],
@@ -2935,7 +2940,7 @@ document.addEventListener("click", async ev => {
     }
     case "reanalyze": await api("/api/analysis/restart", {}); toast("Domik hört deine Musik neu an …"); setTimeout(() => loadLib().catch(() => {}), 1500); break;
     case "openMood": push({v:"mood", mood:d.mood}); break;
-    case "themeMenu": openMenu("", [["hell", "Hell (neu)"], ["welle", "Welle (dunkel)"], ["kz", "Kasachstan"], ["aurora", "Aurora"], ["classic", "Klassisch"]].map(([k, l]) => ({icon:I.spark, label:l, check:theme() === k,
+    case "themeMenu": openMenu("", [["hell", "Hell (neu)"], ["welle", "Welle (dunkel)"], ["aurora", "Aurora"], ["classic", "Klassisch"]].map(([k, l]) => ({icon:I.spark, label:l, check:theme() === k,
       fn:() => { store("theme", k); applyTheme(); WAVE.cur = null; const ct = T[S.queue[S.qi]]; if (ct) setPlayerTint(ct); else setThemeColors(null, 340); render(); toast("Design: " + l, 1400); }})), "Design"); break;
     case "changelog": showChangelog(null); break;
     case "hiddenProfile": openHiddenProfile(); break;
