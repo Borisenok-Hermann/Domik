@@ -880,7 +880,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.42";
+const VERSION = "2.43";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1144,6 +1144,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.43", ["„Domik weiterempfehlen“ aus den Einstellungen entfernt", "«Рекомендовать Domik» убрано из настроек"]],
   ["2.42", ["„Was ist neu“ nach jedem Update – und jederzeit unter Einstellungen → Über Domik", "«Что нового» после каждого обновления – и в любой момент в Настройки → О Domik"]],
   ["2.41", ["Jedes Profil darf eine PIN haben – dann fragt Domik beim Start, wer hört", "PIN можно поставить на любой профиль – тогда Domik при запуске спрашивает, кто слушает"]],
   ["2.40", ["Profile mit PIN schützen und verstecken", "Профили можно защитить PIN-кодом и скрыть"]],
@@ -1729,7 +1730,6 @@ function vSettings() {
     <div class="sub" style="margin:10px 4px 0">Die Einstellungen hier gelten nur für dieses Gerät.</div>
     <h2>Über Domik</h2><div class="list">
     <button class="li" data-act="changelog"><span class="ico" style="--h:150">${I.spark}</span><div class="meta"><div class="a">Was ist neu</div><div class="b">Änderungen der letzten Updates</div></div><span class="chev">${I.chev}</span></button>
-    <button class="li" data-act="share"><span class="ico" style="--h:210">${I.share}</span><div class="meta"><div class="a">Domik weiterempfehlen</div><div class="b">Link an Familie und Freunde schicken</div></div><span class="chev">${I.chev}</span></button>
     <button class="li" data-act="donate"><span class="ico" style="--h:35">${I.coffee}</span><div class="meta"><div class="a">Einen Kaffee spendieren</div><div class="b">Per PayPal unterstützen</div></div><span class="chev">${I.chev}</span></button></div>
     <div class="sub" style="margin:14px 4px 0;text-align:center">Domik ${VERSION} · kostenlos und werbefrei<br>Mit Liebe gebaut von Dennis Hermann</div>`;
 }
