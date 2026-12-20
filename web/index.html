@@ -877,7 +877,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.40";
+const VERSION = "2.41";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1172,7 +1172,7 @@ async function quietRefresh() {
 }
 function setUser(u) {
   u = u || {}; const me = u.me || {};
-  S.user = {profile:u.profile, profiles:u.profiles || [], favorites:me.favorites || [], plays:me.plays || {}, resume:me.resume || {},
+  S.user = {profile:u.profile, locked:!!u.locked, profiles:u.profiles || [], favorites:me.favorites || [], plays:me.plays || {}, resume:me.resume || {},
     historyCount:me.historyCount || 0, moods:u.moods || {}, overrides:u.overrides || {}, hidden:u.hidden || [],
     playlists:[...(me.playlists || []), ...(u.shared || []).map(p => Object.assign(p, {shared:true}))]};
   if (u.profile && load("profile") !== u.profile) store("profile", u.profile);
@@ -1214,7 +1214,7 @@ const sortBtn = kind => `<button class="iconbtn glass" data-act="sortMenu" data-
 function render() {
   if (!S.lib) return;
   const v = cur();
-  if ((S.user.profiles || []).length > 1 && !load("whoAsked")) { app.innerHTML = vWho(); $("#dock").classList.add("hidden"); return; }
+  if (S.user.locked || ((S.user.profiles || []).length > 1 && !load("whoAsked"))) { app.innerHTML = vWho(); $("#dock").classList.add("hidden"); return; }
   $("#dock").classList.remove("hidden");
   const views = {genmix:vGenMix, remoteAccess:vRemote, enrich:vEnrich, offline:vOffline, cleanup:vCleanup, alarm:vAlarm, home:vHome, library:vLibrary, playlists:vPlaylists, search:vSearch, albums:vAlbums, artists:vArtists, tracks:vTracks,
     genres:vGenres, genre:vGenre, moods:vMoods, mood:vMood, favorites:vFavorites, album:vAlbum, artist:vArtist, playlist:vPlaylist, recent:vRecent,
@@ -1999,7 +1999,7 @@ function editProfile(p) {
   if (off) off.onclick = () => { pinOff = !pinOff; off.classList.toggle("on", pinOff); if (pinOff) { hidden = false; o.querySelector("#pfHid .switch").classList.remove("on"); } };
   o.querySelector("#pfOk").onclick = async () => {
     const name = o.querySelector("#pfName").value.trim(); if (!name) return o.querySelector("#pfName").focus();
-    const pin = o.querySelector("#pfPin").value.trim(), err = m => { o.querySelector("#pfErr").textContent = window.tr(m); };
+    const pin = o.querySelector("#pfPin").value.trim(), err = m => { o.querySelector("#pfErr").textContent = window.tr(m); toast(m, 2600); };
     if (pin && !/^\d{4,8}$/.test(pin)) return err("Die PIN muss aus 4 bis 8 Ziffern bestehen");
     if (hidden && !pin && !(p.locked && !pinOff)) return err("Ein verstecktes Profil braucht eine PIN");
     const body = {name, emoji, color, hidden};

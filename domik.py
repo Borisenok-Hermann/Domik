@@ -39,7 +39,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "Domik"
-VERSION = "2.40"
+VERSION = "2.41"
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = os.path.join(HERE, "web")
 
@@ -1103,7 +1103,7 @@ class UserData:
         for p in self.data["profiles"]:
             if not p.get("pin"):
                 return p["id"]
-        return self.data["profiles"][0]["id"]
+        return None   # alle Profile haben eine PIN – erst entsperren
 
     @staticmethod
     def _pinhash(secret, pid, pin):
@@ -1161,6 +1161,9 @@ class UserData:
         with self.lock:
             d = self.data
             pid = self.pid(pid)
+            if pid is None:
+                return {"profile": None, "profiles": self.public_profiles(None), "me": {}, "shared": [],
+                        "moods": {}, "overrides": d["overrides"], "hidden": d["hidden"], "locked": True}
             u = d["users"][pid]
             me = {k: v for k, v in u.items() if k != "history"}
             me["historyCount"] = len(u["history"])
@@ -1179,6 +1182,8 @@ class UserData:
         with self.lock:
             d = self.data
             pid = self.pid(pid)
+            if pid is None:
+                return {"error": "Für dieses Profil ist die PIN nötig"}
             u = d["users"][pid]
             now = int(time.time())
             if op == "fav":
@@ -1260,9 +1265,6 @@ class UserData:
             if pin and not re.match(r"^\d{4,8}$", pin):
                 return "Die PIN muss aus 4 bis 8 Ziffern bestehen"
             if pin:
-                others_open = [q for q in d["profiles"] if q["id"] != p["id"] and not q.get("pin")]
-                if not others_open:
-                    return "Mindestens ein Profil muss ohne PIN bleiben"
                 p["pin"] = self._pinhash(d["secret"], p["id"], pin)
             else:
                 p.pop("pin", None)
@@ -1304,8 +1306,6 @@ class UserData:
                     elif op == "delete":
                         if len(d["profiles"]) < 2:
                             return {"error": "Das letzte Profil kann nicht gelöscht werden"}
-                        if not [q for q in d["profiles"] if q["id"] != p["id"] and not q.get("pin")]:
-                            return {"error": "Mindestens ein Profil muss ohne PIN bleiben"}
                         d["profiles"].remove(p)
                         d["users"].pop(p["id"], None)
                     self.save()
@@ -1333,7 +1333,7 @@ class UserData:
     def review(self, pid, year, lib):
         """Jahresrückblick aus dem Verlauf."""
         with self.lock:
-            u = self.data["users"].get(self.pid(pid), {})
+            u = self.data["users"].get(self.pid(pid) or "", {})
             hist = list(u.get("history", []))
         with lib.lock:
             tracks = {t["id"]: t for t in lib.data["music"]["tracks"]}
