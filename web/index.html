@@ -27,7 +27,10 @@ html,body{margin:0;background:var(--bg);color:var(--text);
   -webkit-font-smoothing:antialiased;overscroll-behavior-y:none}
 body{min-height:100vh}
 html,body,#app{overflow-x:clip}
-html,body,.menu,.emogrid{scrollbar-width:none}
+html,body,.menu,.clog{max-height:52vh;overflow-y:auto;margin:4px 0 6px;display:flex;flex-direction:column;gap:10px;scrollbar-width:none}
+.clv{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.35}
+.clb{flex:none;min-width:44px;text-align:center;padding:2px 8px;border-radius:999px;background:var(--accent);color:#fff;font-weight:700;font-size:13px;margin-top:1px}
+.emogrid{scrollbar-width:none}
 html::-webkit-scrollbar,body::-webkit-scrollbar,.menu::-webkit-scrollbar,.emogrid::-webkit-scrollbar{display:none;width:0;height:0}
 html,body,button,a,input{touch-action:manipulation}
 .aura{left:0!important;right:0!important}
@@ -877,7 +880,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.41";
+const VERSION = "2.42";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -969,7 +972,7 @@ const RU = {
   "Hinzufügen zu":"Добавить в", "Neue Familien-Playlist":"Новый семейный плейлист", "Erstellen":"Создать", "Speichern":"Сохранить", "Playlist umbenennen":"Переименовать плейлист",
   "Stimmung für diesen Titel":"Настроение этого трека", "Stimmung fürs ganze Album":"Настроение всего альбома", "Wer hört?":"Кто слушает?",
   "Neues Profil …":"Новый профиль …", "Dieses Profil bearbeiten …":"Изменить этот профиль …", "Neues Profil":"Новый профиль", "Profil bearbeiten":"Изменить профиль",
-  "Name":"Имя", "Bild":"Картинка", "z. B. Papa":"напр. Папа", "PIN (4–8 Ziffern)":"PIN (4–8 цифр)", "Ohne PIN":"Без PIN", "•••• – leer lassen = unverändert":"•••• – оставьте пустым, чтобы не менять", "PIN entfernen":"Убрать PIN", "Versteckt":"Скрытый", "Nicht in der Profil-Liste – öffnen über „Verstecktes Profil …“":"Не виден в списке – открыть через «Скрытый профиль …»", "Verstecktes Profil …":"Скрытый профиль …", "🔐 Verstecktes Profil …":"🔐 Скрытый профиль …", "Verstecktes Profil öffnen":"Открыть скрытый профиль", "Name des Profils":"Имя профиля", "PIN":"PIN", "Öffnen":"Открыть", "Falsche PIN":"Неверный PIN", "Name oder PIN falsch":"Неверное имя или PIN", "Zu viele Versuche – bitte eine Minute warten":"Слишком много попыток – подождите минуту", "Die PIN muss aus 4 bis 8 Ziffern bestehen":"PIN должен состоять из 4–8 цифр", "Ein verstecktes Profil braucht eine PIN":"Скрытому профилю нужен PIN", "Mindestens ein Profil muss ohne PIN bleiben":"Хотя бы один профиль должен остаться без PIN", "Für dieses Profil ist die PIN nötig":"Для этого профиля нужен PIN", "Versteckt – öffnen über „Verstecktes Profil …“":"Скрыт – открыть через «Скрытый профиль …»", "Kasachstan":"Казахстан", "Kasachstan – Himmelblau und Gold, Sonne und Adler":"Казахстан – небесно-голубой и золото, солнце и орёл", "Meine Welle in Blau-Gold":"Моя волна в сине-золотом", "Farben der kasachischen Flagge":"Цвета флага Казахстана", "Design: Kasachstan":"Оформление: Казахстан", "Eigenes Emoji":"Свой эмодзи", "Emoji eintippen":"Введите эмодзи", "Farbe":"Цвет", "Anlegen":"Создать", "Löschen":"Удалить",
+  "Name":"Имя", "Bild":"Картинка", "Was ist neu":"Что нового", "Änderungen der letzten Updates":"Изменения последних обновлений", "Schließen":"Закрыть", "Super!":"Отлично!", "z. B. Papa":"напр. Папа", "PIN (4–8 Ziffern)":"PIN (4–8 цифр)", "Ohne PIN":"Без PIN", "•••• – leer lassen = unverändert":"•••• – оставьте пустым, чтобы не менять", "PIN entfernen":"Убрать PIN", "Versteckt":"Скрытый", "Nicht in der Profil-Liste – öffnen über „Verstecktes Profil …“":"Не виден в списке – открыть через «Скрытый профиль …»", "Verstecktes Profil …":"Скрытый профиль …", "🔐 Verstecktes Profil …":"🔐 Скрытый профиль …", "Verstecktes Profil öffnen":"Открыть скрытый профиль", "Name des Profils":"Имя профиля", "PIN":"PIN", "Öffnen":"Открыть", "Falsche PIN":"Неверный PIN", "Name oder PIN falsch":"Неверное имя или PIN", "Zu viele Versuche – bitte eine Minute warten":"Слишком много попыток – подождите минуту", "Die PIN muss aus 4 bis 8 Ziffern bestehen":"PIN должен состоять из 4–8 цифр", "Ein verstecktes Profil braucht eine PIN":"Скрытому профилю нужен PIN", "Mindestens ein Profil muss ohne PIN bleiben":"Хотя бы один профиль должен остаться без PIN", "Für dieses Profil ist die PIN nötig":"Для этого профиля нужен PIN", "Versteckt – öffnen über „Verstecktes Profil …“":"Скрыт – открыть через «Скрытый профиль …»", "Kasachstan":"Казахстан", "Kasachstan – Himmelblau und Gold, Sonne und Adler":"Казахстан – небесно-голубой и золото, солнце и орёл", "Meine Welle in Blau-Gold":"Моя волна в сине-золотом", "Farben der kasachischen Flagge":"Цвета флага Казахстана", "Design: Kasachstan":"Оформление: Казахстан", "Eigenes Emoji":"Свой эмодзи", "Emoji eintippen":"Введите эмодзи", "Farbe":"Цвет", "Anlegen":"Создать", "Löschen":"Удалить",
   "Jedes Profil hat eigene Lieblingssongs, Playlists und Vorschläge.":"У каждого профиля свои любимые песни, плейлисты и рекомендации.",
   "Schlaf-Timer":"Таймер сна", "Timer ausschalten":"Выключить таймер", "Am Ende des Titels":"В конце трека", "Titelende":"Конец трека",
   "Wiedergabe auf":"Воспроизведение на", "Dieses Gerät":"Это устройство", "Mac mini (Lautsprecher)":"Mac mini (динамики)", "Mac mini – nur auf dem Mac verfügbar":"Mac mini — доступно только на Mac",
@@ -1035,6 +1038,7 @@ const RU_PHRASES = Object.entries({
 /* Ganze Sätze mit Platzhaltern */
 const RU_MON = {Januar:"январе", Februar:"феврале", März:"марте", April:"апреле", Mai:"мае", Juni:"июне", Juli:"июле", August:"августе", September:"сентябре", Oktober:"октябре", November:"ноябре", Dezember:"декабре"};
 const RU_PATTERNS = [
+  [/^Neu in Domik (.+)$/, "Новое в Domik $1"],
   [/^Suche läuft … noch (.+)$/, "Идёт поиск … осталось $1"], [/^(\d+ \S+) ohne Cover$/, "$1 без обложки"],
   [/^1 doppelter Titel$/, "1 дубликат"], [/^([2-4]) doppelte Titel$/, "$1 дубликата"], [/^(\d+) doppelte Titel$/, "$1 дубликатов"],
   [/^Passend: (\d+) von (\d+) Titeln · Klang analysiert: (\d+) von (\d+)$/, "Подходит: $1 из $2 треков · звук проанализирован: $3 из $4"],   [/^Jahresrückblick (\d+)$/, "Итоги года $1"], [/^Am meisten im (\S+)$/, (m, mo) => "Больше всего в " + (RU_MON[mo] || mo)],
@@ -1138,6 +1142,39 @@ function listArt(ids, fallbackIcon, h) {
 }
 const favArt = () => iconArt(I.heartF, 340);
 
+/* ================= Changelog („Was ist neu“) ================= */
+const CHANGELOG = [
+  ["2.42", ["„Was ist neu“ nach jedem Update – und jederzeit unter Einstellungen → Über Domik", "«Что нового» после каждого обновления – и в любой момент в Настройки → О Domik"]],
+  ["2.41", ["Jedes Profil darf eine PIN haben – dann fragt Domik beim Start, wer hört", "PIN можно поставить на любой профиль – тогда Domik при запуске спрашивает, кто слушает"]],
+  ["2.40", ["Profile mit PIN schützen und verstecken", "Профили можно защитить PIN-кодом и скрыть"]],
+  ["2.39", ["Ruhigeres Dock unten; Cover-Suche zeigt ihren Fortschritt", "Спокойнее нижняя панель; поиск обложек показывает прогресс"]],
+  ["2.38", ["Neues Design „Kasachstan“ mit Sonne und Adler; Meine Welle in Blau-Gold", "Новое оформление «Казахстан» с солнцем и орлом; Моя волна в сине-золотом"]],
+  ["2.37", ["Scrollbalken ausgeblendet", "Полоса прокрутки скрыта"]],
+  ["2.36", ["Seite „Zugang von unterwegs“ aufgeräumt", "Страница «Доступ вне дома» стала проще"]],
+  ["2.35", ["Profil-Fenster passt auf den Bildschirm, Speichern immer sichtbar", "Окно профиля помещается на экран, «Сохранить» всегда видно"]],
+  ["2.34", ["Meine Welle startet wieder neue Titel", "Моя волна снова запускает новые треки"]],
+  ["2.33", ["Viel mehr Emojis, eigenes Emoji eintippen, mehr Farben fürs Profil", "Больше эмодзи, свой эмодзи, больше цветов для профиля"]],
+  ["2.32", ["Bereich „Musikordner“ aus den Einstellungen entfernt", "Раздел «Папки с музыкой» убран из настроек"]],
+  ["2.31", ["Kein Zoom mehr per Doppeltipp", "Больше нет увеличения двойным касанием"]],
+  ["2.30", ["Seite lässt sich nicht mehr seitlich verschieben", "Страница больше не сдвигается вбок"]],
+  ["2.29", ["Kaputte kyrillische Titel werden automatisch repariert", "Испорченные кириллические названия исправляются автоматически"]],
+  ["2.28", ["Daumen nach unten im Player immer sichtbar", "Кнопка «Не нравится» в плеере всегда видна"]],
+];
+const verNum = v => (v || "0").split(".").reduce((a, x, i) => a + (+x || 0) / Math.pow(100, i), 0);
+function showChangelog(since) {
+  const list = CHANGELOG.filter(([v]) => since == null || verNum(v) > verNum(since));
+  if (!list.length) return;
+  const ru = isRu();
+  openMenu("", [{html:`<div class="eqp form"><div class="eqh"><b>${since == null ? "Was ist neu" : "Neu in Domik " + VERSION}</b></div>
+    <div class="clog">${list.map(([v, t]) => `<div class="clv"><span class="clb">${v}</span><div>${esc(ru ? t[1] : t[0])}</div></div>`).join("")}</div>
+    <div class="btns"><button class="btn solid" id="clOk">${since == null ? "Schließen" : "Super!"}</button></div></div>`}]);
+  const b = document.querySelector("#clOk"); if (b) b.onclick = closeMenu;
+}
+function checkChangelog() {
+  const seen = load("seenVer");
+  if (seen && seen !== VERSION && verNum(seen) < verNum(VERSION)) setTimeout(() => showChangelog(seen), 900);
+  store("seenVer", VERSION);
+}
 /* ---------------- Laden ---------------- */
 async function boot() {
   let st;
@@ -1145,6 +1182,7 @@ async function boot() {
   if (st.auth && !st.ok) return showLogin();
   await loadLib();
   restorePlayer();
+  checkChangelog();
 }
 async function loadLib() {
   const [lib, user] = await Promise.all([api("/api/library"), api("/api/user")]);
@@ -1690,6 +1728,7 @@ function vSettings() {
     <button class="li" data-act="toggleLite"><span class="ico" style="--h:150">${I.phone}</span><div class="meta"><div class="a">Sparmodus für ältere iPhones</div><div class="b">${liteAuto() ? "Auf diesem iPhone empfohlen" : "Weniger Effekte, läuft flüssiger"}</div></div><span class="switch ${isLite() ? "on" : ""}"></span></button></div>
     <div class="sub" style="margin:10px 4px 0">Die Einstellungen hier gelten nur für dieses Gerät.</div>
     <h2>Über Domik</h2><div class="list">
+    <button class="li" data-act="changelog"><span class="ico" style="--h:150">${I.spark}</span><div class="meta"><div class="a">Was ist neu</div><div class="b">Änderungen der letzten Updates</div></div><span class="chev">${I.chev}</span></button>
     <button class="li" data-act="share"><span class="ico" style="--h:210">${I.share}</span><div class="meta"><div class="a">Domik weiterempfehlen</div><div class="b">Link an Familie und Freunde schicken</div></div><span class="chev">${I.chev}</span></button>
     <button class="li" data-act="donate"><span class="ico" style="--h:35">${I.coffee}</span><div class="meta"><div class="a">Einen Kaffee spendieren</div><div class="b">Per PayPal unterstützen</div></div><span class="chev">${I.chev}</span></button></div>
     <div class="sub" style="margin:14px 4px 0;text-align:center">Domik ${VERSION} · kostenlos und werbefrei<br>Mit Liebe gebaut von Dennis Hermann</div>`;
@@ -2877,6 +2916,7 @@ document.addEventListener("click", async ev => {
     case "openMood": push({v:"mood", mood:d.mood}); break;
     case "themeMenu": openMenu("", [["hell", "Hell (neu)"], ["welle", "Welle (dunkel)"], ["kz", "Kasachstan"], ["aurora", "Aurora"], ["classic", "Klassisch"]].map(([k, l]) => ({icon:I.spark, label:l, check:theme() === k,
       fn:() => { store("theme", k); applyTheme(); WAVE.cur = null; const ct = T[S.queue[S.qi]]; if (ct) setPlayerTint(ct); else setThemeColors(null, 340); render(); toast("Design: " + l, 1400); }})), "Design"); break;
+    case "changelog": showChangelog(null); break;
     case "hiddenProfile": openHiddenProfile(); break;
     case "toggleKzWave": store("kzwave", !load("kzwave")); WAVE.cur = null; render(); break;
     case "toggleLite": store("lite", !isLite()); applyLite(); applyTheme(); render(); toast(isLite() ? "Sparmodus an" : "Sparmodus aus", 1500); break;
