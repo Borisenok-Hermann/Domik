@@ -230,6 +230,12 @@ h2 .link{font-size:15px;font-weight:500;color:var(--accent)}
 .gtile{height:112px;border-radius:18px;padding:14px 14px 12px;text-align:left;display:flex;flex-direction:column;justify-content:flex-end;position:relative;overflow:hidden;
   background:linear-gradient(155deg,hsl(var(--h) 62% 52%),hsl(calc(var(--h) + 30) 55% 30%));box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 10px 24px rgba(0,0,0,.22)}
 .gtile::after{content:"";position:absolute;inset:0;background:radial-gradient(90% 60% at 100% 0%,rgba(255,255,255,.22),transparent 60%);pointer-events:none}
+.gtile.has-art b,.gtile.has-art>span:last-child{max-width:62%}
+.gtile .gart{position:absolute;right:-6px;bottom:-6px;width:98px;height:98px;pointer-events:none;margin:0;opacity:1;font-size:0}
+.gart img{position:absolute;width:66px;height:66px;border-radius:9px;object-fit:cover;box-shadow:0 6px 16px rgba(0,0,0,.35);background:rgba(0,0,0,.2)}
+.gart .ga0{right:6px;bottom:8px;transform:rotate(16deg);z-index:3}
+.gart .ga1{right:34px;bottom:22px;transform:rotate(-4deg) scale(.86);z-index:2;opacity:.92}
+.gart .ga2{right:-12px;bottom:40px;transform:rotate(28deg) scale(.78);z-index:1;opacity:.8}
 .gtile b{position:relative;font-size:16px;font-weight:750;line-height:1.15;letter-spacing:-.01em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 1px 8px rgba(0,0,0,.25)}
 .gtile span{position:relative;font-size:12px;font-weight:600;opacity:.8;margin-top:3px}
 
@@ -880,7 +886,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.44";
+const VERSION = "2.45";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1144,6 +1150,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.45", ["Genre-Kacheln zeigen jetzt passende Album-Cover; doppelte Genres (z. B. Pop/Поп) werden zusammengefasst", "Плитки жанров теперь с обложками альбомов; одинаковые жанры (напр. Pop/Поп) объединены"]],
   ["2.44", ["Fehler behoben: Startseite und Meine Welle wurden verschoben angezeigt", "Исправлено: главная страница и Моя волна отображались со сдвигом"]],
   ["2.43", ["„Domik weiterempfehlen“ aus den Einstellungen entfernt", "«Рекомендовать Domik» убрано из настроек"]],
   ["2.42", ["„Was ist neu“ nach jedem Update – und jederzeit unter Einstellungen → Über Domik", "«Что нового» после каждого обновления – и в любой момент в Настройки → О Domik"]],
@@ -1188,7 +1195,7 @@ async function boot() {
 }
 async function loadLib() {
   const [lib, user] = await Promise.all([api("/api/library"), api("/api/user")]);
-  S.lib = lib; setUser(user); S._pArt = null;
+  S.lib = lib; GENRE_CACHE = null; setUser(user); S._pArt = null;
   T = {}; A = {};
   lib.music.tracks.forEach(t => T[t.id] = t);
   lib.music.albums.forEach(a => A[a.id] = a);
@@ -1201,7 +1208,7 @@ async function loadLib() {
 async function quietRefresh() {
   try {
     const lib = await api("/api/library");
-    S.lib = lib; T = {}; A = {};
+    S.lib = lib; GENRE_CACHE = null; T = {}; A = {};
     lib.music.tracks.forEach(t => T[t.id] = t);
     lib.music.albums.forEach(a => A[a.id] = a);
     computeMoods();
@@ -1307,10 +1314,23 @@ function artists() {
   S.lib.music.albums.forEach(a => { (m[a.artist] = m[a.artist] || []).push(a); });
   return Object.keys(m).sort(cmp).map(n => ({name:n, albums:m[n].sort((x,y) => (x.year || "9999").localeCompare(y.year || "9999") || cmp(x.title, y.title))}));
 }
+const GENRE_ALIAS = {"поп":"pop", "рок":"rock", "шансон":"chanson", "танцевальная":"dance", "танцевальная музыка":"dance", "электроника":"electronic", "electronica":"electronic", "рэп":"rap", "хип-хоп":"hip-hop", "hip hop":"hip-hop", "джаз":"jazz", "классика":"classical", "классическая":"classical", "диско":"disco", "саундтрек":"soundtrack", "r&b":"rnb", "r & b":"rnb"};
+const genreKey = g => { const k = (g || "").trim().toLowerCase().replace(/\s+/g, " "); return GENRE_ALIAS[k] || k; };
+let GENRE_CACHE = null;
 function genres() {
+  if (GENRE_CACHE && GENRE_CACHE.n === S.lib.music.tracks.length) return GENRE_CACHE.list;
   const m = {};
-  S.lib.music.tracks.forEach(t => { if (t.genre) (m[t.genre] = m[t.genre] || []).push(t.id); });
-  return Object.keys(m).map(g => ({name:g, tracks:m[g]})).sort((a,b) => b.tracks.length - a.tracks.length || cmp(a.name, b.name));
+  S.lib.music.tracks.forEach(t => { if (!t.genre) return; const k = genreKey(t.genre); const e = m[k] = m[k] || {tracks:[], names:{}, albums:{}};
+    e.tracks.push(t.id); e.names[t.genre] = (e.names[t.genre] || 0) + 1; if (A[t.albumId] && A[t.albumId].cover) e.albums[t.albumId] = (e.albums[t.albumId] || 0) + 1; });
+  const list = Object.values(m).map(e => ({name:Object.keys(e.names).sort((a, b) => e.names[b] - e.names[a])[0], tracks:e.tracks,
+      covers:Object.keys(e.albums).sort((a, b) => e.albums[b] - e.albums[a]).slice(0, 3)}))
+    .sort((a,b) => b.tracks.length - a.tracks.length || cmp(a.name, b.name));
+  GENRE_CACHE = {n:S.lib.music.tracks.length, list};
+  return list;
+}
+function genreTile(g) {
+  const art = (g.covers || []).map((aid, i) => `<img class="ga${i}" src="${coverUrl(aid, 160)}" alt="" loading="lazy" decoding="async">`).join("");
+  return `<button class="gtile${art ? " has-art" : ""}" style="--h:${hue(genreKey(g.name))}" data-genre="${esc(g.name)}">${art ? `<span class="gart">${art}</span>` : ""}<b>${esc(g.name)}</b><span>${plural(g.tracks.length, "Titel", "Titel")}</span></button>`;
 }
 /* ---------------- Stimmungen ---------------- */
 const MOODS = [
@@ -1496,7 +1516,7 @@ const favTracks = () => S.user.favorites.filter(id => T[id]);
 function ctxIds(ctx, id) {
   if (ctx.startsWith("album:")) return A[ctx.slice(6)].tracks;
   if (ctx.startsWith("pl:")) return (plById(ctx.slice(3)) || {tracks:[]}).tracks.filter(i => T[i]);
-  if (ctx.startsWith("genre:")) { const g = ctx.slice(6); return S.lib.music.tracks.filter(t => t.genre === g).map(t => t.id); }
+  if (ctx.startsWith("genre:")) { const g = genreKey(ctx.slice(6)); return S.lib.music.tracks.filter(t => t.genre && genreKey(t.genre) === g).map(t => t.id); }
   if (ctx === "all") return sortedTracks().map(t => t.id);
   if (ctx === "fav") return favTracks();
   if (ctx.startsWith("mood:")) return MOODIX[ctx.slice(5)] || [];
@@ -1606,7 +1626,7 @@ function vTracks() {
 }
 function vGenres() {
   const gs = genres();
-  return backBtn() + `<h1>Genres</h1>` + (gs.length ? `<div class="ggrid">${gs.map(g => `<button class="gtile" style="--h:${hue(g.name)}" data-genre="${esc(g.name)}"><b>${esc(g.name)}</b><span>${plural(g.tracks.length, "Titel", "Titel")}</span></button>`).join("")}</div>`
+  return backBtn() + `<h1>Genres</h1>` + (gs.length ? `<div class="ggrid">${gs.map(genreTile).join("")}</div>`
     : `<div class="empty"><b>Keine Genres gefunden</b>Deine Musikdateien haben noch keine Genre-Angaben.</div>`);
 }
 function vGenre(v) {
@@ -1668,7 +1688,7 @@ function searchResults() {
   const q = S.q.trim().toLowerCase();
   if (q.length < 2) {
     const gs = genres();
-    return gs.length ? `<h2 style="margin-top:8px">Genres</h2><div class="ggrid">${gs.map(g => `<button class="gtile" style="--h:${hue(g.name)}" data-genre="${esc(g.name)}"><b>${esc(g.name)}</b><span>${plural(g.tracks.length, "Titel", "Titel")}</span></button>`).join("")}</div>`
+    return gs.length ? `<h2 style="margin-top:8px">Genres</h2><div class="ggrid">${gs.map(genreTile).join("")}</div>`
       : `<div class="empty"><b>Was möchtest du hören?</b>Durchsucht Titel, Interpreten und Alben.</div>`;
   }
   const has = (...xs) => xs.some(x => String(x || "").toLowerCase().includes(q));
@@ -1689,7 +1709,7 @@ function searchResults() {
   if (al.length) h += `<h2>Alben</h2><div class="row">${al.map(a => albumTile(a)).join("")}</div>`;
   if (pl.length) h += `<h2>Playlists</h2><div class="list">${pl.map(p => `<button class="li" data-pl="${p.id}">${listArt(p.tracks, I.playlist, hue(p.name))}<div class="meta"><div class="a" translate="no">${esc(p.name)}</div></div><span class="chev">${I.chev}</span></button>`).join("")}</div>`;
   if (ms.length) h += `<h2>Stimmungen</h2><div class="moodrow">${ms.map(m => `<button class="mood" style="--h:${m.h}" data-act="playMood" data-mood="${m.k}"><i>${m.e}</i>${m.n}</button>`).join("")}</div>`;
-  if (gs.length) h += `<h2>Genres</h2><div class="ggrid">${gs.map(g => `<button class="gtile" style="--h:${hue(g.name)}" data-genre="${esc(g.name)}"><b>${esc(g.name)}</b><span>${plural(g.tracks.length, "Titel", "Titel")}</span></button>`).join("")}</div>`;
+  if (gs.length) h += `<h2>Genres</h2><div class="ggrid">${gs.map(genreTile).join("")}</div>`;
   if (tr.length) h += `<h2>Titel</h2><div class="list">${tr.map((t,i) => trackRow(t, i)).join("")}</div>`;
   return h || `<div class="empty"><b>Nichts gefunden</b>Keine Treffer für „${esc(S.q)}“.</div>`;
 }
