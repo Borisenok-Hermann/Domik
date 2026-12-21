@@ -80,12 +80,12 @@ h2 .link{font-size:15px;font-weight:500;color:var(--accent)}
 .cloud{display:inline-block;width:14px;height:14px;vertical-align:-2px;opacity:.6;margin-left:4px}
 .heart-s{display:inline-block;width:12px;height:12px;color:var(--accent);margin-right:5px;vertical-align:0}
 
-.row{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -20px;padding:0 20px 6px;scrollbar-width:none}
+.row{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 20px;margin:0 -20px;padding:0 20px 6px;scrollbar-width:none}
 .row::-webkit-scrollbar{display:none}
 .row>.tile{flex:0 0 150px;scroll-snap-align:start}
 
 /* Mix-Karten */
-.mixes{display:flex;gap:12px;overflow-x:auto;margin:0 -20px;padding:4px 20px 8px;scrollbar-width:none;scroll-snap-type:x mandatory}
+.mixes{display:flex;gap:12px;overflow-x:auto;margin:0 -20px;padding:4px 20px 8px;scrollbar-width:none;scroll-snap-type:x mandatory;scroll-padding:0 20px}
 .mixes::-webkit-scrollbar{display:none}
 .mix{flex:0 0 min(62%,240px);aspect-ratio:1.35;border-radius:18px;padding:16px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;
   position:relative;overflow:hidden;scroll-snap-align:start;transition:transform .15s;
@@ -894,6 +894,121 @@ html.t-volna .sheet .meta .b{white-space:normal!important;display:-webkit-box;-w
 html.t-noch #sheet.sheet{background:linear-gradient(180deg,color-mix(in srgb,var(--c1,#8a3b1e) 70%,#000) 0%,color-mix(in srgb,var(--c1,#8a3b1e) 30%,#000) 45%,#000 85%)!important}
 html.t-noch .sheet .bgimg{display:none}
 
+
+/* ---------- E · Terminal: wie Fixora – Punktmatrix, Schreibmaschine, blaue Eckwinkel ---------- */
+@font-face{font-family:DomikDot;src:url(data:font/woff2;base64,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) format("woff2");font-display:block}
+.teq{display:none}
+html.terminal{--accent:#38bdf8;--acc2:#38bdf8;--bg:#0a0a0a;--card:#101010;--text:#ecebe6;--dim:#9a978d;--dim2:#6f6c63;--line:#262626;--edge:#2a2a2a;--p2:#171717;--dots:rgba(255,255,255,.07);--scan:rgba(0,0,0,.26);--dockfade:#0a0a0a;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace;--dot:DomikDot,ui-monospace,Menlo,monospace;--glow:0 0 18px -5px #38bdf8;
+  --corn:linear-gradient(var(--accent),var(--accent)) left top/12px 1.5px,linear-gradient(var(--accent),var(--accent)) left top/1.5px 12px,linear-gradient(var(--accent),var(--accent)) right bottom/12px 1.5px,linear-gradient(var(--accent),var(--accent)) right bottom/1.5px 12px}
+html.hell.terminal{--accent:#1ea5f2;--acc2:#1ea5f2;--ainkt:#0b72b3;--bg:#ecebe4;--card:#f6f5ef;--text:#161513;--dim:#6f6c63;--dim2:#8d8a80;--line:#cfccc0;--edge:#cfccc0;--p2:#e6e4db;--dots:rgba(0,0,0,.1);--scan:rgba(0,0,0,.035);--dockfade:#ecebe4;--glow:0 0 18px -5px #1ea5f2}
+html.terminal body{background-color:var(--bg);background-image:radial-gradient(var(--dots) 1px,transparent 1.3px);background-size:11px 11px;color:var(--text)}
+html.terminal body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:200;background:repeating-linear-gradient(0deg,var(--scan) 0 1px,transparent 1px 3px)}
+html.terminal #bgfx,html.terminal .aura{display:none!important}
+html.terminal h1,html.terminal .dtitle,html.terminal .wtitle{font-family:var(--dot)!important;font-weight:400!important;letter-spacing:0!important;color:var(--accent)!important;text-shadow:0 0 16px color-mix(in srgb,var(--accent) 50%,transparent)!important;line-height:1.2!important}
+html.terminal h1{font-size:34px}
+html.terminal .dgreet{display:block;margin:8px 0 14px}
+html.terminal .dtitle{font-size:clamp(30px,9.6vw,42px)}
+html.terminal .dgreet small{display:block;margin-top:6px;font:500 14px/1.4 var(--mono);color:var(--dim)}
+html.terminal h2{font-family:var(--mono)!important;font-size:14px!important;font-weight:700!important;letter-spacing:.12em!important;text-transform:uppercase;color:var(--text)!important}
+html.terminal h2{justify-content:flex-start}html.terminal h2::before{content:">";color:var(--accent)}html.terminal h2 .link{margin-left:auto;font:700 12px var(--mono)}
+html.terminal .search{background:var(--p2);border:1px solid var(--edge);border-radius:4px}html.terminal .search:focus-within{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),var(--glow)}
+html.terminal .search input:not([type=range]){background:none!important;border:0!important;box-shadow:none!important;font-size:15px}
+html.terminal .kicker,html.terminal .li .b,html.terminal .mini .b,html.terminal .sub,html.terminal .tile .b,html.terminal .mix span,html.terminal .mtile span{font-family:var(--mono);letter-spacing:0}
+html.terminal .li .b,html.terminal .tile .b{font-size:12px}
+/* Meine Welle: Anzeigefeld mit Eckwinkeln */
+html.terminal .wavehero{height:318px;margin:0 0 6px;border-radius:3px;background:var(--corn),radial-gradient(var(--dots) 1px,transparent 1.3px) 0 0/11px 11px,var(--card);background-repeat:no-repeat,no-repeat,no-repeat,no-repeat,repeat,no-repeat;border:1px solid var(--edge);box-shadow:none;-webkit-mask-image:none;mask-image:none;padding-bottom:44px}
+html.terminal .wavehero::before{display:none!important}html.terminal #wave{visibility:hidden}
+html.terminal #waveLines{opacity:1}html.hell.terminal #waveLines{mix-blend-mode:multiply}
+html.terminal .wplay{width:76px;height:76px;border-radius:4px;background:var(--accent);color:#0a0a0a;box-shadow:var(--glow)!important}
+html.terminal .wtitle{font-size:clamp(28px,8.6vw,38px)}
+html.terminal .wsub{background:var(--card)!important;border:1px solid var(--edge);border-radius:3px;color:var(--text)!important;font:600 12px var(--mono);text-shadow:none;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.terminal .chip,html.terminal .btn,html.terminal .wchips .chip,html.terminal .wchips .chip:not(.on){font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;border-radius:4px;background:var(--card);border:1px solid var(--edge);color:var(--text);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+html.terminal .btn.solid,html.terminal .chip.on,html.terminal .wchips .chip.on{background:var(--accent);border-color:var(--accent);color:#0a0a0a;box-shadow:var(--glow)}
+html.terminal .btn.solid svg,html.terminal .chip.on svg{color:#0a0a0a}
+html.terminal #pfEmo .chip,html.terminal .days .chip.colsw{text-transform:none}
+html.terminal .days .chip.colsw{border-radius:3px}
+/* Kacheln */
+html.terminal .glass,html.terminal .menu,html.terminal .queue{background:var(--bg)!important;border:1px solid var(--edge)!important;border-radius:6px;box-shadow:0 18px 50px -14px rgba(0,0,0,.6);-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.terminal .iconbtn{border-radius:4px}
+html.terminal .iconbtn.glass{box-shadow:none;background:var(--card)!important}
+html.terminal .art,html.terminal .tile .art,html.terminal .tile img,html.terminal .gcover,html.terminal .mini .art{border-radius:3px!important;box-shadow:0 0 0 1px var(--edge)}
+html.terminal .avatar{border-radius:4px!important}
+html.terminal .gcover b{font-family:var(--mono);font-size:16px;font-weight:800;letter-spacing:0;text-transform:uppercase;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+html.terminal .gcover small{font-family:var(--mono);color:rgba(255,255,255,.85)!important}
+html.terminal .gcover b{color:#fff!important}
+html.terminal .mood,html.terminal .mix,html.terminal .mtile,html.terminal .gtile,html.terminal .suggest{background:var(--corn),var(--card)!important;background-repeat:no-repeat!important;border:1px solid var(--edge);border-radius:3px;box-shadow:none;color:var(--text)!important}
+html.terminal .mood::after,html.terminal .mix::after,html.terminal .mtile::after,html.terminal .gtile::after,html.terminal .suggest::after{display:none}
+html.terminal .mood b,html.terminal .mix b,html.terminal .mtile b,html.terminal .gtile b,html.terminal .suggest b,html.terminal .mood{color:var(--text)!important;text-shadow:none;font-family:var(--mono);letter-spacing:.02em;text-transform:uppercase;font-weight:700}
+html.terminal .mood{font-size:13px}html.terminal .mix b,html.terminal .gtile b{font-size:14px}html.terminal .suggest b{font-size:17px}
+html.terminal .mix span,html.terminal .mtile span,html.terminal .gtile>span,html.terminal .suggest span,html.terminal .suggest small{color:var(--dim)!important;text-shadow:none;opacity:1}
+html.terminal .mix svg{color:var(--accent)}
+html.terminal .mood i,html.terminal .mtile i,html.terminal .suggest .em{filter:grayscale(1) brightness(1.15);opacity:.85}
+html.terminal .suggest .pl{border-radius:4px;background:var(--accent);color:#0a0a0a}
+html.terminal .li .ico{background:none;border:1px solid hsl(var(--h) 70% 52%/.6);color:hsl(var(--h) 75% 60%);border-radius:4px}
+html.hell.terminal .li .ico{color:hsl(var(--h) 75% 40%)}
+html.terminal .li+.li::before{background:var(--line)}
+html.terminal input:not([type=range]),html.terminal textarea{font-family:var(--mono)!important;background:var(--p2)!important;border:1px solid var(--edge)!important;border-radius:4px!important;color:var(--text)!important;caret-color:var(--accent);box-shadow:none!important}
+html.terminal input:not([type=range]):focus{border-color:var(--accent)!important;box-shadow:0 0 0 1px var(--accent),var(--glow)!important}
+html.terminal .switch{border-radius:4px;background:var(--p2);box-shadow:inset 0 0 0 1px var(--edge)}html.terminal .switch::after{border-radius:3px}
+html.terminal .switch.on{background:var(--accent)}
+html.terminal .menu .btns{background:var(--bg)!important}
+/* Mini-Player und Leiste */
+html.terminal .tabs{background:var(--corn),var(--bg)!important;background-repeat:no-repeat!important;border-radius:6px;box-shadow:0 14px 40px -10px rgba(0,0,0,.55)}
+html.terminal .tab{font-family:var(--mono);font-size:9.5px;letter-spacing:.02em;text-transform:uppercase;color:var(--dim)!important}
+html.terminal .tab svg{color:var(--dim)!important}
+html.terminal .tabpill{background:var(--accent)!important;border-radius:4px;box-shadow:var(--glow)!important}
+html.terminal .tab.on,html.terminal .tab.on svg{color:#0a0a0a!important}
+html.terminal .mini{border-radius:6px!important;color:var(--text)}
+html.terminal .mini .art{border-radius:3px!important}
+html.terminal .mini .prog{background:var(--edge)}
+/* Player */
+html.terminal #sheet.sheet{background:radial-gradient(var(--dots) 1px,transparent 1.3px) 0 0/11px 11px,var(--bg)!important;color:var(--text)}
+html.terminal .sheet .bgimg,html.terminal .sheet .lfx{display:none!important}
+html.terminal .sheet .grab{background:var(--dim2)}
+html.terminal .sheet .big .art{border-radius:3px!important;max-width:min(88%,37vh);box-shadow:0 0 0 1px var(--edge),0 0 44px -10px var(--accent)!important;overflow:visible}
+html.terminal .sheet .big .art::before{content:"";position:absolute;inset:-9px;z-index:2;pointer-events:none;background:linear-gradient(var(--accent),var(--accent)) left top/26px 2px,linear-gradient(var(--accent),var(--accent)) left top/2px 26px,linear-gradient(var(--accent),var(--accent)) right top/26px 2px,linear-gradient(var(--accent),var(--accent)) right top/2px 26px,linear-gradient(var(--accent),var(--accent)) left bottom/26px 2px,linear-gradient(var(--accent),var(--accent)) left bottom/2px 26px,linear-gradient(var(--accent),var(--accent)) right bottom/26px 2px,linear-gradient(var(--accent),var(--accent)) right bottom/2px 26px;background-repeat:no-repeat}
+html.terminal .sheet .meta .a{font:800 20px/1.2 var(--mono);letter-spacing:-.01em;color:var(--text)}
+html.terminal .sheet .meta .b{font:500 13px/1.4 var(--mono);color:var(--accent)}
+html.hell.terminal .sheet .meta .b,html.hell.terminal h2 a,html.hell.terminal .more{color:var(--ainkt)}
+html.terminal .sheet .iconbtn{color:var(--text);border-radius:4px}
+html.terminal .sheet .pinfo .iconbtn,html.terminal .pfoot .iconbtn{background:var(--card);border:1px solid var(--edge)}
+html.terminal .sheet .iconbtn svg{color:inherit}
+html.terminal .sheet .iconbtn.on{color:var(--accent)}
+html.terminal .sheet .ctrls .main{background:var(--accent)!important;color:#0a0a0a!important;border-radius:6px!important;box-shadow:0 0 34px -6px var(--accent)!important}
+html.terminal .times{font:400 21px/1 var(--dot);color:var(--accent);margin-top:4px}
+html.terminal input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:0;background:linear-gradient(90deg,var(--accent) var(--p,0%),var(--edge) var(--p,0%));-webkit-mask:repeating-linear-gradient(90deg,#000 0 4px,transparent 4px 6px)}
+html.terminal input[type=range]::-moz-range-track{border-radius:0;background:var(--edge)}html.terminal input[type=range]::-moz-range-progress{border-radius:0;background:var(--accent)}
+/* Punktmatrix-Equalizer im Tempo des Titels */
+html.terminal .teq{display:flex;align-items:flex-end;gap:0;height:35px;margin-top:14px;-webkit-mask:radial-gradient(circle,#000 1.9px,transparent 2.3px) 0 100%/calc(100%/72) 5px;mask:radial-gradient(circle,#000 1.9px,transparent 2.3px) 0 100%/calc(100%/72) 5px;background:var(--edge)}
+html.terminal .teq i{flex:1;height:100%;background:var(--accent);transform:scaleY(var(--l));transform-origin:50% 100%;animation:teq 1.2s steps(6) infinite alternate}
+html.terminal .sheet.paused .teq i:nth-child(n),html.terminal .sheet:not(.open) .teq i:nth-child(n){animation:none;transform:scaleY(.14)}
+@keyframes teq{0%{transform:scaleY(var(--l))}45%{transform:scaleY(var(--x))}70%{transform:scaleY(var(--m))}100%{transform:scaleY(var(--l))}}
+html.terminal .teq i:nth-child(1){--l:0.23;--m:0.45;--x:0.90;animation-delay:-0.12s;animation-duration:calc(var(--beat,.6s) * 1)}
+html.terminal .teq i:nth-child(2){--l:0.24;--m:0.42;--x:0.85;animation-delay:-0.06s;animation-duration:calc(var(--beat,.6s) * 4)}
+html.terminal .teq i:nth-child(3){--l:0.25;--m:0.48;--x:0.87;animation-delay:-0.09s;animation-duration:calc(var(--beat,.6s) * 1)}
+html.terminal .teq i:nth-child(4){--l:0.39;--m:0.62;--x:0.87;animation-delay:-0.10s;animation-duration:calc(var(--beat,.6s) * 4)}
+html.terminal .teq i:nth-child(5){--l:0.16;--m:0.48;--x:0.87;animation-delay:-0.21s;animation-duration:calc(var(--beat,.6s) * 4)}
+html.terminal .teq i:nth-child(6){--l:0.19;--m:0.44;--x:0.79;animation-delay:-1.31s;animation-duration:calc(var(--beat,.6s) * 2)}
+html.terminal .teq i:nth-child(7){--l:0.18;--m:0.60;--x:0.76;animation-delay:-0.16s;animation-duration:calc(var(--beat,.6s) * 1)}
+html.terminal .teq i:nth-child(8){--l:0.29;--m:0.62;--x:0.85;animation-delay:-0.85s;animation-duration:calc(var(--beat,.6s) * 2)}
+html.terminal .teq i:nth-child(9){--l:0.27;--m:0.72;--x:0.81;animation-delay:-0.40s;animation-duration:calc(var(--beat,.6s) * 2)}
+html.terminal .teq i:nth-child(10){--l:0.32;--m:0.49;--x:0.87;animation-delay:-0.84s;animation-duration:calc(var(--beat,.6s) * 2)}
+html.terminal .teq i:nth-child(11){--l:0.33;--m:0.50;--x:0.99;animation-delay:-0.19s;animation-duration:calc(var(--beat,.6s) * 4)}
+html.terminal .teq i:nth-child(12){--l:0.19;--m:0.52;--x:0.98;animation-delay:-0.67s;animation-duration:calc(var(--beat,.6s) * 1)}
+html.terminal .teq i:nth-child(13){--l:0.34;--m:0.60;--x:0.96;animation-delay:-0.50s;animation-duration:calc(var(--beat,.6s) * 2)}
+html.terminal .teq i:nth-child(14){--l:0.30;--m:0.60;--x:0.84;animation-delay:-1.34s;animation-duration:calc(var(--beat,.6s) * 2)}
+html.terminal .teq i:nth-child(15){--l:0.27;--m:0.63;--x:0.72;animation-delay:-1.12s;animation-duration:calc(var(--beat,.6s) * 4)}
+html.terminal .teq i:nth-child(16){--l:0.22;--m:0.54;--x:0.90;animation-delay:-0.04s;animation-duration:calc(var(--beat,.6s) * 4)}
+html.terminal .teq i:nth-child(17){--l:0.24;--m:0.61;--x:0.85;animation-delay:-0.35s;animation-duration:calc(var(--beat,.6s) * 2)}
+html.terminal .teq i:nth-child(18){--l:0.18;--m:0.49;--x:0.82;animation-delay:-1.39s;animation-duration:calc(var(--beat,.6s) * 1)}
+html.terminal .teq i:nth-child(19){--l:0.19;--m:0.54;--x:0.78;animation-delay:-0.22s;animation-duration:calc(var(--beat,.6s) * 4)}
+html.terminal .teq i:nth-child(20){--l:0.37;--m:0.50;--x:0.82;animation-delay:-0.57s;animation-duration:calc(var(--beat,.6s) * 4)}
+html.terminal .teq i:nth-child(21){--l:0.39;--m:0.45;--x:0.75;animation-delay:-0.37s;animation-duration:calc(var(--beat,.6s) * 2)}
+html.terminal .teq i:nth-child(22){--l:0.15;--m:0.69;--x:0.75;animation-delay:-0.45s;animation-duration:calc(var(--beat,.6s) * 2)}
+html.terminal .teq i:nth-child(23){--l:0.25;--m:0.53;--x:0.87;animation-delay:-1.52s;animation-duration:calc(var(--beat,.6s) * 1)}
+html.terminal .teq i:nth-child(24){--l:0.26;--m:0.70;--x:0.99;animation-delay:-1.09s;animation-duration:calc(var(--beat,.6s) * 4)}
+@media (prefers-reduced-motion:reduce){html.terminal .teq i{animation:none}}
 </style>
 </head>
 <body>
@@ -923,6 +1038,7 @@ html.t-noch .sheet .bgimg{display:none}
       <button class="iconbtn" id="pFav" aria-label="Favorit"></button>
       <button class="iconbtn" id="pMore" aria-label="Mehr"></button>
     </div>
+    <div class="teq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="scrub">
       <input type="range" id="pSeek" min="0" max="1000" value="0" aria-label="Position">
       <div class="times"><span id="pCur">0:00</span><span id="pRem">-0:00</span></div>
@@ -1033,14 +1149,15 @@ applyLite();
 
 /* ---------------- Design: Aurora (neu) oder Klassisch ---------------- */
 const THEME_MAP = {hell:"steklo", welle:"volna", aurora:"volna", kz:"volna"};
-const THEMES = ["domik", "volna", "steklo", "noch", "classic"];
+const THEMES = ["domik", "volna", "steklo", "noch", "term", "termhell", "classic"];
+const isTerm = () => { const t = theme(); return t === "term" || t === "termhell"; };
 const theme = () => { if (!load("theme2")) { store("theme2", 1); if (!isLite()) store("theme", "domik"); }   // einmalig: neues Standard-Design „Domik“
   let t = load("theme"); t = THEME_MAP[t] || t; return THEMES.includes(t) ? t : (isLite() ? "classic" : "domik"); };
 function applyTheme() { const t = theme(), c = document.documentElement.classList;
   c.toggle("aurora", false); c.toggle("kz", false);
-  c.toggle("welle", t !== "classic"); c.toggle("hell", t === "domik" || t === "steklo");
+  c.toggle("welle", t !== "classic"); c.toggle("hell", t === "domik" || t === "steklo" || t === "termhell"); c.toggle("terminal", t === "term" || t === "termhell");
   THEMES.forEach(x => c.toggle("t-" + x, x === t));
-  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = {domik:"#f3ead9", steklo:"#f5f5f7", noch:"#000000", volna:"#07060c"}[t] || "#0a0a0f"; }
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = {domik:"#f3ead9", steklo:"#f5f5f7", noch:"#000000", volna:"#07060c", term:"#0a0a0a", termhell:"#ecebe4"}[t] || "#0a0a0f"; }
 function placePill() {
   const pill = document.querySelector(".tabpill"), on = document.querySelector(".tab.on");
   if (!pill || !on) return;
@@ -1065,7 +1182,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.52";
+const VERSION = "2.53";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1157,7 +1274,7 @@ const RU = {
   "Hinzufügen zu":"Добавить в", "Neue Familien-Playlist":"Новый семейный плейлист", "Erstellen":"Создать", "Speichern":"Сохранить", "Playlist umbenennen":"Переименовать плейлист",
   "Stimmung für diesen Titel":"Настроение этого трека", "Stimmung fürs ganze Album":"Настроение всего альбома", "Wer hört?":"Кто слушает?",
   "Neues Profil …":"Новый профиль …", "Dieses Profil bearbeiten …":"Изменить этот профиль …", "Neues Profil":"Новый профиль", "Profil bearbeiten":"Изменить профиль",
-  "Name":"Имя", "Bild":"Картинка", "Domik (neu)":"Домик (новое)", "Welle":"Волна", "Glas":"Стекло", "Nacht":"Ночь", "Domik – warm wie Papier, mit Schallplatte":"Домик – тёплое, как бумага, с пластинкой", "Welle – dunkel und knallig":"Волна – тёмное и яркое", "Glas – hell und edel":"Стекло – светлое и элегантное", "Nacht – schwarz mit Neon-Akzent":"Ночь – чёрное с неоновым акцентом", "Name des Titels":"Название", "Was ist neu":"Что нового", "Änderungen der letzten Updates":"Изменения последних обновлений", "Schließen":"Закрыть", "Super!":"Отлично!", "z. B. Papa":"напр. Папа", "PIN (4–8 Ziffern)":"PIN (4–8 цифр)", "Ohne PIN":"Без PIN", "•••• – leer lassen = unverändert":"•••• – оставьте пустым, чтобы не менять", "PIN entfernen":"Убрать PIN", "Versteckt":"Скрытый", "Nicht in der Profil-Liste – öffnen über „Verstecktes Profil …“":"Не виден в списке – открыть через «Скрытый профиль …»", "Verstecktes Profil …":"Скрытый профиль …", "🔐 Verstecktes Profil …":"🔐 Скрытый профиль …", "Verstecktes Profil öffnen":"Открыть скрытый профиль", "Name des Profils":"Имя профиля", "PIN":"PIN", "Öffnen":"Открыть", "Falsche PIN":"Неверный PIN", "Name oder PIN falsch":"Неверное имя или PIN", "Zu viele Versuche – bitte eine Minute warten":"Слишком много попыток – подождите минуту", "Die PIN muss aus 4 bis 8 Ziffern bestehen":"PIN должен состоять из 4–8 цифр", "Ein verstecktes Profil braucht eine PIN":"Скрытому профилю нужен PIN", "Mindestens ein Profil muss ohne PIN bleiben":"Хотя бы один профиль должен остаться без PIN", "Für dieses Profil ist die PIN nötig":"Для этого профиля нужен PIN", "Versteckt – öffnen über „Verstecktes Profil …“":"Скрыт – открыть через «Скрытый профиль …»", "Kasachstan":"Казахстан", "Kasachstan – Himmelblau und Gold, Sonne und Adler":"Казахстан – небесно-голубой и золото, солнце и орёл", "Meine Welle in Blau-Gold":"Моя волна в сине-золотом", "Farben der kasachischen Flagge":"Цвета флага Казахстана", "Design: Kasachstan":"Оформление: Казахстан", "Eigenes Emoji":"Свой эмодзи", "Emoji eintippen":"Введите эмодзи", "Farbe":"Цвет", "Anlegen":"Создать", "Löschen":"Удалить",
+  "Name":"Имя", "Bild":"Картинка", "Titel, Interpret … oder „ruhige Musik zum Kochen“":"Трек, исполнитель … или «спокойное»", "Keine doppelten Titel":"Дубликатов нет", "Terminal dunkel":"Терминал тёмный", "Terminal hell":"Терминал светлый", "Terminal – wie Fixora, dunkel":"Терминал – как Fixora, тёмное", "Terminal – wie Fixora, hell":"Терминал – как Fixora, светлое", "Domik (neu)":"Домик (новое)", "Welle":"Волна", "Glas":"Стекло", "Nacht":"Ночь", "Domik – warm wie Papier, mit Schallplatte":"Домик – тёплое, как бумага, с пластинкой", "Welle – dunkel und knallig":"Волна – тёмное и яркое", "Glas – hell und edel":"Стекло – светлое и элегантное", "Nacht – schwarz mit Neon-Akzent":"Ночь – чёрное с неоновым акцентом", "Name des Titels":"Название", "Was ist neu":"Что нового", "Änderungen der letzten Updates":"Изменения последних обновлений", "Schließen":"Закрыть", "Super!":"Отлично!", "z. B. Papa":"напр. Папа", "PIN (4–8 Ziffern)":"PIN (4–8 цифр)", "Ohne PIN":"Без PIN", "•••• – leer lassen = unverändert":"•••• – оставьте пустым, чтобы не менять", "PIN entfernen":"Убрать PIN", "Versteckt":"Скрытый", "Nicht in der Profil-Liste – öffnen über „Verstecktes Profil …“":"Не виден в списке – открыть через «Скрытый профиль …»", "Verstecktes Profil …":"Скрытый профиль …", "🔐 Verstecktes Profil …":"🔐 Скрытый профиль …", "Verstecktes Profil öffnen":"Открыть скрытый профиль", "Name des Profils":"Имя профиля", "PIN":"PIN", "Öffnen":"Открыть", "Falsche PIN":"Неверный PIN", "Name oder PIN falsch":"Неверное имя или PIN", "Zu viele Versuche – bitte eine Minute warten":"Слишком много попыток – подождите минуту", "Die PIN muss aus 4 bis 8 Ziffern bestehen":"PIN должен состоять из 4–8 цифр", "Ein verstecktes Profil braucht eine PIN":"Скрытому профилю нужен PIN", "Mindestens ein Profil muss ohne PIN bleiben":"Хотя бы один профиль должен остаться без PIN", "Für dieses Profil ist die PIN nötig":"Для этого профиля нужен PIN", "Versteckt – öffnen über „Verstecktes Profil …“":"Скрыт – открыть через «Скрытый профиль …»", "Kasachstan":"Казахстан", "Kasachstan – Himmelblau und Gold, Sonne und Adler":"Казахстан – небесно-голубой и золото, солнце и орёл", "Meine Welle in Blau-Gold":"Моя волна в сине-золотом", "Farben der kasachischen Flagge":"Цвета флага Казахстана", "Design: Kasachstan":"Оформление: Казахстан", "Eigenes Emoji":"Свой эмодзи", "Emoji eintippen":"Введите эмодзи", "Farbe":"Цвет", "Anlegen":"Создать", "Löschen":"Удалить",
   "Jedes Profil hat eigene Lieblingssongs, Playlists und Vorschläge.":"У каждого профиля свои любимые песни, плейлисты и рекомендации.",
   "Schlaf-Timer":"Таймер сна", "Timer ausschalten":"Выключить таймер", "Am Ende des Titels":"В конце трека", "Titelende":"Конец трека",
   "Wiedergabe auf":"Воспроизведение на", "Dieses Gerät":"Это устройство", "Mac mini (Lautsprecher)":"Mac mini (динамики)", "Mac mini – nur auf dem Mac verfügbar":"Mac mini — доступно только на Mac",
@@ -1330,6 +1447,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.53", ["Neues Design „Terminal“ wie in Fixora, dunkel und hell: Punktmatrix-Schrift, Equalizer im Player – unter Einstellungen → Design", "Новое оформление «Терминал» как в Fixora, тёмное и светлое: точечный шрифт, эквалайзер в плеере – Настройки → Оформление"]],
   ["2.52", ["Der Tonarm im Player wippt jetzt im Takt der Musik (Tempo aus der Klanganalyse)", "Тонарм в плеере теперь покачивается в такт музыке (темп из анализа звука)"]],
   ["2.51", ["Domik-Design: Mini-Player und untere Leiste als ein Block im warmen Latte-Ton", "Оформление «Домик»: мини-плеер и нижняя панель – единый блок тёплого цвета латте"]],
   ["2.50", ["Untere Leiste im Design „Domik“ passend zum Player: dunkles Holz, aktiver Tab in Orange", "Нижняя панель в оформлении «Домик» под стиль плеера: тёмное дерево, активная вкладка оранжевая"]],
@@ -1748,9 +1866,9 @@ function vHome() {
   gs.forEach(g => mixes += `<button class="mix" style="--h:${hue(g.name)}" data-act="mix" data-kind="genre" data-genre="${esc(g.name)}">${I.tag}<div><b>${esc(g.name)}-Mix</b><span>${plural(g.tracks.length, "Titel", "Titel")}</span></div></button>`);
   const me = meProfile();
   let h = `<div class="topbar"><button class="avatar" data-act="profiles" style="--h:${me.color}" aria-label="Profil wechseln">${me.emoji}</button><div class="tools"><button class="iconbtn glass" data-act="rescan" aria-label="Aktualisieren">${I.refresh}</button><button class="iconbtn glass" data-act="settings" aria-label="Einstellungen">${I.gear}</button></div></div>`;
-  if (theme() === "domik") { const hr = new Date().getHours(), ru = isRu(), nm = esc(me.name || "");
+  if (theme() === "domik" || isTerm()) { const hr = new Date().getHours(), ru = isRu(), nm = esc(me.name || "");
     const g = ru ? (hr < 5 ? "Доброй ночи" : hr < 12 ? "Доброе утро" : hr < 18 ? "Добрый день" : "Добрый вечер") : (hr < 5 ? "Gute Nacht" : hr < 12 ? "Guten Morgen" : hr < 18 ? "Guten Tag" : "Guten Abend");
-    h += `<div class="dgreet" translate="no"><small>${g}${nm ? ", " + nm : ""}</small><div class="dtitle">${ru ? "Что <em>сегодня</em><br>слушаем?" : "Was hören<br>wir <em>heute</em>?"}</div></div>`; }
+    h += isTerm() ? `<div class="dgreet" translate="no"><div class="dtitle">${g}</div><small>${new Date().toLocaleDateString(ru ? "ru-RU" : "de-DE", {weekday:"long", day:"numeric", month:"long"})}${nm ? " · " + nm : ""}</small></div>` : `<div class="dgreet" translate="no"><small>${g}${nm ? ", " + nm : ""}</small><div class="dtitle">${ru ? "Что <em>сегодня</em><br>слушаем?" : "Was hören<br>wir <em>heute</em>?"}</div></div>`; }
   h += waveHero();
   if (S.lib.analysis && S.lib.analysis.pending) h += `<div class="listen">${I.wave}<span>Domik hört deine Musik an</span><span class="barx"><i style="width:${Math.round(S.lib.analysis.done / Math.max(1, S.lib.analysis.total) * 100)}%"></i></span><span>${Math.round(S.lib.analysis.done / Math.max(1, S.lib.analysis.total) * 100)} %</span></div>`;
   const gk = Object.keys(S.gen || {});
@@ -1935,7 +2053,7 @@ function vSettings() {
     <h2>Klang & Darstellung</h2><div class="list">
     <button class="li" data-act="toggleBig"><span class="ico" style="--h:100">${I.text}</span><div class="meta"><div class="a">Großschrift</div><div class="b">Größere Schrift und Knöpfe</div></div><span class="switch ${isBig() ? "on" : ""}"></span></button>
     <button class="li" data-act="xfade"><span class="ico" style="--h:320">${I.wave}</span><div class="meta"><div class="a">Übergang zwischen Titeln</div><div class="b">${S.xfade ? S.xfade + " s ein-/ausblenden" : "Aus"} · nächster Titel wird vorgeladen${IS_IOS ? " (Blenden nur am Mac/PC)" : ""}</div></div><span class="chev">${I.chev}</span></button>
-    <button class="li" data-act="themeMenu"><span class="ico" style="--h:300">${I.spark}</span><div class="meta"><div class="a">Design</div><div class="b">${{domik:"Domik – warm wie Papier, mit Schallplatte", volna:"Welle – dunkel und knallig", steklo:"Glas – hell und edel", noch:"Nacht – schwarz mit Neon-Akzent", classic:"Klassisch – schlicht und sparsam"}[theme()]}</div></div><span class="chev">${I.chev}</span></button>
+    <button class="li" data-act="themeMenu"><span class="ico" style="--h:300">${I.spark}</span><div class="meta"><div class="a">Design</div><div class="b">${{domik:"Domik – warm wie Papier, mit Schallplatte", volna:"Welle – dunkel und knallig", steklo:"Glas – hell und edel", noch:"Nacht – schwarz mit Neon-Akzent", term:"Terminal – wie Fixora, dunkel", termhell:"Terminal – wie Fixora, hell", classic:"Klassisch – schlicht und sparsam"}[theme()]}</div></div><span class="chev">${I.chev}</span></button>
     ${theme() !== "kz" ? `<button class="li" data-act="toggleKzWave"><span class="ico" style="--h:190">${I.wave}</span><div class="meta"><div class="a">Meine Welle in Blau-Gold</div><div class="b">Farben der kasachischen Flagge</div></div><span class="switch ${load("kzwave") ? "on" : ""}"></span></button>` : ""}
     <button class="li" data-act="toggleLite"><span class="ico" style="--h:150">${I.phone}</span><div class="meta"><div class="a">Sparmodus für ältere iPhones</div><div class="b">${liteAuto() ? "Auf diesem iPhone empfohlen" : "Weniger Effekte, läuft flüssiger"}</div></div><span class="switch ${isLite() ? "on" : ""}"></span></button></div>
     <div class="sub" style="margin:10px 4px 0">Die Einstellungen hier gelten nur für dieses Gerät.</div>
@@ -2576,6 +2694,7 @@ function personalColors() {
 const KZCOL = ["#00AFCA", "#FEC50C", "#38D4F0"];
 const kzWave = () => theme() === "kz" || !!load("kzwave");
 function waveColors() {
+  if (isTerm()) return theme() === "term" ? ["#38bdf8", "#0ea5e9", "#7dd3fc"] : ["#1ea5f2", "#0b7fc4", "#5cc0f7"];
   if (kzWave()) return KZCOL;
   const t = T[S.queue[S.qi]];
   if (t && (S.wave.on || isPlaying())) { const m = [...trackMoods(t)]; if (m.length) { while (m.length < 3) m.push(m[0] === "focus" ? "love" : m.length === 1 ? "focus" : m[0]); return m.slice(0, 3).map(k => MOODCOL[k]); } }
@@ -3134,7 +3253,7 @@ document.addEventListener("click", async ev => {
     }
     case "reanalyze": await api("/api/analysis/restart", {}); toast("Domik hört deine Musik neu an …"); setTimeout(() => loadLib().catch(() => {}), 1500); break;
     case "openMood": push({v:"mood", mood:d.mood}); break;
-    case "themeMenu": openMenu("", [["domik", "Domik (neu)"], ["volna", "Welle"], ["steklo", "Glas"], ["noch", "Nacht"], ["classic", "Klassisch"]].map(([k, l]) => ({icon:I.spark, label:l, check:theme() === k,
+    case "themeMenu": openMenu("", [["domik", "Domik (neu)"], ["volna", "Welle"], ["steklo", "Glas"], ["noch", "Nacht"], ["term", "Terminal dunkel"], ["termhell", "Terminal hell"], ["classic", "Klassisch"]].map(([k, l]) => ({icon:I.spark, label:l, check:theme() === k,
       fn:() => { store("theme", k); applyTheme(); WAVE.cur = null; const ct = T[S.queue[S.qi]]; if (ct) setPlayerTint(ct); else setThemeColors(null, 340); render(); toast("Design: " + l, 1400); }})), "Design"); break;
     case "changelog": showChangelog(null); break;
     case "hiddenProfile": openHiddenProfile(); break;
