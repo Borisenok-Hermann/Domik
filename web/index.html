@@ -865,6 +865,15 @@ html.aurora{--dockfade:#06060a}
 .lite #bgfx{display:none}
 .aurora #bgfx{background:#06060a}
 @media (prefers-reduced-motion:reduce){#bgfx i{animation:none!important}}
+
+/* Domik: untere Leiste passend zum Mini-Player – dunkles Holz, aktiver Tab in Orange */
+html.hell.t-domik{--dockfade:#f3ead9}
+html.t-domik .tabs{background:#2a1a12!important;border:0!important;box-shadow:0 14px 34px rgba(42,26,18,.32),inset 0 1px 0 rgba(255,248,238,.06)!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+html.t-domik .tabpill{background:var(--accent)!important;box-shadow:0 6px 16px rgba(228,87,46,.45)!important}
+html.t-domik .tab{color:rgba(255,248,238,.55)!important}
+html.t-domik .tab svg{color:rgba(255,248,238,.55)!important}
+html.t-domik .tab.on,html.t-domik .tab.on svg{color:#fff8ee!important}
+html.t-domik .mini{border-radius:24px}
 /* Designs 2.48 – Vorrang vor älteren Regeln */
 html.t-domik #bgfx,html.t-steklo #bgfx,html.t-noch #bgfx{display:none}
 html.t-domik #sheet.sheet{background:#2a1a12!important}
@@ -1046,7 +1055,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.49";
+const VERSION = "2.50";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1311,6 +1320,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.50", ["Untere Leiste im Design „Domik“ passend zum Player: dunkles Holz, aktiver Tab in Orange", "Нижняя панель в оформлении «Домик» под стиль плеера: тёмное дерево, активная вкладка оранжевая"]],
   ["2.49", ["Die Schallplatte im Player dreht sich jetzt beim Abspielen", "Пластинка в плеере теперь крутится во время воспроизведения"]],
   ["2.48", ["Vier neue Designs: „Domik“ (neuer Standard, mit drehender Schallplatte), „Welle“, „Glas“ und „Nacht“ – umschalten unter Einstellungen → Design", "Четыре новых оформления: «Домик» (новое по умолчанию, с крутящейся пластинкой), «Волна», «Стекло» и «Ночь» – переключить в Настройки → Оформление"]],
   ["2.47", ["„Infos bearbeiten“ kompakter, Speichern-Knopf immer sichtbar", "«Изменить данные» компактнее, кнопка «Сохранить» всегда видна"]],
