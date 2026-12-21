@@ -763,11 +763,11 @@ html.t-domik .times{color:rgba(255,248,238,.55)}
 html.t-domik .pfoot .iconbtn,html.t-domik .pinfo .iconbtn{background:rgba(255,248,238,.08)}
 html.t-domik .pbar,html.t-domik .prog{background:rgba(255,248,238,.15)}
 html.t-domik .sheet .big{position:relative}
-html.t-domik .sheet .big .art{width:52%;max-width:min(52%,26vh);aspect-ratio:1;border-radius:50%;transform:none!important;
+html.t-domik .sheet .big .art{width:52%;max-width:min(52%,26vh);aspect-ratio:1;border-radius:50%;transform:none;will-change:transform;
   box-shadow:0 0 0 5px #1a1210,0 0 0 6px #3a2c25,0 0 0 11px #1a1210,0 0 0 12px #3a2c25,0 0 0 17px #1a1210,0 0 0 18px #3a2c25,0 0 0 23px #1a1210,0 0 0 24px #3a2c25,
     0 0 0 29px #1a1210,0 0 0 30px #3a2c25,0 0 0 35px #1a1210,0 0 0 36px #3a2c25,0 0 0 41px #1a1210,0 0 0 42px #3a2c25,0 0 0 47px #1a1210,0 0 0 48px #3a2c25,
     0 0 0 56px #150e0c,0 30px 70px 56px rgba(0,0,0,.55)!important;animation:dspin 8s linear infinite}
-html.t-domik .sheet.paused .big .art{animation-play-state:paused}
+html.t-domik .sheet.paused .big .art{animation-play-state:paused;transform:none}
 html.t-domik .sheet .big .art::after{content:"";position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#2a1a12;box-shadow:0 0 0 3px #c9b99f}
 html.t-domik .sheet .big::after{content:"";position:absolute;right:9%;top:4%;width:11px;height:44%;border-radius:6px;background:#c9b99f;transform-origin:50% 0;transform:rotate(24deg);
   box-shadow:0 6px 16px rgba(0,0,0,.4);transition:transform .8s cubic-bezier(.3,1.4,.5,1)}
@@ -1046,7 +1046,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.48";
+const VERSION = "2.49";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1311,6 +1311,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.49", ["Die Schallplatte im Player dreht sich jetzt beim Abspielen", "Пластинка в плеере теперь крутится во время воспроизведения"]],
   ["2.48", ["Vier neue Designs: „Domik“ (neuer Standard, mit drehender Schallplatte), „Welle“, „Glas“ und „Nacht“ – umschalten unter Einstellungen → Design", "Четыре новых оформления: «Домик» (новое по умолчанию, с крутящейся пластинкой), «Волна», «Стекло» и «Ночь» – переключить в Настройки → Оформление"]],
   ["2.47", ["„Infos bearbeiten“ kompakter, Speichern-Knopf immer sichtbar", "«Изменить данные» компактнее, кнопка «Сохранить» всегда видна"]],
   ["2.46", ["Kein schwarzer Balken mehr unten im Player; Design „Kasachstan“ entfernt", "Внизу плеера больше нет чёрной полосы; оформление «Казахстан» убрано"]],
