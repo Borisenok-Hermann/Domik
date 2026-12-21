@@ -143,6 +143,8 @@ h2 .link{font-size:15px;font-weight:500;color:var(--accent)}
 .badge-s svg{width:12px;height:12px}
 .dl{display:inline-block;width:14px;height:14px;color:#34c759;margin-left:5px;vertical-align:-2px}
 .form label{display:block;font-size:13px;color:var(--dim);margin:10px 4px 0}
+.tgrow{display:grid;grid-template-columns:1fr 1.6fr .9fr;gap:8px}
+.tgrow input{min-width:0}
 .form input,.form select{margin:4px 0 0}
 .days{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 .days .chip{min-width:40px;justify-content:center;padding:7px 9px}
@@ -153,7 +155,7 @@ h2 .link{font-size:15px;font-weight:500;color:var(--accent)}
 .days .chip.colsw{min-width:30px;width:30px;height:30px;padding:0;border-radius:50%;border:0;transition:transform .15s}
 .days .chip.colsw.on{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--text)}
 .menu{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-.pform .btns{position:sticky;bottom:-8px;margin:6px -8px -8px!important;padding:10px 8px 8px;background:color-mix(in srgb,var(--bg) 94%,transparent);border-radius:0 0 26px 26px;z-index:2}
+.menu .eqp.form>.btns{position:sticky;bottom:-8px;margin:6px -8px -8px!important;padding:10px 8px 8px;background:color-mix(in srgb,var(--bg) 94%,transparent);border-radius:0 0 26px 26px;z-index:2}
 .pform input{margin:4px 0 6px}
 .pform label{display:block;margin-top:6px}
 .timebig{font-size:54px;font-weight:300;letter-spacing:-.02em;background:none;border:0;color:var(--text);text-align:center;width:100%;font-family:inherit;font-variant-numeric:tabular-nums;color-scheme:dark}
@@ -890,7 +892,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.46";
+const VERSION = "2.47";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -982,7 +984,7 @@ const RU = {
   "Hinzufügen zu":"Добавить в", "Neue Familien-Playlist":"Новый семейный плейлист", "Erstellen":"Создать", "Speichern":"Сохранить", "Playlist umbenennen":"Переименовать плейлист",
   "Stimmung für diesen Titel":"Настроение этого трека", "Stimmung fürs ganze Album":"Настроение всего альбома", "Wer hört?":"Кто слушает?",
   "Neues Profil …":"Новый профиль …", "Dieses Profil bearbeiten …":"Изменить этот профиль …", "Neues Profil":"Новый профиль", "Profil bearbeiten":"Изменить профиль",
-  "Name":"Имя", "Bild":"Картинка", "Was ist neu":"Что нового", "Änderungen der letzten Updates":"Изменения последних обновлений", "Schließen":"Закрыть", "Super!":"Отлично!", "z. B. Papa":"напр. Папа", "PIN (4–8 Ziffern)":"PIN (4–8 цифр)", "Ohne PIN":"Без PIN", "•••• – leer lassen = unverändert":"•••• – оставьте пустым, чтобы не менять", "PIN entfernen":"Убрать PIN", "Versteckt":"Скрытый", "Nicht in der Profil-Liste – öffnen über „Verstecktes Profil …“":"Не виден в списке – открыть через «Скрытый профиль …»", "Verstecktes Profil …":"Скрытый профиль …", "🔐 Verstecktes Profil …":"🔐 Скрытый профиль …", "Verstecktes Profil öffnen":"Открыть скрытый профиль", "Name des Profils":"Имя профиля", "PIN":"PIN", "Öffnen":"Открыть", "Falsche PIN":"Неверный PIN", "Name oder PIN falsch":"Неверное имя или PIN", "Zu viele Versuche – bitte eine Minute warten":"Слишком много попыток – подождите минуту", "Die PIN muss aus 4 bis 8 Ziffern bestehen":"PIN должен состоять из 4–8 цифр", "Ein verstecktes Profil braucht eine PIN":"Скрытому профилю нужен PIN", "Mindestens ein Profil muss ohne PIN bleiben":"Хотя бы один профиль должен остаться без PIN", "Für dieses Profil ist die PIN nötig":"Для этого профиля нужен PIN", "Versteckt – öffnen über „Verstecktes Profil …“":"Скрыт – открыть через «Скрытый профиль …»", "Kasachstan":"Казахстан", "Kasachstan – Himmelblau und Gold, Sonne und Adler":"Казахстан – небесно-голубой и золото, солнце и орёл", "Meine Welle in Blau-Gold":"Моя волна в сине-золотом", "Farben der kasachischen Flagge":"Цвета флага Казахстана", "Design: Kasachstan":"Оформление: Казахстан", "Eigenes Emoji":"Свой эмодзи", "Emoji eintippen":"Введите эмодзи", "Farbe":"Цвет", "Anlegen":"Создать", "Löschen":"Удалить",
+  "Name":"Имя", "Bild":"Картинка", "Name des Titels":"Название", "Was ist neu":"Что нового", "Änderungen der letzten Updates":"Изменения последних обновлений", "Schließen":"Закрыть", "Super!":"Отлично!", "z. B. Papa":"напр. Папа", "PIN (4–8 Ziffern)":"PIN (4–8 цифр)", "Ohne PIN":"Без PIN", "•••• – leer lassen = unverändert":"•••• – оставьте пустым, чтобы не менять", "PIN entfernen":"Убрать PIN", "Versteckt":"Скрытый", "Nicht in der Profil-Liste – öffnen über „Verstecktes Profil …“":"Не виден в списке – открыть через «Скрытый профиль …»", "Verstecktes Profil …":"Скрытый профиль …", "🔐 Verstecktes Profil …":"🔐 Скрытый профиль …", "Verstecktes Profil öffnen":"Открыть скрытый профиль", "Name des Profils":"Имя профиля", "PIN":"PIN", "Öffnen":"Открыть", "Falsche PIN":"Неверный PIN", "Name oder PIN falsch":"Неверное имя или PIN", "Zu viele Versuche – bitte eine Minute warten":"Слишком много попыток – подождите минуту", "Die PIN muss aus 4 bis 8 Ziffern bestehen":"PIN должен состоять из 4–8 цифр", "Ein verstecktes Profil braucht eine PIN":"Скрытому профилю нужен PIN", "Mindestens ein Profil muss ohne PIN bleiben":"Хотя бы один профиль должен остаться без PIN", "Für dieses Profil ist die PIN nötig":"Для этого профиля нужен PIN", "Versteckt – öffnen über „Verstecktes Profil …“":"Скрыт – открыть через «Скрытый профиль …»", "Kasachstan":"Казахстан", "Kasachstan – Himmelblau und Gold, Sonne und Adler":"Казахстан – небесно-голубой и золото, солнце и орёл", "Meine Welle in Blau-Gold":"Моя волна в сине-золотом", "Farben der kasachischen Flagge":"Цвета флага Казахстана", "Design: Kasachstan":"Оформление: Казахстан", "Eigenes Emoji":"Свой эмодзи", "Emoji eintippen":"Введите эмодзи", "Farbe":"Цвет", "Anlegen":"Создать", "Löschen":"Удалить",
   "Jedes Profil hat eigene Lieblingssongs, Playlists und Vorschläge.":"У каждого профиля свои любимые песни, плейлисты и рекомендации.",
   "Schlaf-Timer":"Таймер сна", "Timer ausschalten":"Выключить таймер", "Am Ende des Titels":"В конце трека", "Titelende":"Конец трека",
   "Wiedergabe auf":"Воспроизведение на", "Dieses Gerät":"Это устройство", "Mac mini (Lautsprecher)":"Mac mini (динамики)", "Mac mini – nur auf dem Mac verfügbar":"Mac mini — доступно только на Mac",
@@ -1154,6 +1156,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.47", ["„Infos bearbeiten“ kompakter, Speichern-Knopf immer sichtbar", "«Изменить данные» компактнее, кнопка «Сохранить» всегда видна"]],
   ["2.46", ["Kein schwarzer Balken mehr unten im Player; Design „Kasachstan“ entfernt", "Внизу плеера больше нет чёрной полосы; оформление «Казахстан» убрано"]],
   ["2.45", ["Genre-Kacheln zeigen jetzt passende Album-Cover; doppelte Genres (z. B. Pop/Поп) werden zusammengefasst", "Плитки жанров теперь с обложками альбомов; одинаковые жанры (напр. Pop/Поп) объединены"]],
   ["2.44", ["Fehler behoben: Startseite und Meine Welle wurden verschoben angezeigt", "Исправлено: главная страница и Моя волна отображались со сдвигом"]],
@@ -2133,14 +2136,15 @@ async function openReview(year) {
 }
 
 /* ================= Infos bearbeiten (Tag-Editor) ================= */
-const TAGF = [["title","Titel"],["artist","Interpret"],["album","Album"],["albumartist","Album-Interpret"],["year","Jahr"],["genre","Genre"],["track","Titel-Nr."]];
+const TAGF = [["title","Name des Titels"],["artist","Interpret"],["album","Album"],["albumartist","Album-Interpret"],["year","Jahr"],["genre","Genre"],["track","Titel-Nr."]];
 async function waitScan() { for (let i = 0; i < 60; i++) { await new Promise(r => setTimeout(r, 900)); try { const st = await (await fetch("/api/status")).json(); if (!st.scanning) break; } catch (e) {} } await loadLib(); }
 function editTrack(id) {
   const t = T[id]; if (!t) return;
   const a = A[t.albumId] || {}, ov = S.user.overrides[id] || {};
   const val = {title:t.title, artist:t.artist, album:t.album, albumartist:a.artist, year:t.year || a.year || "", genre:t.genre || "", track:t.track || ""};
   const o = openMenu("", [{html:`<div class="eqp form"><div class="eqh"><b>Infos bearbeiten</b></div>
-    ${TAGF.map(([k, l]) => `<label>${l}</label><input data-f="${k}" value="${esc(val[k])}" ${k === "year" || k === "track" ? 'inputmode="numeric"' : ""}>`).join("")}
+    ${TAGF.slice(0, 4).map(([k, l]) => `<label>${l}</label><input data-f="${k}" value="${esc(val[k])}">`).join("")}
+    <div class="tgrow">${TAGF.slice(4).map(([k, l]) => `<div><label>${l}</label><input data-f="${k}" value="${esc(val[k])}" ${k === "year" || k === "track" ? 'inputmode="numeric"' : ""}></div>`).join("")}</div>
     <div class="sub" style="margin:10px 4px 0;font-size:12.5px">Die Änderung speichert Domik auf dem Mac – deine Originaldatei bleibt unverändert.</div>
     <div class="btns">${Object.keys(ov).length ? `<button class="btn" id="tgReset">Zurücksetzen</button>` : ""}<button class="btn solid" id="tgOk">Speichern</button></div></div>`}]);
   o.querySelector("#tgOk").onclick = async () => {
