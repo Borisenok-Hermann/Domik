@@ -866,14 +866,19 @@ html.aurora{--dockfade:#06060a}
 .aurora #bgfx{background:#06060a}
 @media (prefers-reduced-motion:reduce){#bgfx i{animation:none!important}}
 
-/* Domik: untere Leiste passend zum Mini-Player – dunkles Holz, aktiver Tab in Orange */
+/* Domik: Mini-Player und Leiste als ein Block in Latte-Ton, aktiver Tab orange mit Strich */
 html.hell.t-domik{--dockfade:#f3ead9}
-html.t-domik .tabs{background:#2a1a12!important;border:0!important;box-shadow:0 14px 34px rgba(42,26,18,.32),inset 0 1px 0 rgba(255,248,238,.06)!important;-webkit-backdrop-filter:none;backdrop-filter:none}
-html.t-domik .tabpill{background:var(--accent)!important;box-shadow:0 6px 16px rgba(228,87,46,.45)!important}
-html.t-domik .tab{color:rgba(255,248,238,.55)!important}
-html.t-domik .tab svg{color:rgba(255,248,238,.55)!important}
-html.t-domik .tab.on,html.t-domik .tab.on svg{color:#fff8ee!important}
-html.t-domik .mini{border-radius:24px}
+html.t-domik .dock{gap:0}
+html.t-domik .mini{border-radius:28px 28px 0 0!important;width:min(100%,430px);padding-bottom:10px;background:#e4ceb8!important;color:#2a1a12!important;box-shadow:none!important;border:0!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+html.t-domik .mini .a,html.t-domik .mini .t1,html.t-domik .mini svg,html.t-domik .mini b{color:#2a1a12!important}
+html.t-domik .mini .b,html.t-domik .mini .t2,html.t-domik .mini span{color:rgba(42,26,18,.58)!important}
+html.t-domik .mini .mprog,html.t-domik .mini .bar{background:rgba(42,26,18,.12)}
+html.t-domik .tabs{background:#e4ceb8!important;border-radius:0 0 28px 28px!important;margin-top:-1px;border:0!important;border-top:1px solid rgba(42,26,18,.1)!important;
+  box-shadow:0 18px 40px rgba(120,80,50,.28)!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+html.t-domik .tab,html.t-domik .tab svg{color:rgba(42,26,18,.55)!important}
+html.t-domik .tabpill{background:transparent!important;box-shadow:none!important}
+html.t-domik .tabpill::after{content:"";position:absolute;left:50%;bottom:3px;width:22px;height:4px;margin-left:-11px;border-radius:2px;background:#e4572e}
+html.t-domik .tab.on,html.t-domik .tab.on svg{color:#e4572e!important}
 /* Designs 2.48 – Vorrang vor älteren Regeln */
 html.t-domik #bgfx,html.t-steklo #bgfx,html.t-noch #bgfx{display:none}
 html.t-domik #sheet.sheet{background:#2a1a12!important}
@@ -1055,7 +1060,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.50";
+const VERSION = "2.51";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1320,6 +1325,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.51", ["Domik-Design: Mini-Player und untere Leiste als ein Block im warmen Latte-Ton", "Оформление «Домик»: мини-плеер и нижняя панель – единый блок тёплого цвета латте"]],
   ["2.50", ["Untere Leiste im Design „Domik“ passend zum Player: dunkles Holz, aktiver Tab in Orange", "Нижняя панель в оформлении «Домик» под стиль плеера: тёмное дерево, активная вкладка оранжевая"]],
   ["2.49", ["Die Schallplatte im Player dreht sich jetzt beim Abspielen", "Пластинка в плеере теперь крутится во время воспроизведения"]],
   ["2.48", ["Vier neue Designs: „Domik“ (neuer Standard, mit drehender Schallplatte), „Welle“, „Glas“ und „Nacht“ – umschalten unter Einstellungen → Design", "Четыре новых оформления: «Домик» (новое по умолчанию, с крутящейся пластинкой), «Волна», «Стекло» и «Ночь» – переключить в Настройки → Оформление"]],
