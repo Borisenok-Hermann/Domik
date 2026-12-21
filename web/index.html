@@ -772,6 +772,11 @@ html.t-domik .sheet .big .art::after{content:"";position:absolute;left:50%;top:5
 html.t-domik .sheet .big::after{content:"";position:absolute;right:9%;top:4%;width:11px;height:44%;border-radius:6px;background:#c9b99f;transform-origin:50% 0;transform:rotate(24deg);
   box-shadow:0 6px 16px rgba(0,0,0,.4);transition:transform .8s cubic-bezier(.3,1.4,.5,1)}
 html.t-domik .sheet.paused .big::after{transform:rotate(6deg)}
+html.t-domik .sheet:not(.paused) .big::after{animation:armbeat var(--beat,.6s) cubic-bezier(.3,0,.3,1) infinite}
+html.t-domik .sheet:not(.paused) .big::before{animation:headbeat var(--beat,.6s) cubic-bezier(.3,0,.3,1) infinite}
+@keyframes armbeat{0%,100%{transform:rotate(24deg)}14%{transform:rotate(calc(24deg - var(--amp,2.4deg)))}40%{transform:rotate(calc(24deg + var(--amp,2.4deg) * .25))}}
+@keyframes headbeat{0%,100%{transform:scale(1)}14%{transform:scale(1.16)}45%{transform:scale(.97)}}
+@media (prefers-reduced-motion:reduce){html.t-domik .sheet .big::after,html.t-domik .sheet .big::before{animation:none!important}}
 html.t-domik .sheet .big::before{content:"";position:absolute;right:calc(9% - 11px);top:calc(4% - 16px);width:32px;height:32px;border-radius:50%;background:var(--accent);z-index:1}
 html.t-domik .sheet .ctrls .main{background:var(--accent);color:#fff8ee;border-radius:28px;transform:rotate(-6deg);box-shadow:0 14px 30px rgba(228,87,46,.4)!important}
 html.t-domik .sheet .ctrls .main svg{color:#fff8ee}
@@ -1060,7 +1065,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.51";
+const VERSION = "2.52";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1325,6 +1330,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.52", ["Der Tonarm im Player wippt jetzt im Takt der Musik (Tempo aus der Klanganalyse)", "Тонарм в плеере теперь покачивается в такт музыке (темп из анализа звука)"]],
   ["2.51", ["Domik-Design: Mini-Player und untere Leiste als ein Block im warmen Latte-Ton", "Оформление «Домик»: мини-плеер и нижняя панель – единый блок тёплого цвета латте"]],
   ["2.50", ["Untere Leiste im Design „Domik“ passend zum Player: dunkles Holz, aktiver Tab in Orange", "Нижняя панель в оформлении «Домик» под стиль плеера: тёмное дерево, активная вкладка оранжевая"]],
   ["2.49", ["Die Schallplatte im Player dreht sich jetzt beim Abspielen", "Пластинка в плеере теперь крутится во время воспроизведения"]],
@@ -2850,6 +2856,13 @@ function updatePlayerUI() {
     setPlayerTint(t);
   }
   $("#pT").textContent = t.title; $("#pA").textContent = t.artist + " — " + t.album;
+  if (S._beatT !== t.id) {   // Tonarm wippt im Takt: Tempo (BPM) und Energie aus der Klanganalyse
+    S._beatT = t.id; const f = t.f ? feat(t.f) : null; let bpm = f && f[0] > 40 ? f[0] : 100;
+    while (bpm > 150) bpm /= 2; while (bpm < 60) bpm *= 2;
+    const sh = $("#sheet"); sh.style.setProperty("--beat", (60 / bpm).toFixed(3) + "s");
+    sh.style.setProperty("--amp", (f ? 1.6 + 2.6 * Math.min(1, Math.max(0, f[1])) : 2.4).toFixed(2) + "deg");
+    sh.classList.remove("beatsync"); void sh.offsetWidth; sh.classList.add("beatsync");
+  }
   $("#pFav").innerHTML = FAV.has(t.id) ? I.heartF : I.heart; $("#pFav").classList.toggle("on", FAV.has(t.id));
   $("#pMore").innerHTML = I.more;
   $("#pDis").innerHTML = I.thumbDown; $("#pDis").classList.remove("hidden");
