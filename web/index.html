@@ -1171,7 +1171,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.57";
+const VERSION = "2.58";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1436,6 +1436,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.58", ["Musik läuft weiter, wenn du Domik nach längerer Zeit aus dem Hintergrund holst", "Музыка продолжает играть, когда вы возвращаетесь в Domik из фона спустя время"]],
   ["2.57", ["Lange Titel und Interpreten laufen im Player und Mini-Player als Laufschrift durch", "Длинные названия и исполнители прокручиваются бегущей строкой в плеере и мини-плеере"]],
   ["2.56", ["Sperrbildschirm: Pfeile für vorheriger/nächster Titel statt der runden Spul-Knöpfe (bei Hörspielen bleibt Spulen)", "Экран блокировки: стрелки «назад/вперёд» по трекам вместо круглых кнопок перемотки (для аудиоспектаклей перемотка остаётся)"]],
   ["2.55", ["Terminal: acht Akzentfarben zur Auswahl (Einstellungen → Akzentfarbe); Markierung in der unteren Leiste sitzt wieder richtig", "Терминал: восемь цветов акцента на выбор (Настройки → Цвет акцента); выделение в нижней панели снова на месте"]],
@@ -2883,13 +2884,13 @@ function saveResume(done) {
 function next(auto) {
   if (!S.queue.length) return;
   if (auto) { countPlay(); saveResume(true); }
-  if (auto && S.sleepEnd) { S.sleepEnd = false; audio.pause(); toast("Schlaf-Timer: gute Nacht 🌙"); updateTimerUI(); return; }
+  if (auto && S.sleepEnd) { S.sleepEnd = false; stopAudio(); toast("Schlaf-Timer: gute Nacht 🌙"); updateTimerUI(); return; }
   if (S.remote && !auto) { if (S.qi < S.queue.length - 1) { S.qi++; macCmd({cmd:"next"}); } updatePlayerUI(); return; }
   if (auto && S.repeat === "one") { audio.currentTime = 0; audio.play(); counted = false; return; }
   if (!auto) saveResume();
   if (S.qi < S.queue.length - 1) S.qi++;
   else if (S.repeat === "all" || !auto) S.qi = 0;
-  else { audio.pause(); audio.currentTime = 0; updatePlayerUI(); return; }
+  else { stopAudio(); audio.currentTime = 0; updatePlayerUI(); return; }
   loadTrack(true);
 }
 function prev() {
@@ -2900,7 +2901,7 @@ function prev() {
 function skip(sec) { if (S.remote) return; audio.currentTime = Math.max(0, Math.min((audio.duration || 0) - 1, audio.currentTime + sec)); }
 function toggle() {
   if (S.remote) { macCmd({cmd: S.mac && S.mac.id ? (S.mac.paused ? "resume" : "pause") : "play", ids:S.queue.slice(S.qi, S.qi + 300), index:0}); return; }
-  if (!audio.src) return; audio.paused ? audio.play() : audio.pause();
+  if (!audio.src) return; audio.paused ? audio.play() : stopAudio();
 }
 /* Sanftes Ein-/Ausblenden (am Mac/PC – auf dem iPhone lässt Safari die Lautstärke nicht ändern) */
 let fadeTimer = null;
@@ -2936,7 +2937,7 @@ async function outputMenu() {
 function setRemote(on) {
   if (on === S.remote) return;
   if (on) {
-    audio.pause(); S.remote = true; toast("Spielt jetzt am Mac mini", 1800);
+    stopAudio(); S.remote = true; toast("Spielt jetzt am Mac mini", 1800);
     if (S.queue[S.qi]) loadTrack(true);
   } else {
     S.remote = false; macCmd({cmd:"stop"}); S.mac = null; toast("Spielt wieder auf diesem Gerät", 1800);
@@ -3169,7 +3170,7 @@ function updateTimerUI() {
   b.classList.toggle("on", !!label);
 }
 setInterval(() => {
-  if (S.sleepAt && Date.now() >= S.sleepAt) { S.sleepAt = 0; audio.pause(); toast("Schlaf-Timer: gute Nacht 🌙"); }
+  if (S.sleepAt && Date.now() >= S.sleepAt) { S.sleepAt = 0; stopAudio(); toast("Schlaf-Timer: gute Nacht 🌙"); }
   if (S.sleepAt || S.sleepEnd) updateTimerUI();
 }, 5000);
 
@@ -3178,6 +3179,37 @@ if (window.WebKitPlaybackTargetAvailabilityEvent) {
   audio.addEventListener("webkitplaybacktargetavailabilitychanged", e => $("#pAir").classList.toggle("hidden", e.availability !== "available"));
 }
 $("#pAir").onclick = () => { try { audio.webkitShowPlaybackTargetPicker(); } catch (e) { toast("AirPlay nicht verfügbar"); } };
+
+/* ---- Weiterspielen, wenn iOS die Musik beim Zurückholen der App unterbricht ----
+   Nur wenn die Pause nicht vom Nutzer kam und genau beim Wechsel in den Vordergrund passiert ist.
+   Anrufe oder abgezogene Kopfhörer zwischendurch lösen das nicht aus. */
+const BG = {vis:0, cut:0, user:true, beat:0, busy:false};
+function stopAudio() { BG.user = true; store("beat", 0); audio.pause(); }
+function diag(what) { api("/api/diag", {what}).catch(() => {}); }
+audio.addEventListener("playing", () => { BG.user = false; BG.pending = false; BG.cut = 0; });
+audio.addEventListener("timeupdate", () => { const n = Date.now(); if (!audio.paused && !S.remote && n - BG.beat > 2000) { BG.beat = n; store("beat", {at:n, id:S.queue[S.qi], t:audio.currentTime}); } });
+audio.addEventListener("pause", () => { if (BG.user || audio.ended) return; BG.cut = Date.now(); if (!document.hidden && BG.cut - BG.vis < 5000) resumeAfterBg(); });
+async function resumeAfterBg() {
+  if (BG.busy || BG.user || S.remote) return; BG.busy = true;
+  try {
+    for (const wait of [250, 700, 1500]) {
+      await new Promise(r => setTimeout(r, wait));
+      if (BG.user || document.hidden) return;
+      if (!audio.paused) { const p = audio.currentTime; await new Promise(r => setTimeout(r, 900)); if (audio.paused || audio.currentTime !== p) { if (!audio.paused) return; } }
+      try { await audio.play(); diag("Ton war beim Zurückholen unterbrochen – läuft weiter"); return; } catch (e) {}
+    }
+    diag("Ton war beim Zurückholen unterbrochen – Fortsetzen nicht möglich");
+  } finally { BG.busy = false; }
+}
+function cameBack() {
+  if (document.hidden) return; BG.vis = Date.now();
+  if (S.remote || BG.user) return;
+  if (audio.paused) { if (BG.pending || BG.cut && BG.vis - BG.cut < 3000) resumeAfterBg(); return; }
+  // spielt angeblich, steht aber: Titel an derselben Stelle neu laden
+  const p = audio.currentTime, id = S.queue[S.qi];
+  setTimeout(() => { if (!document.hidden && !audio.paused && !BG.user && id === S.queue[S.qi] && audio.currentTime === p && !audio.seeking) { diag("Ton hing beim Zurückholen – Titel neu geladen"); loadTrack(true, p); } }, 3500);
+}
+document.addEventListener("visibilitychange", cameBack); addEventListener("pageshow", cameBack);
 
 /* ---- Sperrbildschirm ---- */
 function setMediaSession(t) {
@@ -3193,7 +3225,7 @@ function setMediaButtons() {
   const ms = navigator.mediaSession, t = T[S.queue[S.qi]], spoken = !!t && isSpoken(t);
   const on = (k, f) => { try { ms.setActionHandler(k, f); } catch (e) {} };
   on("play", () => S.remote ? toggle() : audio.play());
-  on("pause", () => S.remote ? toggle() : audio.pause());
+  on("pause", () => S.remote ? toggle() : stopAudio());
   on("seekbackward", spoken ? () => skip(-15) : null);
   on("seekforward", spoken ? () => skip(30) : null);
   on("previoustrack", spoken ? null : () => prev());
@@ -3211,7 +3243,12 @@ function restorePlayer() {
   S.qi = Math.max(0, S.queue.indexOf(curId)); S.shuffle = !!p.shuffle; S.repeat = p.repeat || "off"; S.origin = (p.origin || []).filter(id => T[id]);
   // Bei Zufall die restliche Reihenfolge beim Start neu mischen, sonst kommen nach jedem Neustart dieselben Titel in derselben Folge
   if (S.shuffle) { const cur = S.queue[S.qi]; S.queue = [...S.queue.slice(0, S.qi), cur, ...shuffled(S.queue.slice(S.qi + 1))]; S.qi = S.queue.indexOf(cur); }
-  loadTrack(false, p.t || 0);
+  // iOS hat die Seite neu geladen, während Musik lief (Lebenszeichen wenige Sekunden alt): an derselben Stelle weiterspielen
+  const b = load("beat");
+  if (b && b.at && Date.now() - b.at < 12000 && b.id === S.queue[S.qi]) {
+    BG.user = false; BG.pending = true; loadTrack(true, b.t + (Date.now() - b.at) / 1000); diag("Seite wurde von iOS neu geladen – Musik wird fortgesetzt");
+    setTimeout(() => { if (audio.paused) resumeAfterBg(); }, 1500);
+  } else loadTrack(false, p.t || 0);
 }
 
 audio.addEventListener("play", updatePlayerUI);

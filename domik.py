@@ -40,7 +40,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "Domik"
-VERSION = "2.57"
+VERSION = "2.58"
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = os.path.join(HERE, "web")
 
@@ -2275,6 +2275,9 @@ class Handler(BaseHTTPRequestHandler):
         if m:
             res = USER.handle(m.group(1), self.read_body(), self.profile())
             return self.send_json(res) if res is not None else self.not_found()
+        if path == "/api/diag":
+            log("App:", re.sub(r"[^\w .,:;()/–-]", "", str(self.read_body().get("what") or ""))[:120])
+            return self.send_json({"ok": True})
         if path == "/api/profile/unlock":
             return self.send_json(USER.unlock(self.read_body(), self.client_address[0]))
         m = re.match(r"^/api/profile/(create|update|delete)$", path)
