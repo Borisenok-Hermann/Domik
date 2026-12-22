@@ -790,7 +790,7 @@ html.t-volna .wplay svg{width:40px;height:40px}
 html.t-volna .tab.on svg,html.t-volna .tab.on{color:#ff3d7f}
 html.t-volna .gcover,html.t-volna .art,html.t-volna .tile .art{border-radius:22px}
 html.t-volna .sheet .pinfo .meta{display:flex;flex-direction:column-reverse}
-html.t-volna .sheet .meta .b{font-size:clamp(30px,9vw,40px);font-weight:900;letter-spacing:-.04em;line-height:1;color:#fff;margin-bottom:6px}
+html.t-volna .sheet .meta .b{font-size:clamp(30px,9vw,40px);font-weight:900;letter-spacing:-.04em;line-height:1.12;color:#fff;margin-bottom:6px}
 html.t-volna .sheet .meta .a{font-size:18px;font-weight:600;opacity:.85}
 html.t-volna .sheet .ctrls .main{width:88px;height:88px;box-shadow:0 0 0 12px rgba(255,255,255,.16)!important}
 html.t-volna .sheet .big .art{border-radius:26px}
@@ -889,13 +889,14 @@ html.t-domik #sheet.sheet{background:#2a1a12!important}
 html.t-domik .wsub{background:none!important;box-shadow:none!important;padding:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html.t-steklo .wsub{background:rgba(255,255,255,.22)!important;color:#fff!important}
 html.t-noch .wsub{background:rgba(255,255,255,.12)!important}
-html.t-volna .sheet .meta .b{white-space:normal!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 html.t-noch #sheet.sheet{background:linear-gradient(180deg,color-mix(in srgb,var(--c1,#8a3b1e) 70%,#000) 0%,color-mix(in srgb,var(--c1,#8a3b1e) 30%,#000) 45%,#000 85%)!important}
 html.t-noch .sheet .bgimg{display:none}
 
 
 /* ---------- E · Terminal: wie Fixora – Punktmatrix, Schreibmaschine, blaue Eckwinkel ---------- */
 @font-face{font-family:DomikDot;src:url(data:font/woff2;base64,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) format("woff2");font-display:block}
+.mq{display:inline-block;white-space:nowrap}
+.runs{text-overflow:clip!important;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent)}
 .teq{display:none}
 html.terminal{--accent:var(--ta,#38bdf8);--acc2:var(--ta,#38bdf8);--bg:#0a0a0a;--card:#101010;--text:#ecebe6;--dim:#9a978d;--dim2:#6f6c63;--line:#262626;--edge:#2a2a2a;--p2:#171717;--dots:rgba(255,255,255,.07);--scan:rgba(0,0,0,.26);--dockfade:#0a0a0a;
   --mono:ui-monospace,"SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace;--dot:DomikDot,ui-monospace,Menlo,monospace;--glow:0 0 18px -5px var(--accent);
@@ -1170,7 +1171,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.56";
+const VERSION = "2.57";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1435,6 +1436,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.57", ["Lange Titel und Interpreten laufen im Player und Mini-Player als Laufschrift durch", "Длинные названия и исполнители прокручиваются бегущей строкой в плеере и мини-плеере"]],
   ["2.56", ["Sperrbildschirm: Pfeile für vorheriger/nächster Titel statt der runden Spul-Knöpfe (bei Hörspielen bleibt Spulen)", "Экран блокировки: стрелки «назад/вперёд» по трекам вместо круглых кнопок перемотки (для аудиоспектаклей перемотка остаётся)"]],
   ["2.55", ["Terminal: acht Akzentfarben zur Auswahl (Einstellungen → Akzentfarbe); Markierung in der unteren Leiste sitzt wieder richtig", "Терминал: восемь цветов акцента на выбор (Настройки → Цвет акцента); выделение в нижней панели снова на месте"]],
   ["2.54", ["Terminal: Der Equalizer im Player bewegt sich jetzt zur echten Musik – Bässe links, Höhen rechts", "Терминал: эквалайзер в плеере теперь движется под настоящую музыку – басы слева, высокие справа"]],
@@ -2957,7 +2959,7 @@ function updatePlayerUI() {
   if (!t) return;
   const playing = isPlaying(), spoken = isSpoken(t);
   $("#miniArt").outerHTML = smallAlbumArt(t.albumId).replace('class="art', 'id="miniArt" class="art');
-  $("#miniT").textContent = t.title; $("#miniA").textContent = t.artist;
+  marquee($("#miniT"), t.title); marquee($("#miniA"), t.artist);
   $("#miniPlay").innerHTML = playing ? I.pause : I.play; $("#miniNext").innerHTML = I.next;
   if (S._pArt !== t.albumId) {
     S._pArt = t.albumId;
@@ -2966,7 +2968,7 @@ function updatePlayerUI() {
     $("#pBg").style.backgroundImage = hasCov ? `url('${coverUrl(t.albumId, 160)}')` : `linear-gradient(145deg,hsl(${hue(t.album + t.artist)} 70% 45%),#111)`;
     setPlayerTint(t);
   }
-  $("#pT").textContent = t.title; $("#pA").textContent = t.artist + " — " + t.album;
+  marquee($("#pT"), t.title); marquee($("#pA"), t.artist + " — " + t.album);
   if (S._beatT !== t.id) {   // Tonarm wippt im Takt: Tempo (BPM) und Energie aus der Klanganalyse
     S._beatT = t.id; const f = t.f ? feat(t.f) : null; let bpm = f && f[0] > 40 ? f[0] : 100;
     while (bpm > 150) bpm /= 2; while (bpm < 60) bpm *= 2;
@@ -3025,6 +3027,26 @@ function setPlayerTint(t) {
   } catch (e) {} };
   img.src = coverUrl(t.albumId, 160);
 }
+
+/* ---- Laufschrift: zu lange Titel laufen durch, kurze bleiben stehen ---- */
+function marquee(el, text) { if (el._mt === text) return; el._mt = text; marqueeFit(el); }
+function marqueeFit(el) {
+  if (el._mt == null) return;
+  if (el._ma) { el._ma.cancel(); el._ma = null; }
+  el.classList.remove("runs"); el.textContent = "";
+  const x = document.createElement("bdi"); x.className = "mq"; x.textContent = el._mt; el.appendChild(x);
+  const cw = el._mw = el.clientWidth;
+  if (!cw || getComputedStyle(el).whiteSpace !== "nowrap" || !x.animate) return;
+  const w = x.getBoundingClientRect().width / (el.getBoundingClientRect().width / el.offsetWidth || 1);
+  if (w <= cw + 1) return;
+  const gap = 44, dist = w + gap, wait = 2200, dur = wait + dist / 36 * 1000;
+  const y = document.createElement("bdi"); y.textContent = el._mt; y.style.marginLeft = gap + "px"; y.setAttribute("aria-hidden", "true"); x.appendChild(y);
+  el.classList.add("runs");
+  el._ma = x.animate([{transform:"translateX(0)", offset:0}, {transform:"translateX(0)", offset:wait / dur}, {transform:`translateX(${-dist}px)`, offset:1}], {duration:dur, iterations:Infinity});
+}
+const MQ = ["#pT", "#pA", "#miniT", "#miniA"].map(q => $(q));
+if (window.ResizeObserver) { const ro = new ResizeObserver(es => es.forEach(e => { if (Math.abs((e.target._mw || 0) - e.target.clientWidth) > 1) marqueeFit(e.target); })); MQ.forEach(e => ro.observe(e)); }
+new MutationObserver(() => requestAnimationFrame(() => MQ.forEach(marqueeFit))).observe(document.documentElement, {attributes:true, attributeFilter:["class"]});   // Design gewechselt
 
 /* ---- Punktmatrix-Equalizer (Design Terminal): folgt den vorab auf dem Mac berechneten Tonbereichen ---- */
 const EQ = {raf:0, id:null, data:null, cache:new Map(), v:new Float32Array(20), pk:new Float32Array(20), t0:0, c0:-1, last:0};
