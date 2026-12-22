@@ -40,7 +40,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "Domik"
-VERSION = "2.58"
+VERSION = "2.59"
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = os.path.join(HERE, "web")
 
@@ -994,6 +994,38 @@ class Spectrum:
             last = hi
         self.win = [0.5 - 0.5 * math.cos(2 * math.pi * i / self.N) for i in range(self.N)]
 
+    def profile(self, x):
+        """Klangprofil: Pegel und Bewegung in 20 Tonbereichen, aus drei Ausschnitten. 40 Zeichen."""
+        rows, n = [], len(x)
+        if n < SR * 6:
+            return ""
+        for part in (0.22, 0.48, 0.74):
+            i = int(n * part)
+            for _ in range(42):
+                a, b = x[i:i + self.N], x[i + 1400:i + 1400 + self.N]
+                if len(b) < self.N:
+                    break
+                z = _fft([complex(u * w, v * w) for u, v, w in zip(a, b, self.win)])
+                ra, rb = [], []
+                for lo, hi in self.bins:
+                    pa = pb = 0.0
+                    for k in range(lo, hi):
+                        c, d = z[k], z[self.N - k].conjugate()
+                        u, v = c + d, c - d
+                        pa += u.real * u.real + u.imag * u.imag
+                        pb += v.real * v.real + v.imag * v.imag
+                    ra.append(10 * math.log10(pa / (hi - lo) + 1))
+                    rb.append(10 * math.log10(pb / (hi - lo) + 1))
+                rows += [ra, rb]
+                i += 2800
+        if len(rows) < 40:
+            return ""
+        mean = [sum(r[b] for r in rows) / len(rows) for b in range(self.BANDS)]
+        dev = [math.sqrt(sum((r[b] - mean[b]) ** 2 for r in rows) / len(rows)) for b in range(self.BANDS)]
+        mid = sum(mean) / self.BANDS
+        q = lambda v: chr(48 + max(0, min(63, int(round(v)))))
+        return "".join(q(32 + (m - mid)) for m in mean) + "".join(q(d * 3) for d in dev)
+
     def compute(self, x):
         frames = int(len(x) / SR * self.FPS)
         rows = []
@@ -1057,6 +1089,67 @@ class Spectrum:
 
 
 SPECTRUM = Spectrum()
+
+
+class SoundProfiles:
+    """Erstellt im Hintergrund ein Klangprofil je Titel – Grundlage für „Ähnlich wie deine Lieblinge“."""
+
+    def __init__(self):
+        self.file = os.path.join(DATA_DIR, "klangprofile.json")
+        try:
+            with open(self.file, encoding="utf-8") as fh:
+                self.data = json.load(fh)
+        except Exception:
+            self.data = {}
+        self.lock = threading.Lock()
+        threading.Thread(target=self._worker, daemon=True).start()
+
+    def _save(self):
+        with self.lock:
+            d = dict(self.data)
+        tmp = self.file + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(d, fh)
+        os.replace(tmp, self.file)
+
+    def view(self, lib):
+        with lib.lock:
+            keys = dict(lib.keys)
+        with self.lock:
+            p = {t: self.data[k] for t, k in keys.items() if self.data.get(k)}
+            done = sum(1 for k in keys.values() if k in self.data)
+        return {"p": p, "done": done, "total": len(keys)}
+
+    def _worker(self):
+        said = False
+        while True:
+            time.sleep(5)
+            a = ANALYZER
+            if not a or not a.lib or not a.enabled or not a.available or a.jobs:
+                continue
+            with a.lib.lock:
+                jobs = [(k, a.lib.files[t]) for t, k in a.lib.keys.items() if k not in self.data and t in a.lib.files]
+            if not jobs:
+                continue
+            if not said or len(jobs) > 50:
+                log("Klangprofile: %d Titel werden im Hintergrund verglichen …" % len(jobs))
+                said = True
+            for i, (key, path) in enumerate(jobs):
+                if not a.enabled or a.jobs:
+                    break
+                try:
+                    x = decode_mono(path)
+                    res = SPECTRUM.profile(x) if x is not None else ""
+                except Exception:
+                    res = ""
+                with self.lock:
+                    self.data[key] = res
+                if i % 25 == 24:
+                    self._save()
+                time.sleep(0.15)
+            else:
+                log("Klangprofile fertig.")
+            self._save()
 
 
 class Analyzer:
@@ -2066,6 +2159,7 @@ class Enricher:
 ONLINE = None
 USER = None
 ANALYZER = None
+PROFILES = None
 LYRICS = None
 ENRICH = None
 MAC = None
@@ -2190,6 +2284,8 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/user":
             return self.send_json(USER.view(self.profile()))
         q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+        if path == "/api/klang":
+            return self.send_json(PROFILES.view(self.lib))
         m = re.match(r"^/api/spectrum/([0-9a-f]+)$", path)
         if m:
             with self.lib.lock:
@@ -2631,9 +2727,10 @@ def main():
         print("  Ist iCloud Drive auf diesem Mac eingeschaltet?\n")
         sys.exit(1)
 
-    global ONLINE, USER, ANALYZER, LYRICS, MAC, ALARM, ENRICH
+    global ONLINE, USER, ANALYZER, PROFILES, LYRICS, MAC, ALARM, ENRICH
     ONLINE = OnlineCovers()
     ANALYZER = Analyzer()
+    PROFILES = SoundProfiles()
     LYRICS = Lyrics()
     ENRICH = Enricher()
     MAC = MacPlayer()
