@@ -1170,7 +1170,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.55";
+const VERSION = "2.56";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1435,6 +1435,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.56", ["Sperrbildschirm: Pfeile für vorheriger/nächster Titel statt der runden Spul-Knöpfe (bei Hörspielen bleibt Spulen)", "Экран блокировки: стрелки «назад/вперёд» по трекам вместо круглых кнопок перемотки (для аудиоспектаклей перемотка остаётся)"]],
   ["2.55", ["Terminal: acht Akzentfarben zur Auswahl (Einstellungen → Akzentfarbe); Markierung in der unteren Leiste sitzt wieder richtig", "Терминал: восемь цветов акцента на выбор (Настройки → Цвет акцента); выделение в нижней панели снова на месте"]],
   ["2.54", ["Terminal: Der Equalizer im Player bewegt sich jetzt zur echten Musik – Bässe links, Höhen rechts", "Терминал: эквалайзер в плеере теперь движется под настоящую музыку – басы слева, высокие справа"]],
   ["2.53", ["Neues Design „Terminal“ wie in Fixora, dunkel und hell: Punktmatrix-Schrift, Equalizer im Player – unter Einstellungen → Design", "Новое оформление «Терминал» как в Fixora, тёмное и светлое: точечный шрифт, эквалайзер в плеере – Настройки → Оформление"]],
@@ -3163,15 +3164,22 @@ function setMediaSession(t) {
   navigator.mediaSession.metadata = new MediaMetadata({title:t.title, artist:t.artist, album:t.album,
     artwork: a && a.cover ? [{src:location.origin + coverUrl(t.albumId, 640), sizes:"640x640", type:"image/jpeg"}] : [{src:location.origin + "/icon.png", sizes:"1024x1024", type:"image/png"}]});
 }
-if ("mediaSession" in navigator) {
-  const ms = navigator.mediaSession;
-  ms.setActionHandler("play", () => S.remote ? toggle() : audio.play());
-  ms.setActionHandler("pause", () => S.remote ? toggle() : audio.pause());
-  try { ms.setActionHandler("seekbackward", () => skip(-15)); ms.setActionHandler("seekforward", () => skip(30)); } catch (e) {}
-  ms.setActionHandler("previoustrack", prev);
-  ms.setActionHandler("nexttrack", () => next(false));
-  try { ms.setActionHandler("seekto", d => { audio.currentTime = d.seekTime; }); } catch (e) {}
+/* iOS zeigt nur ein Knopfpaar: Musik bekommt Titel zurück/weiter, Hörspiele bekommen Spulen.
+   Beim Start der Wiedergabe erneut anmelden, weil iOS die Knöpfe sonst auf Spulen zurücksetzt. */
+function setMediaButtons() {
+  if (!("mediaSession" in navigator)) return;
+  const ms = navigator.mediaSession, t = T[S.queue[S.qi]], spoken = !!t && isSpoken(t);
+  const on = (k, f) => { try { ms.setActionHandler(k, f); } catch (e) {} };
+  on("play", () => S.remote ? toggle() : audio.play());
+  on("pause", () => S.remote ? toggle() : audio.pause());
+  on("seekbackward", spoken ? () => skip(-15) : null);
+  on("seekforward", spoken ? () => skip(30) : null);
+  on("previoustrack", spoken ? null : () => prev());
+  on("nexttrack", spoken ? null : () => next(false));
+  on("seekto", d => { audio.currentTime = d.seekTime; });
 }
+setMediaButtons();
+audio.addEventListener("playing", setMediaButtons);
 function savePlayer() { store("player", {queue:S.queue.slice(0, 2000), qi:S.qi, shuffle:S.shuffle, repeat:S.repeat, origin:S.origin.slice(0, 2000), t:audio.currentTime || 0}); }
 function restorePlayer() {
   const p = load("player");
