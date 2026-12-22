@@ -28,3 +28,7 @@ Alle Details stehen in der [ANLEITUNG.md](ANLEITUNG.md).
 | `Domik installieren.command` | Autostart, Domik.app, Menüleiste |
 
 Ein Projekt von Dennis Hermann · [☕ Einen Kaffee spendieren](https://www.paypal.biz/DennisHermann)
+
+## Rechte
+
+© 2026 Dennis Hermann. Alle Rechte vorbehalten. Kein Open Source – siehe [LICENSE](LICENSE).

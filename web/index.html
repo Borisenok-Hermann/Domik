@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Domik – © 2026 Dennis Hermann. Alle Rechte vorbehalten. -->
 <html lang="ru">
 <head>
 <meta charset="utf-8">
@@ -1172,7 +1173,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.60";
+const VERSION = "2.61";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1437,6 +1438,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.61", ["Rechte-Hinweis in den Einstellungen ergänzt", "В настройки добавлено указание об авторских правах"]],
   ["2.60", ["Domik lädt unterwegs schneller, Cover sind schon vorbereitet. Neu in den Einstellungen: Tags und Cover fest in die Musikdateien schreiben", "Domik быстрее загружается в дороге, обложки готовятся заранее. Новое в настройках: запись тегов и обложек прямо в файлы"]],
   ["2.59", ["Domik lernt deinen Geschmack: „Wie deine Lieblinge“ schlägt anhand deiner Herzen ähnlich klingende Titel vor – auch als endlose Welle", "Domik изучает ваш вкус: «Похоже на любимое» по вашим сердечкам предлагает похожие по звучанию треки – и как бесконечную волну"]],
   ["2.58", ["Musik läuft weiter, wenn du Domik nach längerer Zeit aus dem Hintergrund holst", "Музыка продолжает играть, когда вы возвращаетесь в Domik из фона спустя время"]],
@@ -2086,7 +2088,7 @@ function vSettings() {
     <h2>Über Domik</h2><div class="list">
     <button class="li" data-act="changelog"><span class="ico" style="--h:150">${I.spark}</span><div class="meta"><div class="a">Was ist neu</div><div class="b">Änderungen der letzten Updates</div></div><span class="chev">${I.chev}</span></button>
     <button class="li" data-act="donate"><span class="ico" style="--h:35">${I.coffee}</span><div class="meta"><div class="a">Einen Kaffee spendieren</div><div class="b">Per PayPal unterstützen</div></div><span class="chev">${I.chev}</span></button></div>
-    <div class="sub" style="margin:14px 4px 0;text-align:center">Domik ${VERSION} · kostenlos und werbefrei<br>Mit Liebe gebaut von Dennis Hermann</div>`;
+    <div class="sub" style="margin:14px 4px 0;text-align:center">Domik ${VERSION} · kostenlos und werbefrei<br>Mit Liebe gebaut von Dennis Hermann<br><span translate="no">© 2026 Dennis Hermann · ${isRu() ? "Все права защищены" : "Alle Rechte vorbehalten"}</span></div>`;
 }
 async function openBrowse(path) {
   const r = await api("/api/browse?path=" + encodeURIComponent(path || ""));

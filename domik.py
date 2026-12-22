@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Domik – © 2026 Dennis Hermann. Alle Rechte vorbehalten.
 """
 Domik – dein eigener Musik-Streamingdienst.
 
@@ -41,7 +42,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "Domik"
-VERSION = "2.60"
+VERSION = "2.61"
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = os.path.join(HERE, "web")
 
