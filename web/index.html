@@ -849,7 +849,7 @@ html.aurora{--dockfade:#06060a}
 .hell .tabpill{background:color-mix(in srgb,var(--accent) 13%,#fff);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 18%,transparent)}
 .hell .tab.on svg{color:var(--accent)}
 .tabpill{transition:transform .5s cubic-bezier(.34,1.45,.64,1),width .5s cubic-bezier(.34,1.45,.64,1)}
-@media (prefers-reduced-motion:reduce){.glass,.tabs,.mini,button,.tile,.mtile,.mix,.tabpill{transition:none!important;transform:none!important}}
+@media (prefers-reduced-motion:reduce){.glass,.tabs,.mini,button,.tile,.mtile,.mix{transition:none!important;transform:none!important}.tabpill{transition:none!important}}
 
 /* Welle und Player: Pille mit aktuellem Titel, großer Titel, Akzent-Leuchten am Play-Knopf */
 .wtitle{font-weight:800;font-size:clamp(30px,9vw,42px);letter-spacing:-.03em;line-height:1.05}
@@ -897,10 +897,10 @@ html.t-noch .sheet .bgimg{display:none}
 /* ---------- E · Terminal: wie Fixora – Punktmatrix, Schreibmaschine, blaue Eckwinkel ---------- */
 @font-face{font-family:DomikDot;src:url(data:font/woff2;base64,d09GMgABAAAAAAZUAAoAAAAALaAAAAYGAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAgzwKyjDJYgE2AiQDglQLgS4ABCAFYweFRBvyKwg+BnBDhuD8y5KtON3MHMPcR6NXHKgAhSagaIldouyH/u0OAtrfN/u+dKCiqVKvqmW60RDEoX721KRjgRSwak9hKxX5r/xD3bM/d/clGnCTQtRME0VrljUepJlEX74/osldL5i0pRy4BD39pfeudQpYnEKfFjUT1U6hHbZtbNJqtMHOdyzIcVTHFqi7cvpmjjk4T45YN/lAK1kYOTdhdPOfHyD3p2trULSzwi41+X3Lmu2ZP3VpZi8FcPigThhiNBphNtXF4HmoEC1qr6a7LmanIBuJQsn4PEqCSs0q5D6ERFn8bY//2JujO1bEIUJERCK84+vN9wXZeMTB2Lvu68asIF4Q99QFuO1+/e9LednHDKpz82IJyIAVmUH+vVTeHVLFU5h65i9UhChxKtWZtO7l7ePLDkeccsUb//Lavr3Ge7e8rWArPf7uVvfD/Xr/PvfzH7jxFihMpFgJ6jSUO/yMJfoCy+rzVycAlQX+fyltyJAuSYIIfjz3XIEfFb5vrV/EWSicBZ4A4UemQgCl0hHhoN7g4oMhl76Ny5AnX7pMWXIkSpEgW6E0Mk/knnlSeePDlx+DLyZLBwEsKFwFCuKwT2/KB2RwG7VsByJQd9fA/RZIz38fiP3dC9XLhXRkVj3T05PwJTF3eVQSByDdkzwA8Z/kQYgHGZWJyAPgqzbN+ySXwhZQ5ZGAf2j2ZHwmlgIFQOAWjIEWoKJcS78LDhlQAlon07aAB04iCHxdCUM/QanAtYICbKXwl0k1ThAlIdcesPQ8i11SpWUviSQYfi6wgEvbdOwYnF/cmbN1QZDFpiVvuYkpXqWR3mKSwQrHu4xkj6IoPQ+tz3v71bcc/bY3Fh0b/13XodKc2ryF7VVWuR1FUa3RJtCgvJeyh7Wj9QfQ4PZIvCUIrq2LgUiC2l9fTqNfy14e9rKLU2rBrduQxHwa+VIwl/nka9EIVAFBUQVCTc+UpmHcVWjMJP6P57/rxCB7pNxpkjiWkZsIrUdrKeiHfAOfgYegzw+QhC2Iz0JVOlPRYury3CQpgzJZgOXXytJUGODiLJWgn263nPjRSmlvS8gDL2XIAOk1thjTfOrkWJIqwYz+2KHtx8SSHBEdCk+egRfXtKkzAOUgaFmMX8fiWFSRxuYJd8bIlugjJ8yGguH583IMS7BT5Ra8wddjowBVPgPHGzP2kTmVbcXfuEu7Ow4jHm7enaZIpe+UWo65kohxxRWl/UCtby2yxSrGT/oDhpr32McQYlF9EVYko/tMIPeD4XSQxaxQhaNJl/WtPPfIA7mOxo/VSjj12df2KMIwyyhXZkWhvrTnHUopr2lOYYTKQk/gEyiHH9WyS2Eg9w5kjknl5ISFmfpgEaaZx9U5Kgiuw+Xz++Vp2xgSYG0PTkpB6UqksDHMFzhwodmzEPB6iId80sWe5JDU4mU7dKpsJT25IIcFMntRmThGbjxnKUWzQIyB2UMLZWHEeST4vRgrFyUwNfPdR+wntJAuszSfEtflZZcqeleW1y9mH0/217+2vT7dZFA7Vld/XB/SYKrHuM9Hguo6PYvBW6MYpCLva7gnJuPY2C8XG5RoUnv7vJz3L+ZvI4CA3f+j6zbRr57ND3CbV+yaF3v7ZpAZAhC49O1ordV4EuB2cb3ExxvADO34j+VVGaHV87Z84bLtktZKjYknznPlVmsbYxxMdRIQch8+awBKqQ38YU9y/W7tCSD3TQAQ5kAAkMzMjQy2qRrYMy17MLR1+++fero+DQ5/ceMLSNanR4eu5y/AsEIt2ozo1mCQ5Op/XQpk1WnSpkufIWOmzFmyZsueIycAQjCCksgUKo3OYLLYHC6PL8CEIrFEKpMrcEKpUmu0Or3BaDJbrDa7o4QSSyq5lFJLK72MMssqu5xyyyu/ggorqriS2XwbVoycglAGBiBQGBwRCRkFFQ09HLEGEBiAQGFwRKQw11WJm6EGo0WIgFAGwhpYvxMiEko4YgYEBkdEQkZBRUPPNQkAAAAAAAAAuXItgStyf7kKW8yEAe/nK0QkjLAMlG2hxsw5Xz/sdToG8h59BQAA) format("woff2");font-display:block}
 .teq{display:none}
-html.terminal{--accent:#38bdf8;--acc2:#38bdf8;--bg:#0a0a0a;--card:#101010;--text:#ecebe6;--dim:#9a978d;--dim2:#6f6c63;--line:#262626;--edge:#2a2a2a;--p2:#171717;--dots:rgba(255,255,255,.07);--scan:rgba(0,0,0,.26);--dockfade:#0a0a0a;
-  --mono:ui-monospace,"SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace;--dot:DomikDot,ui-monospace,Menlo,monospace;--glow:0 0 18px -5px #38bdf8;
+html.terminal{--accent:var(--ta,#38bdf8);--acc2:var(--ta,#38bdf8);--bg:#0a0a0a;--card:#101010;--text:#ecebe6;--dim:#9a978d;--dim2:#6f6c63;--line:#262626;--edge:#2a2a2a;--p2:#171717;--dots:rgba(255,255,255,.07);--scan:rgba(0,0,0,.26);--dockfade:#0a0a0a;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace;--dot:DomikDot,ui-monospace,Menlo,monospace;--glow:0 0 18px -5px var(--accent);
   --corn:linear-gradient(var(--accent),var(--accent)) left top/12px 1.5px,linear-gradient(var(--accent),var(--accent)) left top/1.5px 12px,linear-gradient(var(--accent),var(--accent)) right bottom/12px 1.5px,linear-gradient(var(--accent),var(--accent)) right bottom/1.5px 12px}
-html.hell.terminal{--accent:#1ea5f2;--acc2:#1ea5f2;--ainkt:#0b72b3;--bg:#ecebe4;--card:#f6f5ef;--text:#161513;--dim:#6f6c63;--dim2:#8d8a80;--line:#cfccc0;--edge:#cfccc0;--p2:#e6e4db;--dots:rgba(0,0,0,.1);--scan:rgba(0,0,0,.035);--dockfade:#ecebe4;--glow:0 0 18px -5px #1ea5f2}
+html.hell.terminal{--accent:var(--ta,#1ea5f2);--acc2:var(--ta,#1ea5f2);--ainkt:var(--tink,#0b72b3);--bg:#ecebe4;--card:#f6f5ef;--text:#161513;--dim:#6f6c63;--dim2:#8d8a80;--line:#cfccc0;--edge:#cfccc0;--p2:#e6e4db;--dots:rgba(0,0,0,.1);--scan:rgba(0,0,0,.035);--dockfade:#ecebe4;--glow:0 0 18px -5px var(--accent)}
 html.terminal body{background-color:var(--bg);background-image:radial-gradient(var(--dots) 1px,transparent 1.3px);background-size:11px 11px;color:var(--text)}
 html.terminal body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:200;background:repeating-linear-gradient(0deg,var(--scan) 0 1px,transparent 1px 3px)}
 html.terminal #bgfx,html.terminal .aura{display:none!important}
@@ -978,6 +978,10 @@ html.terminal .sheet .ctrls .main{background:var(--accent)!important;color:#0a0a
 html.terminal .times{font:400 21px/1 var(--dot);color:var(--accent);margin-top:4px}
 html.terminal input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:0;background:linear-gradient(90deg,var(--accent) var(--p,0%),var(--edge) var(--p,0%));-webkit-mask:repeating-linear-gradient(90deg,#000 0 4px,transparent 4px 6px)}
 html.terminal input[type=range]::-moz-range-track{border-radius:0;background:var(--edge)}html.terminal input[type=range]::-moz-range-progress{border-radius:0;background:var(--accent)}
+.tacc{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 4px 14px}
+.tacc button{display:flex;flex-direction:column;align-items:center;gap:7px;padding:10px 2px 8px;border:1px solid var(--edge);border-radius:4px;font:700 10px var(--mono);letter-spacing:.02em;text-transform:uppercase;color:var(--dim)}
+.tacc i{width:34px;height:34px;border-radius:4px;background:var(--k);box-shadow:0 0 16px -3px var(--k)}
+.tacc button.on{border-color:var(--k);color:var(--text);box-shadow:0 0 0 1px var(--k)}
 /* Punktmatrix-Equalizer im Tempo des Titels */
 html.terminal .teq{display:block;width:100%;height:48px;margin-top:14px;flex:none}
 </style>
@@ -1121,13 +1125,26 @@ applyLite();
 /* ---------------- Design: Aurora (neu) oder Klassisch ---------------- */
 const THEME_MAP = {hell:"steklo", welle:"volna", aurora:"volna", kz:"volna"};
 const THEMES = ["domik", "volna", "steklo", "noch", "term", "termhell", "classic"];
+/* Akzentfarben für „Terminal“: [Name, dunkel, hell, Schrift auf hell] */
+const TACC = {blue:["Blau", "#38bdf8", "#1ea5f2", "#0b72b3"], green:["Grün", "#4ade80", "#22b455", "#14773a"], amber:["Bernstein", "#fbbf24", "#eda310", "#8a5a00"], orange:["Orange", "#fb8a3c", "#f0731a", "#a84700"],
+  red:["Rot", "#ff6464", "#f04848", "#b81f1f"], pink:["Pink", "#ff6fb5", "#ee4d9b", "#b01e66"], violet:["Violett", "#b794ff", "#9a6cf5", "#6a35cf"], mint:["Türkis", "#2dd4bf", "#14b3a0", "#0b7468"]};
+const tacc = () => { const a = TACC[load("tacc")] || TACC.blue; return {c:theme() === "termhell" ? a[2] : a[1], ink:a[3], name:a[0]}; };
+const mixHex = (h, to, k) => "#" + [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * (1 - k) + parseInt(to.slice(i, i + 2), 16) * k).toString(16).padStart(2, "0")).join("");
+function applyTacc() { const r = document.documentElement.style; if (isTerm()) { const a = tacc(); r.setProperty("--ta", a.c); r.setProperty("--tink", a.ink); } else { r.removeProperty("--ta"); r.removeProperty("--tink"); } }
+function taccMenu() {
+  const o = openMenu("", [{html:`<div class="eqp"><div class="eqh"><b>Akzentfarbe</b></div><div class="tacc">${Object.entries(TACC).map(([k, a]) => `<button data-k="${k}" class="${(load("tacc") || "blue") === k ? "on" : ""}" style="--k:${theme() === "termhell" ? a[2] : a[1]}"><i></i><span>${a[0]}</span></button>`).join("")}</div>
+    <div class="btns"><button class="btn solid" id="taOk">Fertig</button></div></div>`}]);
+  o.querySelector(".tacc").onclick = e => { const b = e.target.closest("[data-k]"); if (!b) return; store("tacc", b.dataset.k); applyTacc(); WAVE.cur = null;
+    o.querySelectorAll("[data-k]").forEach(x => x.classList.toggle("on", x === b)); eqKick(); };
+  o.querySelector("#taOk").onclick = () => { closeMenu(); render(); };
+}
 const isTerm = () => { const t = theme(); return t === "term" || t === "termhell"; };
 const theme = () => { if (!load("theme2")) { store("theme2", 1); if (!isLite()) store("theme", "domik"); }   // einmalig: neues Standard-Design „Domik“
   let t = load("theme"); t = THEME_MAP[t] || t; return THEMES.includes(t) ? t : (isLite() ? "classic" : "domik"); };
 function applyTheme() { const t = theme(), c = document.documentElement.classList;
   c.toggle("aurora", false); c.toggle("kz", false);
   c.toggle("welle", t !== "classic"); c.toggle("hell", t === "domik" || t === "steklo" || t === "termhell"); c.toggle("terminal", t === "term" || t === "termhell");
-  THEMES.forEach(x => c.toggle("t-" + x, x === t));
+  THEMES.forEach(x => c.toggle("t-" + x, x === t)); applyTacc();
   const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = {domik:"#f3ead9", steklo:"#f5f5f7", noch:"#000000", volna:"#07060c", term:"#0a0a0a", termhell:"#ecebe4"}[t] || "#0a0a0f"; }
 function placePill() {
   const pill = document.querySelector(".tabpill"), on = document.querySelector(".tab.on");
@@ -1153,7 +1170,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.54";
+const VERSION = "2.55";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1245,7 +1262,7 @@ const RU = {
   "Hinzufügen zu":"Добавить в", "Neue Familien-Playlist":"Новый семейный плейлист", "Erstellen":"Создать", "Speichern":"Сохранить", "Playlist umbenennen":"Переименовать плейлист",
   "Stimmung für diesen Titel":"Настроение этого трека", "Stimmung fürs ganze Album":"Настроение всего альбома", "Wer hört?":"Кто слушает?",
   "Neues Profil …":"Новый профиль …", "Dieses Profil bearbeiten …":"Изменить этот профиль …", "Neues Profil":"Новый профиль", "Profil bearbeiten":"Изменить профиль",
-  "Name":"Имя", "Bild":"Картинка", "Titel, Interpret … oder „ruhige Musik zum Kochen“":"Трек, исполнитель … или «спокойное»", "Keine doppelten Titel":"Дубликатов нет", "Terminal dunkel":"Терминал тёмный", "Terminal hell":"Терминал светлый", "Terminal – wie Fixora, dunkel":"Терминал – как Fixora, тёмное", "Terminal – wie Fixora, hell":"Терминал – как Fixora, светлое", "Domik (neu)":"Домик (новое)", "Welle":"Волна", "Glas":"Стекло", "Nacht":"Ночь", "Domik – warm wie Papier, mit Schallplatte":"Домик – тёплое, как бумага, с пластинкой", "Welle – dunkel und knallig":"Волна – тёмное и яркое", "Glas – hell und edel":"Стекло – светлое и элегантное", "Nacht – schwarz mit Neon-Akzent":"Ночь – чёрное с неоновым акцентом", "Name des Titels":"Название", "Was ist neu":"Что нового", "Änderungen der letzten Updates":"Изменения последних обновлений", "Schließen":"Закрыть", "Super!":"Отлично!", "z. B. Papa":"напр. Папа", "PIN (4–8 Ziffern)":"PIN (4–8 цифр)", "Ohne PIN":"Без PIN", "•••• – leer lassen = unverändert":"•••• – оставьте пустым, чтобы не менять", "PIN entfernen":"Убрать PIN", "Versteckt":"Скрытый", "Nicht in der Profil-Liste – öffnen über „Verstecktes Profil …“":"Не виден в списке – открыть через «Скрытый профиль …»", "Verstecktes Profil …":"Скрытый профиль …", "🔐 Verstecktes Profil …":"🔐 Скрытый профиль …", "Verstecktes Profil öffnen":"Открыть скрытый профиль", "Name des Profils":"Имя профиля", "PIN":"PIN", "Öffnen":"Открыть", "Falsche PIN":"Неверный PIN", "Name oder PIN falsch":"Неверное имя или PIN", "Zu viele Versuche – bitte eine Minute warten":"Слишком много попыток – подождите минуту", "Die PIN muss aus 4 bis 8 Ziffern bestehen":"PIN должен состоять из 4–8 цифр", "Ein verstecktes Profil braucht eine PIN":"Скрытому профилю нужен PIN", "Mindestens ein Profil muss ohne PIN bleiben":"Хотя бы один профиль должен остаться без PIN", "Für dieses Profil ist die PIN nötig":"Для этого профиля нужен PIN", "Versteckt – öffnen über „Verstecktes Profil …“":"Скрыт – открыть через «Скрытый профиль …»", "Kasachstan":"Казахстан", "Kasachstan – Himmelblau und Gold, Sonne und Adler":"Казахстан – небесно-голубой и золото, солнце и орёл", "Meine Welle in Blau-Gold":"Моя волна в сине-золотом", "Farben der kasachischen Flagge":"Цвета флага Казахстана", "Design: Kasachstan":"Оформление: Казахстан", "Eigenes Emoji":"Свой эмодзи", "Emoji eintippen":"Введите эмодзи", "Farbe":"Цвет", "Anlegen":"Создать", "Löschen":"Удалить",
+  "Name":"Имя", "Bild":"Картинка", "Akzentfarbe":"Цвет акцента", "Blau":"Синий", "Grün":"Зелёный", "Bernstein":"Янтарный", "Orange":"Оранжевый", "Rot":"Красный", "Pink":"Розовый", "Violett":"Фиолетовый", "Türkis":"Бирюзовый", "Titel, Interpret … oder „ruhige Musik zum Kochen“":"Трек, исполнитель … или «спокойное»", "Keine doppelten Titel":"Дубликатов нет", "Terminal dunkel":"Терминал тёмный", "Terminal hell":"Терминал светлый", "Terminal – wie Fixora, dunkel":"Терминал – как Fixora, тёмное", "Terminal – wie Fixora, hell":"Терминал – как Fixora, светлое", "Domik (neu)":"Домик (новое)", "Welle":"Волна", "Glas":"Стекло", "Nacht":"Ночь", "Domik – warm wie Papier, mit Schallplatte":"Домик – тёплое, как бумага, с пластинкой", "Welle – dunkel und knallig":"Волна – тёмное и яркое", "Glas – hell und edel":"Стекло – светлое и элегантное", "Nacht – schwarz mit Neon-Akzent":"Ночь – чёрное с неоновым акцентом", "Name des Titels":"Название", "Was ist neu":"Что нового", "Änderungen der letzten Updates":"Изменения последних обновлений", "Schließen":"Закрыть", "Super!":"Отлично!", "z. B. Papa":"напр. Папа", "PIN (4–8 Ziffern)":"PIN (4–8 цифр)", "Ohne PIN":"Без PIN", "•••• – leer lassen = unverändert":"•••• – оставьте пустым, чтобы не менять", "PIN entfernen":"Убрать PIN", "Versteckt":"Скрытый", "Nicht in der Profil-Liste – öffnen über „Verstecktes Profil …“":"Не виден в списке – открыть через «Скрытый профиль …»", "Verstecktes Profil …":"Скрытый профиль …", "🔐 Verstecktes Profil …":"🔐 Скрытый профиль …", "Verstecktes Profil öffnen":"Открыть скрытый профиль", "Name des Profils":"Имя профиля", "PIN":"PIN", "Öffnen":"Открыть", "Falsche PIN":"Неверный PIN", "Name oder PIN falsch":"Неверное имя или PIN", "Zu viele Versuche – bitte eine Minute warten":"Слишком много попыток – подождите минуту", "Die PIN muss aus 4 bis 8 Ziffern bestehen":"PIN должен состоять из 4–8 цифр", "Ein verstecktes Profil braucht eine PIN":"Скрытому профилю нужен PIN", "Mindestens ein Profil muss ohne PIN bleiben":"Хотя бы один профиль должен остаться без PIN", "Für dieses Profil ist die PIN nötig":"Для этого профиля нужен PIN", "Versteckt – öffnen über „Verstecktes Profil …“":"Скрыт – открыть через «Скрытый профиль …»", "Kasachstan":"Казахстан", "Kasachstan – Himmelblau und Gold, Sonne und Adler":"Казахстан – небесно-голубой и золото, солнце и орёл", "Meine Welle in Blau-Gold":"Моя волна в сине-золотом", "Farben der kasachischen Flagge":"Цвета флага Казахстана", "Design: Kasachstan":"Оформление: Казахстан", "Eigenes Emoji":"Свой эмодзи", "Emoji eintippen":"Введите эмодзи", "Farbe":"Цвет", "Anlegen":"Создать", "Löschen":"Удалить",
   "Jedes Profil hat eigene Lieblingssongs, Playlists und Vorschläge.":"У каждого профиля свои любимые песни, плейлисты и рекомендации.",
   "Schlaf-Timer":"Таймер сна", "Timer ausschalten":"Выключить таймер", "Am Ende des Titels":"В конце трека", "Titelende":"Конец трека",
   "Wiedergabe auf":"Воспроизведение на", "Dieses Gerät":"Это устройство", "Mac mini (Lautsprecher)":"Mac mini (динамики)", "Mac mini – nur auf dem Mac verfügbar":"Mac mini — доступно только на Mac",
@@ -1418,6 +1435,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.55", ["Terminal: acht Akzentfarben zur Auswahl (Einstellungen → Akzentfarbe); Markierung in der unteren Leiste sitzt wieder richtig", "Терминал: восемь цветов акцента на выбор (Настройки → Цвет акцента); выделение в нижней панели снова на месте"]],
   ["2.54", ["Terminal: Der Equalizer im Player bewegt sich jetzt zur echten Musik – Bässe links, Höhen rechts", "Терминал: эквалайзер в плеере теперь движется под настоящую музыку – басы слева, высокие справа"]],
   ["2.53", ["Neues Design „Terminal“ wie in Fixora, dunkel und hell: Punktmatrix-Schrift, Equalizer im Player – unter Einstellungen → Design", "Новое оформление «Терминал» как в Fixora, тёмное и светлое: точечный шрифт, эквалайзер в плеере – Настройки → Оформление"]],
   ["2.52", ["Der Tonarm im Player wippt jetzt im Takt der Musik (Tempo aus der Klanganalyse)", "Тонарм в плеере теперь покачивается в такт музыке (темп из анализа звука)"]],
@@ -2026,7 +2044,8 @@ function vSettings() {
     <button class="li" data-act="toggleBig"><span class="ico" style="--h:100">${I.text}</span><div class="meta"><div class="a">Großschrift</div><div class="b">Größere Schrift und Knöpfe</div></div><span class="switch ${isBig() ? "on" : ""}"></span></button>
     <button class="li" data-act="xfade"><span class="ico" style="--h:320">${I.wave}</span><div class="meta"><div class="a">Übergang zwischen Titeln</div><div class="b">${S.xfade ? S.xfade + " s ein-/ausblenden" : "Aus"} · nächster Titel wird vorgeladen${IS_IOS ? " (Blenden nur am Mac/PC)" : ""}</div></div><span class="chev">${I.chev}</span></button>
     <button class="li" data-act="themeMenu"><span class="ico" style="--h:300">${I.spark}</span><div class="meta"><div class="a">Design</div><div class="b">${{domik:"Domik – warm wie Papier, mit Schallplatte", volna:"Welle – dunkel und knallig", steklo:"Glas – hell und edel", noch:"Nacht – schwarz mit Neon-Akzent", term:"Terminal – wie Fixora, dunkel", termhell:"Terminal – wie Fixora, hell", classic:"Klassisch – schlicht und sparsam"}[theme()]}</div></div><span class="chev">${I.chev}</span></button>
-    ${theme() !== "kz" ? `<button class="li" data-act="toggleKzWave"><span class="ico" style="--h:190">${I.wave}</span><div class="meta"><div class="a">Meine Welle in Blau-Gold</div><div class="b">Farben der kasachischen Flagge</div></div><span class="switch ${load("kzwave") ? "on" : ""}"></span></button>` : ""}
+    ${isTerm() ? `<button class="li" data-act="tacc"><span class="ico" style="background:var(--accent)!important;border-color:var(--accent)!important"></span><div class="meta"><div class="a">Akzentfarbe</div><div class="b">${tacc().name}</div></div><span class="chev">${I.chev}</span></button>` : ""}
+    ${!isTerm() ? `<button class="li" data-act="toggleKzWave"><span class="ico" style="--h:190">${I.wave}</span><div class="meta"><div class="a">Meine Welle in Blau-Gold</div><div class="b">Farben der kasachischen Flagge</div></div><span class="switch ${load("kzwave") ? "on" : ""}"></span></button>` : ""}
     <button class="li" data-act="toggleLite"><span class="ico" style="--h:150">${I.phone}</span><div class="meta"><div class="a">Sparmodus für ältere iPhones</div><div class="b">${liteAuto() ? "Auf diesem iPhone empfohlen" : "Weniger Effekte, läuft flüssiger"}</div></div><span class="switch ${isLite() ? "on" : ""}"></span></button></div>
     <div class="sub" style="margin:10px 4px 0">Die Einstellungen hier gelten nur für dieses Gerät.</div>
     <h2>Über Domik</h2><div class="list">
@@ -2666,7 +2685,7 @@ function personalColors() {
 const KZCOL = ["#00AFCA", "#FEC50C", "#38D4F0"];
 const kzWave = () => theme() === "kz" || !!load("kzwave");
 function waveColors() {
-  if (isTerm()) return theme() === "term" ? ["#38bdf8", "#0ea5e9", "#7dd3fc"] : ["#1ea5f2", "#0b7fc4", "#5cc0f7"];
+  if (isTerm()) { const c = tacc().c; return [c, mixHex(c, "#000000", .25), mixHex(c, "#ffffff", .4)]; }
   if (kzWave()) return KZCOL;
   const t = T[S.queue[S.qi]];
   if (t && (S.wave.on || isPlaying())) { const m = [...trackMoods(t)]; if (m.length) { while (m.length < 3) m.push(m[0] === "focus" ? "love" : m.length === 1 ? "focus" : m[0]); return m.slice(0, 3).map(k => MOODCOL[k]); } }
@@ -3050,8 +3069,8 @@ function eqDraw(now) {
     }
   }
   g.fillStyle = dark ? "#262626" : "#d3d0c5"; g.fill(off);
-  g.fillStyle = dark ? "#38bdf8" : "#1ea5f2"; g.fill(on);
-  g.fillStyle = dark ? "#e0f4ff" : "#0b5f96"; g.fill(top);
+  g.fillStyle = tacc().c; g.fill(on);
+  g.fillStyle = dark ? mixHex(tacc().c, "#ffffff", .82) : tacc().ink; g.fill(top);
   if (moving) EQ.raf = requestAnimationFrame(eqDraw);
 }
 function eqKick() { if (!EQ.raf && isTerm()) EQ.raf = requestAnimationFrame(eqDraw); }
@@ -3282,6 +3301,7 @@ document.addEventListener("click", async ev => {
       fn:() => { store("theme", k); applyTheme(); WAVE.cur = null; const ct = T[S.queue[S.qi]]; if (ct) setPlayerTint(ct); else setThemeColors(null, 340); render(); toast("Design: " + l, 1400); }})), "Design"); break;
     case "changelog": showChangelog(null); break;
     case "hiddenProfile": openHiddenProfile(); break;
+    case "tacc": taccMenu(); break;
     case "toggleKzWave": store("kzwave", !load("kzwave")); WAVE.cur = null; render(); break;
     case "toggleLite": store("lite", !isLite()); applyLite(); applyTheme(); render(); toast(isLite() ? "Sparmodus an" : "Sparmodus aus", 1500); break;
     case "share": shareApp(); break;
