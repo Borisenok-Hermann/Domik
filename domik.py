@@ -12,6 +12,7 @@ Start:  python3 domik.py
 """
 
 import argparse
+import cmath
 import hashlib
 import hmac
 import json
@@ -39,7 +40,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "Domik"
-VERSION = "2.53"
+VERSION = "2.54"
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = os.path.join(HERE, "web")
 
@@ -962,6 +963,100 @@ def analyze_samples(x):
     clamp = lambda v: round(max(0.0, min(1.0, v)), 2)
     strength = clamp(math.sqrt(ac0 / N) / 0.04)          # wie deutlich sind Einsätze überhaupt
     return [int(round(best)), clamp((rms_db + 30) / 20), clamp((zcr - 0.015) / 0.17), clamp(bestac * 2.6 * strength)]
+
+
+def _fft(a):
+    n = len(a)
+    if n == 1:
+        return a
+    e, o, w = _fft(a[::2]), _fft(a[1::2]), _TW[n]
+    t = [x * y for x, y in zip(w, o)]
+    return [x + y for x, y in zip(e, t)] + [x - y for x, y in zip(e, t)]
+
+
+_TW = {n: [cmath.exp(-2j * math.pi * k / n) for k in range(n // 2)] for n in (2, 4, 8, 16, 32, 64, 128, 256, 512)}
+
+
+class Spectrum:
+    """Equalizer-Daten je Titel: 20 Tonbereiche, 15 Bilder pro Sekunde, 4 Bit je Wert.
+    Wird beim ersten Abspielen auf dem Mac berechnet und zwischengespeichert (höchstens 400 Titel)."""
+    BANDS, FPS, N, KEEP = 20, 15, 512, 400
+
+    def __init__(self):
+        self.dir = os.path.join(DATA_DIR, "spektrum")
+        self.lock = threading.Lock()
+        edges = [45 * (4800 / 45) ** (i / self.BANDS) for i in range(self.BANDS + 1)]
+        self.bins, last = [], 1
+        for i in range(self.BANDS):
+            lo = max(last, int(edges[i] * self.N / SR))
+            hi = max(lo + 1, int(edges[i + 1] * self.N / SR))
+            self.bins.append((lo, hi))
+            last = hi
+        self.win = [0.5 - 0.5 * math.cos(2 * math.pi * i / self.N) for i in range(self.N)]
+
+    def compute(self, x):
+        frames = int(len(x) / SR * self.FPS)
+        rows = []
+        for f in range(0, frames, 2):            # zwei Bilder je Transformation (Real- und Imaginärteil)
+            i = int(f * SR / self.FPS)
+            a = x[i:i + self.N]
+            j = int((f + 1) * SR / self.FPS)
+            b = x[j:j + self.N]
+            if len(b) < self.N:
+                break
+            z = _fft([complex(u * w, v * w) for u, v, w in zip(a, b, self.win)])
+            ra, rb = [], []
+            for lo, hi in self.bins:
+                pa = pb = 0.0
+                for k in range(lo, hi):
+                    c, d = z[k], z[self.N - k].conjugate()
+                    u, v = c + d, c - d
+                    pa = max(pa, u.real * u.real + u.imag * u.imag)
+                    pb = max(pb, v.real * v.real + v.imag * v.imag)
+                ra.append(10 * math.log10(pa + 1))
+                rb.append(10 * math.log10(pb + 1))
+            rows += [ra, rb]
+            if f % 60 == 0:
+                time.sleep(0.002)                # Musik-Streaming hat Vorrang
+        if len(rows) < self.FPS:
+            return None
+        tops = []
+        for b in range(self.BANDS):
+            col = sorted(r[b] for r in rows)
+            tops.append(col[int(len(col) * 0.97)])
+        peak = max(tops)
+        tops = [max(t, peak - 38) for t in tops]
+        out = bytearray((self.FPS, self.BANDS))
+        for r in rows:
+            v = [max(0, min(15, int(round((r[b] - tops[b] + 26) / 26 * 15)))) for b in range(self.BANDS)]
+            out += bytes(v[i] << 4 | v[i + 1] for i in range(0, self.BANDS, 2))
+        return bytes(out)
+
+    def get(self, key, path):
+        name = os.path.join(self.dir, hashlib.md5(str(key).encode("utf-8")).hexdigest() + ".bin")
+        with self.lock:
+            try:
+                with open(name, "rb") as fh:
+                    data = fh.read()
+                os.utime(name)
+                return data
+            except OSError:
+                pass
+            x = decode_mono(path)
+            if x is None or len(x) > SR * 60 * 15:   # Hörspiele und lange Mixe überspringen
+                return None
+            data = self.compute(x)
+            if data:
+                os.makedirs(self.dir, exist_ok=True)
+                with open(name, "wb") as fh:
+                    fh.write(data)
+                old = sorted((e.stat().st_mtime, e.path) for e in os.scandir(self.dir))
+                for _, q in old[:-self.KEEP]:
+                    os.remove(q)
+            return data
+
+
+SPECTRUM = Spectrum()
 
 
 class Analyzer:
@@ -2095,6 +2190,16 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/user":
             return self.send_json(USER.view(self.profile()))
         q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+        m = re.match(r"^/api/spectrum/([0-9a-f]+)$", path)
+        if m:
+            with self.lib.lock:
+                key, fp = self.lib.keys.get(m.group(1)), self.lib.files.get(m.group(1))
+            try:
+                data = SPECTRUM.get(key, fp) if key and fp else None
+            except Exception as e:
+                log("Equalizer-Daten fehlgeschlagen:", e)
+                data = None
+            return self.send_bytes(data, "application/octet-stream") if data else self.not_found()
         m = re.match(r"^/api/lyrics/([0-9a-f]+)$", path)
         if m:
             with self.lib.lock:

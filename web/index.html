@@ -776,7 +776,6 @@ html.t-domik .sheet:not(.paused) .big::after{animation:armbeat var(--beat,.6s) c
 html.t-domik .sheet:not(.paused) .big::before{animation:headbeat var(--beat,.6s) cubic-bezier(.3,0,.3,1) infinite}
 @keyframes armbeat{0%,100%{transform:rotate(24deg)}14%{transform:rotate(calc(24deg - var(--amp,2.4deg)))}40%{transform:rotate(calc(24deg + var(--amp,2.4deg) * .25))}}
 @keyframes headbeat{0%,100%{transform:scale(1)}14%{transform:scale(1.16)}45%{transform:scale(.97)}}
-@media (prefers-reduced-motion:reduce){html.t-domik .sheet .big::after,html.t-domik .sheet .big::before{animation:none!important}}
 html.t-domik .sheet .big::before{content:"";position:absolute;right:calc(9% - 11px);top:calc(4% - 16px);width:32px;height:32px;border-radius:50%;background:var(--accent);z-index:1}
 html.t-domik .sheet .ctrls .main{background:var(--accent);color:#fff8ee;border-radius:28px;transform:rotate(-6deg);box-shadow:0 14px 30px rgba(228,87,46,.4)!important}
 html.t-domik .sheet .ctrls .main svg{color:#fff8ee}
@@ -980,35 +979,7 @@ html.terminal .times{font:400 21px/1 var(--dot);color:var(--accent);margin-top:4
 html.terminal input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:0;background:linear-gradient(90deg,var(--accent) var(--p,0%),var(--edge) var(--p,0%));-webkit-mask:repeating-linear-gradient(90deg,#000 0 4px,transparent 4px 6px)}
 html.terminal input[type=range]::-moz-range-track{border-radius:0;background:var(--edge)}html.terminal input[type=range]::-moz-range-progress{border-radius:0;background:var(--accent)}
 /* Punktmatrix-Equalizer im Tempo des Titels */
-html.terminal .teq{display:flex;align-items:flex-end;gap:0;height:35px;margin-top:14px;-webkit-mask:radial-gradient(circle,#000 1.9px,transparent 2.3px) 0 100%/calc(100%/72) 5px;mask:radial-gradient(circle,#000 1.9px,transparent 2.3px) 0 100%/calc(100%/72) 5px;background:var(--edge)}
-html.terminal .teq i{flex:1;height:100%;background:var(--accent);transform:scaleY(var(--l));transform-origin:50% 100%;animation:teq 1.2s steps(6) infinite alternate}
-html.terminal .sheet.paused .teq i:nth-child(n),html.terminal .sheet:not(.open) .teq i:nth-child(n){animation:none;transform:scaleY(.14)}
-@keyframes teq{0%{transform:scaleY(var(--l))}45%{transform:scaleY(var(--x))}70%{transform:scaleY(var(--m))}100%{transform:scaleY(var(--l))}}
-html.terminal .teq i:nth-child(1){--l:0.23;--m:0.45;--x:0.90;animation-delay:-0.12s;animation-duration:calc(var(--beat,.6s) * 1)}
-html.terminal .teq i:nth-child(2){--l:0.24;--m:0.42;--x:0.85;animation-delay:-0.06s;animation-duration:calc(var(--beat,.6s) * 4)}
-html.terminal .teq i:nth-child(3){--l:0.25;--m:0.48;--x:0.87;animation-delay:-0.09s;animation-duration:calc(var(--beat,.6s) * 1)}
-html.terminal .teq i:nth-child(4){--l:0.39;--m:0.62;--x:0.87;animation-delay:-0.10s;animation-duration:calc(var(--beat,.6s) * 4)}
-html.terminal .teq i:nth-child(5){--l:0.16;--m:0.48;--x:0.87;animation-delay:-0.21s;animation-duration:calc(var(--beat,.6s) * 4)}
-html.terminal .teq i:nth-child(6){--l:0.19;--m:0.44;--x:0.79;animation-delay:-1.31s;animation-duration:calc(var(--beat,.6s) * 2)}
-html.terminal .teq i:nth-child(7){--l:0.18;--m:0.60;--x:0.76;animation-delay:-0.16s;animation-duration:calc(var(--beat,.6s) * 1)}
-html.terminal .teq i:nth-child(8){--l:0.29;--m:0.62;--x:0.85;animation-delay:-0.85s;animation-duration:calc(var(--beat,.6s) * 2)}
-html.terminal .teq i:nth-child(9){--l:0.27;--m:0.72;--x:0.81;animation-delay:-0.40s;animation-duration:calc(var(--beat,.6s) * 2)}
-html.terminal .teq i:nth-child(10){--l:0.32;--m:0.49;--x:0.87;animation-delay:-0.84s;animation-duration:calc(var(--beat,.6s) * 2)}
-html.terminal .teq i:nth-child(11){--l:0.33;--m:0.50;--x:0.99;animation-delay:-0.19s;animation-duration:calc(var(--beat,.6s) * 4)}
-html.terminal .teq i:nth-child(12){--l:0.19;--m:0.52;--x:0.98;animation-delay:-0.67s;animation-duration:calc(var(--beat,.6s) * 1)}
-html.terminal .teq i:nth-child(13){--l:0.34;--m:0.60;--x:0.96;animation-delay:-0.50s;animation-duration:calc(var(--beat,.6s) * 2)}
-html.terminal .teq i:nth-child(14){--l:0.30;--m:0.60;--x:0.84;animation-delay:-1.34s;animation-duration:calc(var(--beat,.6s) * 2)}
-html.terminal .teq i:nth-child(15){--l:0.27;--m:0.63;--x:0.72;animation-delay:-1.12s;animation-duration:calc(var(--beat,.6s) * 4)}
-html.terminal .teq i:nth-child(16){--l:0.22;--m:0.54;--x:0.90;animation-delay:-0.04s;animation-duration:calc(var(--beat,.6s) * 4)}
-html.terminal .teq i:nth-child(17){--l:0.24;--m:0.61;--x:0.85;animation-delay:-0.35s;animation-duration:calc(var(--beat,.6s) * 2)}
-html.terminal .teq i:nth-child(18){--l:0.18;--m:0.49;--x:0.82;animation-delay:-1.39s;animation-duration:calc(var(--beat,.6s) * 1)}
-html.terminal .teq i:nth-child(19){--l:0.19;--m:0.54;--x:0.78;animation-delay:-0.22s;animation-duration:calc(var(--beat,.6s) * 4)}
-html.terminal .teq i:nth-child(20){--l:0.37;--m:0.50;--x:0.82;animation-delay:-0.57s;animation-duration:calc(var(--beat,.6s) * 4)}
-html.terminal .teq i:nth-child(21){--l:0.39;--m:0.45;--x:0.75;animation-delay:-0.37s;animation-duration:calc(var(--beat,.6s) * 2)}
-html.terminal .teq i:nth-child(22){--l:0.15;--m:0.69;--x:0.75;animation-delay:-0.45s;animation-duration:calc(var(--beat,.6s) * 2)}
-html.terminal .teq i:nth-child(23){--l:0.25;--m:0.53;--x:0.87;animation-delay:-1.52s;animation-duration:calc(var(--beat,.6s) * 1)}
-html.terminal .teq i:nth-child(24){--l:0.26;--m:0.70;--x:0.99;animation-delay:-1.09s;animation-duration:calc(var(--beat,.6s) * 4)}
-@media (prefers-reduced-motion:reduce){html.terminal .teq i{animation:none}}
+html.terminal .teq{display:block;width:100%;height:48px;margin-top:14px;flex:none}
 </style>
 </head>
 <body>
@@ -1038,7 +1009,7 @@ html.terminal .teq i:nth-child(24){--l:0.26;--m:0.70;--x:0.99;animation-delay:-1
       <button class="iconbtn" id="pFav" aria-label="Favorit"></button>
       <button class="iconbtn" id="pMore" aria-label="Mehr"></button>
     </div>
-    <div class="teq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <canvas class="teq" id="teq" aria-hidden="true"></canvas>
     <div class="scrub">
       <input type="range" id="pSeek" min="0" max="1000" value="0" aria-label="Position">
       <div class="times"><span id="pCur">0:00</span><span id="pRem">-0:00</span></div>
@@ -1182,7 +1153,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.53";
+const VERSION = "2.54";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1447,6 +1418,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.54", ["Terminal: Der Equalizer im Player bewegt sich jetzt zur echten Musik – Bässe links, Höhen rechts", "Терминал: эквалайзер в плеере теперь движется под настоящую музыку – басы слева, высокие справа"]],
   ["2.53", ["Neues Design „Terminal“ wie in Fixora, dunkel und hell: Punktmatrix-Schrift, Equalizer im Player – unter Einstellungen → Design", "Новое оформление «Терминал» как в Fixora, тёмное и светлое: точечный шрифт, эквалайзер в плеере – Настройки → Оформление"]],
   ["2.52", ["Der Tonarm im Player wippt jetzt im Takt der Musik (Tempo aus der Klanganalyse)", "Тонарм в плеере теперь покачивается в такт музыке (темп из анализа звука)"]],
   ["2.51", ["Domik-Design: Mini-Player und untere Leiste als ein Block im warmen Latte-Ton", "Оформление «Домик»: мини-плеер и нижняя панель – единый блок тёплого цвета латте"]],
@@ -3033,6 +3005,59 @@ function setPlayerTint(t) {
   } catch (e) {} };
   img.src = coverUrl(t.albumId, 160);
 }
+
+/* ---- Punktmatrix-Equalizer (Design Terminal): folgt den vorab auf dem Mac berechneten Tonbereichen ---- */
+const EQ = {raf:0, id:null, data:null, cache:new Map(), v:new Float32Array(20), pk:new Float32Array(20), t0:0, c0:-1, last:0};
+async function eqLoad(id) {
+  if (EQ.cache.has(id)) return EQ.cache.get(id);
+  EQ.cache.set(id, null); if (EQ.cache.size > 12) EQ.cache.delete(EQ.cache.keys().next().value);
+  try { const r = await fetch("/api/spectrum/" + id); if (r.ok) EQ.cache.set(id, new Uint8Array(await r.arrayBuffer())); } catch (e) { EQ.cache.delete(id); }
+  return EQ.cache.get(id) || null;
+}
+function eqLevel(d, f, b) { const n = d[1], o = 2 + f * (n >> 1) + (b >> 1); return o < d.length ? (b & 1 ? d[o] & 15 : d[o] >> 4) / 15 : 0; }
+function eqDraw(now) {
+  EQ.raf = 0;
+  const cv = $("#teq"), sh = $("#sheet");
+  if (!isTerm() || document.hidden || !sh.classList.contains("open") || !cv.clientWidth) return;
+  const id = S.queue[S.qi], t = T[id], playing = isPlaying(), dt = Math.min(.1, (now - EQ.last) / 1000 || .016); EQ.last = now;
+  if (id !== EQ.id) { EQ.id = id; EQ.data = null; if (id && !S.remote) eqLoad(id).then(d => { if (EQ.id === id) EQ.data = d;
+    const nx = S.queue[S.qi + 1]; if (d && nx && nx !== id) eqLoad(nx); }); }
+  // Abspielposition zwischen den groben Schritten von currentTime glätten
+  if (audio.currentTime !== EQ.c0) { EQ.c0 = audio.currentTime; EQ.t0 = now; }
+  const pos = EQ.c0 + (playing ? Math.min(.5, (now - EQ.t0) / 1000) * (audio.playbackRate || 1) : 0), d = S.remote ? null : EQ.data;
+  const bpm = t && t.f && t.f[0] > 40 ? t.f[0] : 110, ph = (S.remote ? now / 1000 : pos) * bpm / 60, hit = Math.pow(1 - ph % 1, 2.2);
+  let moving = playing;
+  for (let b = 0; b < 20; b++) {
+    let x = 0;
+    if (playing) {
+      if (d) { const f = pos * d[0], i = Math.floor(f), k = f - i; x = eqLevel(d, i, b) * (1 - k) + eqLevel(d, i + 1, b) * k; }
+      else x = .25 + hit * (b < 6 ? .65 : .3) + .3 * Math.abs(Math.sin(ph * (1.1 + b % 5 * .37) + b * 1.7)) * (1 - b / 40);   // solange der Mac noch rechnet
+    }
+    const v = EQ.v[b]; EQ.v[b] = x > v ? v + (x - v) * Math.min(1, dt * 28) : Math.max(x, v - dt * 2.6);
+    EQ.pk[b] = Math.max(EQ.v[b], EQ.pk[b] - dt * .55);
+    if (EQ.pk[b] > .01) moving = true;
+  }
+  const dpr = Math.min(3, devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const g = cv.getContext("2d"), cell = W / 59, rows = Math.floor(H / cell), r = cell * .4, dark = theme() === "term";
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const off = new Path2D(), on = new Path2D(), top = new Path2D();
+  for (let b = 0; b < 20; b++) {
+    const n = Math.max(1, Math.round(EQ.v[b] * rows)), pk = Math.min(rows - 1, Math.round(EQ.pk[b] * rows));
+    for (let c = 0; c < 2; c++) for (let y = 0; y < rows; y++) {
+      const px = (b * 3 + c + .5) * cell, py = H - (y + .5) * cell, P = y < n ? on : y === pk && pk >= n ? top : off;
+      P.moveTo(px + r, py); P.arc(px, py, r, 0, 6.2832);
+    }
+  }
+  g.fillStyle = dark ? "#262626" : "#d3d0c5"; g.fill(off);
+  g.fillStyle = dark ? "#38bdf8" : "#1ea5f2"; g.fill(on);
+  g.fillStyle = dark ? "#e0f4ff" : "#0b5f96"; g.fill(top);
+  if (moving) EQ.raf = requestAnimationFrame(eqDraw);
+}
+function eqKick() { if (!EQ.raf && isTerm()) EQ.raf = requestAnimationFrame(eqDraw); }
+["play", "playing", "timeupdate", "pause", "seeked"].forEach(e => audio.addEventListener(e, eqKick));
+document.addEventListener("visibilitychange", eqKick);
+new MutationObserver(eqKick).observe($("#sheet"), {attributes:true, attributeFilter:["class"]});
 
 /* ---- Warteschlange ---- */
 function renderQueue() {
