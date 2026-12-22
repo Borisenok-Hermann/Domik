@@ -1172,7 +1172,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.59";
+const VERSION = "2.60";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1264,13 +1264,13 @@ const RU = {
   "Hinzufügen zu":"Добавить в", "Neue Familien-Playlist":"Новый семейный плейлист", "Erstellen":"Создать", "Speichern":"Сохранить", "Playlist umbenennen":"Переименовать плейлист",
   "Stimmung für diesen Titel":"Настроение этого трека", "Stimmung fürs ganze Album":"Настроение всего альбома", "Wer hört?":"Кто слушает?",
   "Neues Profil …":"Новый профиль …", "Dieses Profil bearbeiten …":"Изменить этот профиль …", "Neues Profil":"Новый профиль", "Profil bearbeiten":"Изменить профиль",
-  "Name":"Имя", "Bild":"Картинка", "Wie deine Lieblinge":"Похоже на любимое", "Lernt aus deinen Herzen und schlägt Ähnliches vor":"Учится на ваших сердечках и предлагает похожее", "Das könnte dir gefallen":"Вам может понравиться", "Endlos weiterhören":"Слушать без остановки", "♥ Gemerkt – die Vorschläge lernen dazu":"♥ Запомнили – подборка учится", "Ähnlich wie Lieblinge":"Похоже на любимое", "Akzentfarbe":"Цвет акцента", "Blau":"Синий", "Grün":"Зелёный", "Bernstein":"Янтарный", "Orange":"Оранжевый", "Rot":"Красный", "Pink":"Розовый", "Violett":"Фиолетовый", "Türkis":"Бирюзовый", "Titel, Interpret … oder „ruhige Musik zum Kochen“":"Трек, исполнитель … или «спокойное»", "Keine doppelten Titel":"Дубликатов нет", "Terminal dunkel":"Терминал тёмный", "Terminal hell":"Терминал светлый", "Terminal – wie Fixora, dunkel":"Терминал – как Fixora, тёмное", "Terminal – wie Fixora, hell":"Терминал – как Fixora, светлое", "Domik (neu)":"Домик (новое)", "Welle":"Волна", "Glas":"Стекло", "Nacht":"Ночь", "Domik – warm wie Papier, mit Schallplatte":"Домик – тёплое, как бумага, с пластинкой", "Welle – dunkel und knallig":"Волна – тёмное и яркое", "Glas – hell und edel":"Стекло – светлое и элегантное", "Nacht – schwarz mit Neon-Akzent":"Ночь – чёрное с неоновым акцентом", "Name des Titels":"Название", "Was ist neu":"Что нового", "Änderungen der letzten Updates":"Изменения последних обновлений", "Schließen":"Закрыть", "Super!":"Отлично!", "z. B. Papa":"напр. Папа", "PIN (4–8 Ziffern)":"PIN (4–8 цифр)", "Ohne PIN":"Без PIN", "•••• – leer lassen = unverändert":"•••• – оставьте пустым, чтобы не менять", "PIN entfernen":"Убрать PIN", "Versteckt":"Скрытый", "Nicht in der Profil-Liste – öffnen über „Verstecktes Profil …“":"Не виден в списке – открыть через «Скрытый профиль …»", "Verstecktes Profil …":"Скрытый профиль …", "🔐 Verstecktes Profil …":"🔐 Скрытый профиль …", "Verstecktes Profil öffnen":"Открыть скрытый профиль", "Name des Profils":"Имя профиля", "PIN":"PIN", "Öffnen":"Открыть", "Falsche PIN":"Неверный PIN", "Name oder PIN falsch":"Неверное имя или PIN", "Zu viele Versuche – bitte eine Minute warten":"Слишком много попыток – подождите минуту", "Die PIN muss aus 4 bis 8 Ziffern bestehen":"PIN должен состоять из 4–8 цифр", "Ein verstecktes Profil braucht eine PIN":"Скрытому профилю нужен PIN", "Mindestens ein Profil muss ohne PIN bleiben":"Хотя бы один профиль должен остаться без PIN", "Für dieses Profil ist die PIN nötig":"Для этого профиля нужен PIN", "Versteckt – öffnen über „Verstecktes Profil …“":"Скрыт – открыть через «Скрытый профиль …»", "Kasachstan":"Казахстан", "Kasachstan – Himmelblau und Gold, Sonne und Adler":"Казахстан – небесно-голубой и золото, солнце и орёл", "Meine Welle in Blau-Gold":"Моя волна в сине-золотом", "Farben der kasachischen Flagge":"Цвета флага Казахстана", "Design: Kasachstan":"Оформление: Казахстан", "Eigenes Emoji":"Свой эмодзи", "Emoji eintippen":"Введите эмодзи", "Farbe":"Цвет", "Anlegen":"Создать", "Löschen":"Удалить",
+  "Name":"Имя", "Bild":"Картинка", "Musikdateien":"Музыкальные файлы", "Tags & Cover in Dateien":"Теги и обложки в файлы", "Deine Korrekturen und Cover stehen dann fest in MP3, M4A und FLAC – auch für andere Programme. Der Ton wird nicht verändert.":"Ваши исправления и обложки сохраняются прямо в MP3, M4A и FLAC – их увидят и другие программы. Звук не меняется.", "Die Änderung speichert Domik auf dem Mac.":"Domik сохраняет изменения на Mac.", "Wie deine Lieblinge":"Похоже на любимое", "Lernt aus deinen Herzen und schlägt Ähnliches vor":"Учится на ваших сердечках и предлагает похожее", "Das könnte dir gefallen":"Вам может понравиться", "Endlos weiterhören":"Слушать без остановки", "♥ Gemerkt – die Vorschläge lernen dazu":"♥ Запомнили – подборка учится", "Ähnlich wie Lieblinge":"Похоже на любимое", "Akzentfarbe":"Цвет акцента", "Blau":"Синий", "Grün":"Зелёный", "Bernstein":"Янтарный", "Orange":"Оранжевый", "Rot":"Красный", "Pink":"Розовый", "Violett":"Фиолетовый", "Türkis":"Бирюзовый", "Titel, Interpret … oder „ruhige Musik zum Kochen“":"Трек, исполнитель … или «спокойное»", "Keine doppelten Titel":"Дубликатов нет", "Terminal dunkel":"Терминал тёмный", "Terminal hell":"Терминал светлый", "Terminal – wie Fixora, dunkel":"Терминал – как Fixora, тёмное", "Terminal – wie Fixora, hell":"Терминал – как Fixora, светлое", "Domik (neu)":"Домик (новое)", "Welle":"Волна", "Glas":"Стекло", "Nacht":"Ночь", "Domik – warm wie Papier, mit Schallplatte":"Домик – тёплое, как бумага, с пластинкой", "Welle – dunkel und knallig":"Волна – тёмное и яркое", "Glas – hell und edel":"Стекло – светлое и элегантное", "Nacht – schwarz mit Neon-Akzent":"Ночь – чёрное с неоновым акцентом", "Name des Titels":"Название", "Was ist neu":"Что нового", "Änderungen der letzten Updates":"Изменения последних обновлений", "Schließen":"Закрыть", "Super!":"Отлично!", "z. B. Papa":"напр. Папа", "PIN (4–8 Ziffern)":"PIN (4–8 цифр)", "Ohne PIN":"Без PIN", "•••• – leer lassen = unverändert":"•••• – оставьте пустым, чтобы не менять", "PIN entfernen":"Убрать PIN", "Versteckt":"Скрытый", "Nicht in der Profil-Liste – öffnen über „Verstecktes Profil …“":"Не виден в списке – открыть через «Скрытый профиль …»", "Verstecktes Profil …":"Скрытый профиль …", "🔐 Verstecktes Profil …":"🔐 Скрытый профиль …", "Verstecktes Profil öffnen":"Открыть скрытый профиль", "Name des Profils":"Имя профиля", "PIN":"PIN", "Öffnen":"Открыть", "Falsche PIN":"Неверный PIN", "Name oder PIN falsch":"Неверное имя или PIN", "Zu viele Versuche – bitte eine Minute warten":"Слишком много попыток – подождите минуту", "Die PIN muss aus 4 bis 8 Ziffern bestehen":"PIN должен состоять из 4–8 цифр", "Ein verstecktes Profil braucht eine PIN":"Скрытому профилю нужен PIN", "Mindestens ein Profil muss ohne PIN bleiben":"Хотя бы один профиль должен остаться без PIN", "Für dieses Profil ist die PIN nötig":"Для этого профиля нужен PIN", "Versteckt – öffnen über „Verstecktes Profil …“":"Скрыт – открыть через «Скрытый профиль …»", "Kasachstan":"Казахстан", "Kasachstan – Himmelblau und Gold, Sonne und Adler":"Казахстан – небесно-голубой и золото, солнце и орёл", "Meine Welle in Blau-Gold":"Моя волна в сине-золотом", "Farben der kasachischen Flagge":"Цвета флага Казахстана", "Design: Kasachstan":"Оформление: Казахстан", "Eigenes Emoji":"Свой эмодзи", "Emoji eintippen":"Введите эмодзи", "Farbe":"Цвет", "Anlegen":"Создать", "Löschen":"Удалить",
   "Jedes Profil hat eigene Lieblingssongs, Playlists und Vorschläge.":"У каждого профиля свои любимые песни, плейлисты и рекомендации.",
   "Schlaf-Timer":"Таймер сна", "Timer ausschalten":"Выключить таймер", "Am Ende des Titels":"В конце трека", "Titelende":"Конец трека",
   "Wiedergabe auf":"Воспроизведение на", "Dieses Gerät":"Это устройство", "Mac mini (Lautsprecher)":"Mac mini (динамики)", "Mac mini – nur auf dem Mac verfügbar":"Mac mini — доступно только на Mac",
   "am Mac":"на Mac", "Mac":"Mac", "Infos bearbeiten":"Изменить данные", "Titel-Nr.":"№ трека", "Album-Interpret":"Исполнитель альбома",
   "Die Änderung speichert Domik auf dem Mac – deine Originaldatei bleibt unverändert.":"Domik сохраняет изменения на Mac — исходный файл не меняется.",
-  "Album bearbeiten":"Изменить альбом", "Titel. Die Dateien bleiben unverändert.":"трекам. Файлы не меняются.", "Gilt für alle":"Применяется ко всем",
+  "Album bearbeiten":"Изменить альбом", "Titel.":"трекам.", "Gilt für alle":"Применяется ко всем",
   "Gleicher Titel vom gleichen Interpreten. „Ausblenden“ versteckt den Titel nur in Domik – es wird nichts gelöscht.":"Одинаковый трек одного исполнителя. «Скрыть» прячет трек только в Domik — ничего не удаляется.",
   "Alles sauber ✨":"Всё чисто ✨", "Keine doppelten Titel gefunden.":"Дубликатов не найдено.", "Ausblenden":"Скрыть", "Einblenden":"Показать", "Ausgeblendet":"Скрытые",
   "Bibliothek verbessern ":"Улучшить медиатеку", "Abgleich starten":"Начать сверку", "Neue Alben prüfen":"Проверить новые альбомы", "Alles neu prüfen":"Проверить всё заново",
@@ -1437,6 +1437,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.60", ["Domik lädt unterwegs schneller, Cover sind schon vorbereitet. Neu in den Einstellungen: Tags und Cover fest in die Musikdateien schreiben", "Domik быстрее загружается в дороге, обложки готовятся заранее. Новое в настройках: запись тегов и обложек прямо в файлы"]],
   ["2.59", ["Domik lernt deinen Geschmack: „Wie deine Lieblinge“ schlägt anhand deiner Herzen ähnlich klingende Titel vor – auch als endlose Welle", "Domik изучает ваш вкус: «Похоже на любимое» по вашим сердечкам предлагает похожие по звучанию треки – и как бесконечную волну"]],
   ["2.58", ["Musik läuft weiter, wenn du Domik nach längerer Zeit aus dem Hintergrund holst", "Музыка продолжает играть, когда вы возвращаетесь в Domik из фона спустя время"]],
   ["2.57", ["Lange Titel und Interpreten laufen im Player und Mini-Player als Laufschrift durch", "Длинные названия и исполнители прокручиваются бегущей строкой в плеере и мини-плеере"]],
@@ -2020,10 +2021,34 @@ function searchResults() {
 }
 
 /* ---------------- Einstellungen ---------------- */
+const setFrom = st => ({root:st.root, online:st.online, write:st.write, folders:{music:(st.folders.music || []).map(f => ({...f}))}});
 async function openSettings() {
-  const st = await api("/api/settings");
-  S.set = {root:st.root, online:st.online, folders:{music:(st.folders.music || []).map(f => ({...f}))}};
-  push({v:"settings"});
+  S.set = setFrom(await api("/api/settings"));
+  push({v:"settings"}); if (S.set.write && S.set.write.on && S.set.write.todo) pollWrite();
+}
+function writeText() {
+  const w = S.set.write; if (!w) return "";
+  const ru = isRu();
+  if (w.error) return esc(w.error);
+  const sk = w.skipped ? (ru ? ` · пропущено: ${w.skipped}` : ` · übersprungen: ${w.skipped}`) : "";
+  if (w.on && w.todo) return (ru ? `Записываю … осталось: ${w.todo}` : `Schreibe … noch ${w.todo}`) + sk;
+  if (w.on) return (ru ? `Всё записано · файлов: ${w.count}` : `Alles geschrieben · ${w.count} Dateien`) + sk;
+  return ru ? `Выключено · ждут записи: ${w.todo}` : `Aus · ${w.todo} Dateien würden geändert`;
+}
+function writeMenu() {
+  const n = (S.set.write || {}).todo || 0, ru = isRu();
+  const o = openMenu("", [{html:`<div class="eqp form"><div class="eqh"><b>${ru ? "Записать в файлы?" : "In die Dateien schreiben?"}</b></div>
+    <div class="sub" style="margin:10px 4px;line-height:1.45">${ru ? `Domik изменит ${n} файлов на диске: старые теги и обложки будут заменены. Дальше новые исправления записываются сами.<br><br>Каждый файл сначала проверяется, старые теги и обложки сохраняются на Mac. Кнопки «отменить всё» нет – лучше заранее сделать копию диска.` : `Domik ändert ${n} Dateien auf der Festplatte: Alte Tags und Cover werden ersetzt. Neue Korrekturen schreibt Domik danach von selbst.<br><br>Jede Datei wird vorher geprüft, alte Tags und Cover werden auf dem Mac gesichert. Einen Knopf „alles rückgängig“ gibt es nicht – am besten vorher die Festplatte sichern.`}</div>
+    <div class="btns"><button class="btn" id="wrNo">${ru ? "Отмена" : "Abbrechen"}</button><button class="btn solid" id="wrOk">${ru ? "Записать" : "Schreiben"}</button></div></div>`}]);
+  o.querySelector("#wrNo").onclick = closeMenu;
+  o.querySelector("#wrOk").onclick = async () => { closeMenu(); await api("/api/settings", {write:true}); pollWrite(); };
+}
+async function pollWrite() {
+  clearTimeout(S.wrT);
+  try { S.set = setFrom(await api("/api/settings")); } catch (e) { return; }
+  if (cur().v !== "settings") { if (!S.set.write.todo) loadLib().catch(() => {}); return; }
+  const y = scrollY; render(); scrollTo(0, y);
+  if (S.set.write.on && S.set.write.todo) S.wrT = setTimeout(pollWrite, 4000);
 }
 function vSettings() {
   if (!S.set) return backBtn();
@@ -2036,6 +2061,9 @@ function vSettings() {
     <button class="li" data-act="toggleOnline"><div class="meta"><div class="a">Cover aus dem Internet laden</div><div class="b">Fehlende Album-Cover von Apple holen</div></div><span class="switch ${S.set.online ? "on" : ""}"></span></button>
     <button class="li" data-act="retryCovers" style="color:var(--accent)"><div class="meta"><div class="a">Fehlende Cover erneut suchen</div><div class="b">${S.lib.fetching ? "Suche läuft … noch " + plural(S.lib.fetching, "Album", "Alben") : plural(S.lib.music.albums.filter(a => !a.cover).length, "Album", "Alben") + " ohne Cover"}</div></div></button></div>
     <div class="sub" style="margin:10px 4px 0">Eigene Bilder haben Vorrang: Lege eine <b>cover.jpg</b> in den Album-Ordner.</div>
+    <h2>Musikdateien</h2><div class="list">
+    <button class="li" data-act="toggleWrite"><span class="ico" style="--h:30">${I.tag}</span><div class="meta"><div class="a">Tags & Cover in Dateien</div><div class="b">${writeText()}</div></div><span class="switch ${S.set.write && S.set.write.on ? "on" : ""}"></span></button></div>
+    <div class="sub" style="margin:10px 4px 0">Deine Korrekturen und Cover stehen dann fest in MP3, M4A und FLAC – auch für andere Programme. Der Ton wird nicht verändert.</div>
     <h2>Klanganalyse (KI)</h2><div class="list">
     <button class="li" data-act="toggleAnalysis"><span class="ico" style="--h:190">${I.wave}</span><div class="meta"><div class="a">Musik anhören & analysieren</div><div class="b">${analysisText()}</div></div><span class="switch ${S.lib.analysis && S.lib.analysis.on ? "on" : ""}"></span></button>
     <button class="li" data-act="reanalyze" style="color:var(--accent)"><div class="meta"><div class="a">Alles neu analysieren</div></div></button></div>
@@ -2449,7 +2477,7 @@ function editTrack(id) {
   const o = openMenu("", [{html:`<div class="eqp form"><div class="eqh"><b>Infos bearbeiten</b></div>
     ${TAGF.slice(0, 4).map(([k, l]) => `<label>${l}</label><input data-f="${k}" value="${esc(val[k])}">`).join("")}
     <div class="tgrow">${TAGF.slice(4).map(([k, l]) => `<div><label>${l}</label><input data-f="${k}" value="${esc(val[k])}" ${k === "year" || k === "track" ? 'inputmode="numeric"' : ""}></div>`).join("")}</div>
-    <div class="sub" style="margin:10px 4px 0;font-size:12.5px">Die Änderung speichert Domik auf dem Mac – deine Originaldatei bleibt unverändert.</div>
+    <div class="sub" style="margin:10px 4px 0;font-size:12.5px">Die Änderung speichert Domik auf dem Mac.</div>
     <div class="btns">${Object.keys(ov).length ? `<button class="btn" id="tgReset">Zurücksetzen</button>` : ""}<button class="btn solid" id="tgOk">Speichern</button></div></div>`}]);
   o.querySelector("#tgOk").onclick = async () => {
     const fields = {}; o.querySelectorAll("[data-f]").forEach(inp => { if (String(inp.value) !== String(val[inp.dataset.f]) || ov[inp.dataset.f]) fields[inp.dataset.f] = inp.value; });
@@ -2462,7 +2490,7 @@ function editAlbum(aid) {
   const val = {album:a.title, albumartist:a.artist, year:a.year || "", genre:a.genre || ""};
   const o = openMenu("", [{html:`<div class="eqp form"><div class="eqh"><b>Album bearbeiten</b></div>
     ${[["album","Album"],["albumartist","Album-Interpret"],["year","Jahr"],["genre","Genre"]].map(([k, l]) => `<label>${l}</label><input data-f="${k}" value="${esc(val[k])}">`).join("")}
-    <div class="sub" style="margin:10px 4px 0;font-size:12.5px">Gilt für alle ${a.tracks.length} Titel. Die Dateien bleiben unverändert.</div>
+    <div class="sub" style="margin:10px 4px 0;font-size:12.5px">${isRu() ? `Применяется ко всем ${a.tracks.length} трекам.` : `Gilt für alle ${a.tracks.length} Titel.`}</div>
     <div class="btns"><button class="btn solid" id="alOk">Speichern</button></div></div>`}]);
   o.querySelector("#alOk").onclick = async () => {
     const ch = {}; o.querySelectorAll("[data-f]").forEach(inp => { if (inp.value !== String(val[inp.dataset.f])) ch[inp.dataset.f] = inp.value; });
@@ -3435,6 +3463,7 @@ document.addEventListener("click", async ev => {
     case "wave": if (S.wave.on && S.queue[S.qi]) toggle(); else startWave(); render(); break;
     case "waveSet": waveSettings(); break;
     case "playAi": playList(S.aiIds || [], 0, true); $("#sheet").classList.add("open"); break;
+    case "toggleWrite": if (S.set.write && S.set.write.on) { await api("/api/settings", {write:false}); pollWrite(); } else writeMenu(); break;
     case "toggleAnalysis": {
       const on = !(S.lib.analysis && S.lib.analysis.on);
       await api("/api/settings", {analysis:on}); toast(on ? "Klanganalyse läuft im Hintergrund" : "Klanganalyse aus", 1800);

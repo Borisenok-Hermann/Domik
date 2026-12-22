@@ -17,6 +17,7 @@ import hashlib
 import hmac
 import json
 import mimetypes
+import gzip
 import os
 import re
 import secrets
@@ -40,7 +41,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "Domik"
-VERSION = "2.59"
+VERSION = "2.60"
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = os.path.join(HERE, "web")
 
@@ -460,6 +461,7 @@ class Library:
         except Exception:
             self.tag_cache = {}
         self.scanning = False
+        self.write_lock = threading.Lock()   # nie gleichzeitig einlesen und Dateien schreiben
         self.keys = {}       # Titel-ID -> Schlüssel (Pfad|Größe|Datum) für die Klanganalyse
 
     def resolve(self, rel):
@@ -498,6 +500,7 @@ class Library:
         if self.scanning:
             return
         self.scanning = True
+        self.write_lock.acquire()
         t0 = time.time()
         try:
             files, covers, keys = {}, {}, {}
@@ -534,6 +537,8 @@ class Library:
                             continue
                         cloud = is_cloud_only(full, st)
                         added = int(getattr(st, "st_birthtime", 0) or st.st_mtime)
+                        if WRITER:
+                            added = WRITER.d["added"].get(tid, added)
                         ck = "v2|%s|%d|%d" % (rel, st.st_size, int(st.st_mtime))
                         if ck in self.tag_cache:
                             tags = self.tag_cache[ck]
@@ -617,7 +622,10 @@ class Library:
             ONLINE.plan(self)
             ANALYZER.plan(self)
         finally:
+            self.write_lock.release()
             self.scanning = False
+        if WRITER:
+            WRITER.wake.set()
 
 
 # ---------------------------------------------------------------------------
@@ -1064,8 +1072,17 @@ class Spectrum:
             out += bytes(v[i] << 4 | v[i + 1] for i in range(0, self.BANDS, 2))
         return bytes(out)
 
+    def _name(self, key):
+        return os.path.join(self.dir, hashlib.md5(str(key).encode("utf-8")).hexdigest() + ".bin")
+
+    def move(self, old, new):
+        try:
+            os.replace(self._name(old), self._name(new))
+        except OSError:
+            pass
+
     def get(self, key, path):
-        name = os.path.join(self.dir, hashlib.md5(str(key).encode("utf-8")).hexdigest() + ".bin")
+        name = self._name(key)
         with self.lock:
             try:
                 with open(name, "rb") as fh:
@@ -1128,13 +1145,13 @@ class SoundProfiles:
             if not a or not a.lib or not a.enabled or not a.available or a.jobs:
                 continue
             with a.lib.lock:
-                jobs = [(k, a.lib.files[t]) for t, k in a.lib.keys.items() if k not in self.data and t in a.lib.files]
+                jobs = [(t, a.lib.files[t]) for t, k in a.lib.keys.items() if k not in self.data and t in a.lib.files]
             if not jobs:
                 continue
             if not said or len(jobs) > 50:
                 log("Klangprofile: %d Titel werden im Hintergrund verglichen …" % len(jobs))
                 said = True
-            for i, (key, path) in enumerate(jobs):
+            for i, (tid, path) in enumerate(jobs):
                 if not a.enabled or a.jobs:
                     break
                 try:
@@ -1142,8 +1159,10 @@ class SoundProfiles:
                     res = SPECTRUM.profile(x) if x is not None else ""
                 except Exception:
                     res = ""
-                with self.lock:
-                    self.data[key] = res
+                key = a.lib.keys.get(tid)
+                if key:
+                    with self.lock:
+                        self.data[key] = res
                 if i % 25 == 24:
                     self._save()
                 time.sleep(0.15)
@@ -2160,6 +2179,7 @@ ONLINE = None
 USER = None
 ANALYZER = None
 PROFILES = None
+WRITER = None
 LYRICS = None
 ENRICH = None
 MAC = None
@@ -2182,6 +2202,580 @@ def save_folders(folders):
 
 
 # ---------------------------------------------------------------------------
+# Tags und Cover fest in die Musikdateien schreiben (MP3, M4A, FLAC)
+# Immer erst in eine Kopie, dann prüfen (Ton Byte für Byte gleich), dann austauschen.
+# ---------------------------------------------------------------------------
+
+class TagSkip(Exception):
+    """Datei wird aus Vorsicht nicht angefasst."""
+
+
+TAG_FIELDS = ("title", "artist", "album", "albumartist", "year", "genre", "track", "disc")
+WRITABLE = (".mp3", ".m4a", ".flac")
+_ID3_IDS = {"title": b"TIT2", "artist": b"TPE1", "album": b"TALB", "albumartist": b"TPE2",
+            "genre": b"TCON", "track": b"TRCK", "disc": b"TPOS"}
+_ID3_V22 = {b"TT1": b"TIT1", b"TT2": b"TIT2", b"TT3": b"TIT3", b"TP1": b"TPE1", b"TP2": b"TPE2", b"TP3": b"TPE3",
+            b"TP4": b"TPE4", b"TAL": b"TALB", b"TRK": b"TRCK", b"TPA": b"TPOS", b"TYE": b"TYER", b"TCO": b"TCON",
+            b"TCM": b"TCOM", b"TBP": b"TBPM", b"TEN": b"TENC", b"TCR": b"TCOP", b"TPB": b"TPUB", b"TLE": b"TLEN",
+            b"COM": b"COMM", b"ULT": b"USLT", b"TCP": b"TCMP", b"TXX": b"TXXX", b"TS2": b"TSO2", b"TSA": b"TSOA",
+            b"TSP": b"TSOP", b"TST": b"TSOT", b"TSC": b"TSOC", b"WXX": b"WXXX", b"TSS": b"TSSE", b"TLA": b"TLAN"}
+
+
+def _img_mime(img):
+    return "image/png" if img[:8] == b"\x89PNG\r\n\x1a\n" else "image/jpeg"
+
+
+def _to_syncsafe(n):
+    return bytes([(n >> 21) & 127, (n >> 14) & 127, (n >> 7) & 127, n & 127])
+
+
+def _id3_build(old, fields, img):
+    """old = kompletter bisheriger ID3-Block (oder b""), liefert den neuen Block."""
+    ver, frames = 3, []
+    if old:
+        ver, flags = old[3], old[5]
+        if ver not in (2, 3, 4):
+            raise TagSkip("unbekannte ID3-Version")
+        data = old[10:]
+        if flags & 0x80 and ver < 4:
+            data = data.replace(b"\xff\x00", b"\xff")
+        pos = 0
+        if ver == 2 and flags & 0x40:
+            raise TagSkip("gepackter Tag")
+        if flags & 0x40 and ver >= 3:
+            pos = _syncsafe(data[0:4]) if ver == 4 else struct.unpack(">I", data[0:4])[0] + 4
+        il, hl = (3, 6) if ver == 2 else (4, 10)
+        while pos + hl <= len(data):
+            fid = data[pos:pos + il]
+            if not fid.strip(b"\x00"):
+                break
+            if not re.match(rb"^[A-Z0-9 ]+$", fid):
+                raise TagSkip("Tag beschädigt")
+            if ver == 2:
+                size, ff = int.from_bytes(data[pos + 3:pos + 6], "big"), b"\0\0"
+            else:
+                raw = data[pos + 4:pos + 8]
+                if ver == 4 and max(raw) > 127:
+                    raise TagSkip("Tag beschädigt")
+                size = _syncsafe(raw) if ver == 4 else struct.unpack(">I", raw)[0]
+                ff = data[pos + 8:pos + 10]
+            body = data[pos + hl:pos + hl + size]
+            if len(body) != size:
+                raise TagSkip("Tag beschädigt")
+            nxt = data[pos + hl + size:pos + hl + size + il]
+            if nxt.strip(b"\x00") and not re.match(rb"^[A-Z0-9 ]+$", nxt):
+                raise TagSkip("Tag beschädigt")
+            pos += hl + size
+            if ver == 4 and not ff[1] & 0x0C:
+                if ff[1] & 0x02 or flags & 0x80:
+                    if ff[1] & 0x01:
+                        body = body[4:]
+                    body = body.replace(b"\xff\x00", b"\xff")
+                elif ff[1] & 0x01:
+                    body = body[4:]
+                ff = bytes([ff[0], ff[1] & 0x40])
+            elif ver == 4 and flags & 0x80:
+                raise TagSkip("gepackter Tag")
+            if ver == 2:
+                if fid == b"PIC":
+                    mime = b"image/png" if body[1:4].upper() == b"PNG" else b"image/jpeg"
+                    fid, body = b"APIC", body[:1] + mime + b"\0" + body[4:]
+                elif fid in _ID3_V22:
+                    fid = _ID3_V22[fid]
+                else:
+                    continue
+            frames.append((fid, ff, body))
+        if ver == 2:
+            ver = 3
+    drop, new = set(), []
+    for k, v in fields.items():
+        ids = [_ID3_IDS[k]] if k != "year" else [b"TDRC" if ver == 4 else b"TYER"]
+        drop.update(ids if k != "year" else (b"TYER", b"TDRC", b"TDAT") if ver == 4 else (b"TYER", b"TDRC"))
+        body = b"\x03" + v.encode("utf-8") if ver == 4 else b"\x01" + v.encode("utf-16")
+        new.append((ids[0], b"\0\0", body))
+    pics = []
+    if img:
+        drop.add(b"APIC")
+        pics = [(b"APIC", b"\0\0", b"\x00" + _img_mime(img).encode() + b"\0\x03\0" + img)]
+    keep = [f for f in frames if f[0] not in drop]
+    order = new + [f for f in keep if f[0][:1] == b"T"] + [f for f in keep if f[0][:1] != b"T"] + pics
+    out = b"".join(i + (_to_syncsafe(len(b)) if ver == 4 else struct.pack(">I", len(b))) + ff + b for i, ff, b in order)
+    out += b"\0" * 1024
+    if len(out) >= 1 << 28:
+        raise TagSkip("Tag zu groß")
+    return b"ID3" + bytes([ver, 0, 0]) + _to_syncsafe(len(out)) + out
+
+
+def _copy_rest(src, dst, n):
+    h = hashlib.sha1()
+    while n > 0:
+        b = src.read(min(1 << 20, n))
+        if not b:
+            raise TagSkip("Datei unvollständig")
+        dst.write(b)
+        h.update(b)
+        n -= len(b)
+    return h.hexdigest()
+
+
+def _hash_part(path, start, n):
+    h = hashlib.sha1()
+    with open(path, "rb") as f:
+        f.seek(start)
+        while n > 0:
+            b = f.read(min(1 << 20, n))
+            if not b:
+                return ""
+            h.update(b)
+            n -= len(b)
+        return h.hexdigest() if not f.read(1) else ""
+
+
+def _write_mp3(src, tmp, fields, img):
+    total = os.path.getsize(src)
+    with open(src, "rb") as f, open(tmp, "wb") as o:
+        head = f.read(10)
+        old = b""
+        if head[:3] == b"ID3":
+            n = _syncsafe(head[6:10])
+            old = head + f.read(n)
+            if len(old) != n + 10:
+                raise TagSkip("Tag beschädigt")
+            if head[3] == 4 and head[5] & 0x10:
+                f.read(10)
+            if f.read(3) == b"ID3":
+                raise TagSkip("mehrere Tags")
+            f.seek(-3, 1)
+        else:
+            f.seek(0)
+        start = f.tell()
+        tag = _id3_build(old, fields, img)
+        o.write(tag)
+        want = _copy_rest(f, o, total - start)
+    if _hash_part(tmp, len(tag), total - start) != want:
+        raise TagSkip("Prüfung fehlgeschlagen")
+
+
+def _write_flac(src, tmp, fields, img):
+    names = {"title": "TITLE", "artist": "ARTIST", "album": "ALBUM", "albumartist": "ALBUMARTIST",
+             "year": "DATE", "genre": "GENRE", "track": "TRACKNUMBER", "disc": "DISCNUMBER"}
+    total = os.path.getsize(src)
+    with open(src, "rb") as f, open(tmp, "wb") as o:
+        if f.read(4) != b"fLaC":
+            raise TagSkip("kein reines FLAC")
+        blocks = []
+        while True:
+            h = f.read(4)
+            if len(h) < 4:
+                raise TagSkip("Datei unvollständig")
+            n = int.from_bytes(h[1:4], "big")
+            d = f.read(n)
+            if len(d) != n:
+                raise TagSkip("Datei unvollständig")
+            blocks.append((h[0] & 127, d))
+            if h[0] & 128:
+                break
+        start = f.tell()
+        vendor, items = b"Domik", []
+        for t, d in blocks:
+            if t == 4:
+                p = 4 + struct.unpack("<I", d[:4])[0]
+                vendor = d[4:p]
+                cnt = struct.unpack("<I", d[p:p + 4])[0]
+                p += 4
+                for _ in range(cnt):
+                    ln = struct.unpack("<I", d[p:p + 4])[0]
+                    items.append(d[p + 4:p + 4 + ln])
+                    p += 4 + ln
+        gone = {names[k].lower() for k in fields} | ({"album artist"} if "albumartist" in fields else set())
+        items = [i for i in items if i.split(b"=", 1)[0].decode("utf-8", "replace").lower() not in gone]
+        items += [("%s=%s" % (names[k], v)).encode("utf-8") for k, v in fields.items()]
+        vc = struct.pack("<I", len(vendor)) + vendor + struct.pack("<I", len(items)) + b"".join(struct.pack("<I", len(i)) + i for i in items)
+        out = [b for b in blocks if b[0] not in (1, 4) and not (img and b[0] == 6)]
+        out.insert(1, (4, vc))
+        if img:
+            mime = _img_mime(img).encode()
+            w, h = image_size(img) or (0, 0)
+            out.append((6, struct.pack(">II", 3, len(mime)) + mime + struct.pack(">IIIIII", 0, w, h, 24, 0, len(img)) + img))
+        out.append((1, b"\0" * 1024))
+        if out[0][0] != 0 or any(len(d) >= 1 << 24 for _, d in out):
+            raise TagSkip("Aufbau nicht unterstützt")
+        meta = b"fLaC" + b"".join(bytes([t | (128 if i == len(out) - 1 else 0)]) + len(d).to_bytes(3, "big") + d for i, (t, d) in enumerate(out))
+        o.write(meta)
+        want = _copy_rest(f, o, total - start)
+    if _hash_part(tmp, len(meta), total - start) != want:
+        raise TagSkip("Prüfung fehlgeschlagen")
+
+
+def _atoms(b):
+    out, p = [], 0
+    while p + 8 <= len(b):
+        n, t = struct.unpack(">I4s", b[p:p + 8])
+        if n < 8 or p + n > len(b):
+            raise TagSkip("Aufbau nicht unterstützt")
+        out.append((t, b[p + 8:p + n]))
+        p += n
+    if b[p:].strip(b"\0"):
+        raise TagSkip("Aufbau nicht unterstützt")
+    return out
+
+
+def _atom(t, d):
+    return struct.pack(">I4s", len(d) + 8, t) + d
+
+
+def _shift_offsets(moov, delta, limit):
+    """Verschiebt die Sprungtabellen (stco/co64), wenn der Ton in der Datei nach hinten rückt."""
+    out = b""
+    for t, d in _atoms(moov):
+        if t in (b"trak", b"mdia", b"minf", b"stbl"):
+            d = _shift_offsets(d, delta, limit)
+        elif t in (b"stco", b"co64"):
+            n = struct.unpack(">I", d[4:8])[0]
+            f = ">%d%s" % (n, "I" if t == b"stco" else "Q")
+            v = [x + delta if x >= limit else x for x in struct.unpack(f, d[8:8 + struct.calcsize(f)])]
+            if t == b"stco" and v and max(v) >= 1 << 32:
+                raise TagSkip("Datei zu groß")
+            d = d[:8] + struct.pack(f, *v)
+        out += _atom(t, d)
+    return out
+
+
+def _write_m4a(src, tmp, fields, img):
+    names = {"title": b"\xa9nam", "artist": b"\xa9ART", "album": b"\xa9alb", "albumartist": b"aART",
+             "year": b"\xa9day", "genre": b"\xa9gen", "track": b"trkn", "disc": b"disk"}
+    total = os.path.getsize(src)
+    with open(src, "rb") as f, open(tmp, "wb") as o:
+        top = []                                             # (Typ, Anfang, Ende)
+        p = 0
+        while p < total:
+            f.seek(p)
+            h = f.read(16)
+            if len(h) < 8:
+                raise TagSkip("Datei unvollständig")
+            n, t = struct.unpack(">I4s", h[:8])
+            n = struct.unpack(">Q", h[8:16])[0] if n == 1 else total - p if n == 0 else n
+            if n < 8 or p + n > total:
+                raise TagSkip("Datei unvollständig")
+            top.append((t, p, p + n))
+            p += n
+        kinds = [t for t, _, _ in top]
+        if kinds.count(b"moov") != 1 or b"moof" in kinds or b"mdat" not in kinds or kinds[0] != b"ftyp":
+            raise TagSkip("Aufbau nicht unterstützt")
+        _, ms, me = top[kinds.index(b"moov")]
+        f.seek(ms)
+        moov = _atoms(f.read(me - ms)[8:])
+        udta = next((d for t, d in moov if t == b"udta"), None)
+        ul = _atoms(udta) if udta else []
+        meta = next((d for t, d in ul if t == b"meta"), None)
+        if meta is None:
+            ml = [(b"hdlr", b"\0" * 8 + b"mdirappl" + b"\0" * 9), (b"ilst", b"")]
+            vf = b"\0" * 4
+        else:
+            vf, ml = meta[:4], _atoms(meta[4:])
+        il = _atoms(next((d for t, d in ml if t == b"ilst"), b""))
+        def pair(tag, v):
+            m = re.match(r"^\s*(\d+)(?:\s*/\s*(\d+))?", v)
+            a = int(m.group(1)) if m else 0
+            old = next((d for t, d in il if t == tag), b"")
+            b = int(m.group(2)) if m and m.group(2) else struct.unpack(">H", old[20:22])[0] if len(old) >= 22 else 0
+            if a > 65535 or b > 65535:
+                raise TagSkip("Nummer ungültig")
+            return struct.pack(">HHH", 0, a, b) + (b"\0\0" if tag == b"trkn" else b"")
+        new = []
+        for k, v in fields.items():
+            if k in ("track", "disc"):
+                new.append((names[k], _atom(b"data", struct.pack(">II", 0, 0) + pair(names[k], v))))
+            else:
+                new.append((names[k], _atom(b"data", struct.pack(">II", 1, 0) + v.encode("utf-8"))))
+        if img:
+            new.append((b"covr", _atom(b"data", struct.pack(">II", 14 if _img_mime(img) == "image/png" else 13, 0) + img)))
+        gone = {t for t, _ in new} | ({b"gnre"} if "genre" in fields else set())
+        ilst = b"".join(_atom(t, d) for t, d in [x for x in il if x[0] not in gone] + new)
+        ml = [(t, d) for t, d in ml if t not in (b"ilst", b"free")]
+        meta = vf + b"".join(_atom(t, d) for t, d in ml) + _atom(b"ilst", ilst)
+        ud = b"".join(_atom(t, d) for t, d in ul if t != b"meta") + _atom(b"meta", meta)
+        body = b"".join(_atom(t, d) for t, d in moov if t != b"udta") + _atom(b"udta", ud)
+        delta = len(body) + 8 - (me - ms)
+        moov_new = _atom(b"moov", _shift_offsets(body, delta, me))
+        if len(moov_new) != me - ms + delta:
+            raise TagSkip("Aufbau nicht unterstützt")
+        f.seek(0)
+        a = _copy_rest(f, o, ms)
+        o.write(moov_new)
+        f.seek(me)
+        b = _copy_rest(f, o, total - me)
+    if _hash_part(tmp, ms + len(moov_new), total - me) != b:
+        raise TagSkip("Prüfung fehlgeschlagen")
+    with open(tmp, "rb") as g:
+        if hashlib.sha1(g.read(ms)).hexdigest() != a:
+            raise TagSkip("Prüfung fehlgeschlagen")
+
+
+def _same_tag(k, a, b):
+    a, b = str(a or "").strip(), str(b or "").strip()
+    if k == "year":
+        return a[:4] == b[:4]
+    if k in ("track", "disc"):
+        return num(a) == num(b)
+    return a == b
+
+
+def write_tags(path, fields, img):
+    """Schreibt fields/img in die Datei. Liefert die neu gelesenen Tags. Bei Zweifeln: TagSkip, Original bleibt."""
+    ext = os.path.splitext(path)[1].lower()
+    st = os.stat(path)
+    if shutil.disk_usage(os.path.dirname(path)).free < st.st_size + 300_000_000:
+        raise OSError("zu wenig Platz auf der Festplatte")
+    tmp = os.path.join(os.path.dirname(path), ".domik-%s%s" % (secrets.token_hex(6), ext))
+    try:
+        {".mp3": _write_mp3, ".flac": _write_flac, ".m4a": _write_m4a}[ext](path, tmp, fields, img)
+        new = read_tags(tmp, want_cover=True)
+        for k, v in fields.items():
+            if not _same_tag(k, new.get(k), v):
+                raise TagSkip("Prüfung fehlgeschlagen (%s)" % k)
+        if img and (new.get("_pic") or ("", b""))[1] != img:
+            raise TagSkip("Prüfung fehlgeschlagen (Cover)")
+        now = os.stat(path)
+        if (now.st_size, now.st_mtime) != (st.st_size, st.st_mtime):
+            raise TagSkip("Datei wurde gerade geändert")
+        with open(tmp, "rb+") as fh:
+            os.fsync(fh.fileno())
+        try:
+            shutil.copymode(path, tmp)
+        except OSError:
+            pass
+        os.replace(tmp, path)
+        return {k: v for k, v in new.items() if k != "_pic"}
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+
+
+class TagWriter:
+    """Überträgt Korrekturen und Cover aus Domik in die Musikdateien – nur wenn eingeschaltet."""
+
+    def __init__(self):
+        self.file = os.path.join(DATA_DIR, "in-dateien.json")
+        self.backup = os.path.join(DATA_DIR, "tag-sicherung")
+        self.d = {"on": False, "added": {}, "cover": {}, "skip": {}, "count": 0}
+        try:
+            with open(self.file, encoding="utf-8") as fh:
+                self.d.update(json.load(fh))
+        except Exception:
+            pass
+        self.todo, self.error, self.busy = 0, "", False
+        self.served = {}
+        self.lock = threading.Lock()
+        self.wake = threading.Event()
+        threading.Thread(target=self._worker, daemon=True).start()
+
+    def _save(self):
+        with self.lock:
+            s = json.dumps(self.d, ensure_ascii=False)
+        with open(self.file + ".tmp", "w", encoding="utf-8") as fh:
+            fh.write(s)
+        os.replace(self.file + ".tmp", self.file)
+
+    def set_enabled(self, on):
+        self.d["on"], self.error = bool(on), ""
+        if on:
+            self.d["skip"] = {}
+        self._save()
+        self.wake.set()
+
+    def status(self, lib):
+        if not self.busy:
+            self.todo = len(self.plan(lib))
+        return {"on": self.d["on"], "todo": self.todo, "count": self.d["count"], "skipped": len(self.d["skip"]),
+                "error": self.error, "busy": self.busy}
+
+    def plan(self, lib):
+        """[(Titel-ID, Felder, Coverdatei oder None)] – nur was sich wirklich unterscheidet."""
+        with lib.lock:
+            tracks, files = lib.data["music"]["tracks"], dict(lib.files)
+            keys, covers = dict(lib.keys), dict(lib.covers)
+        out, sig = [], {}
+        for t in tracks:
+            tid = t["id"]
+            path, ck = files.get(tid), keys.get(tid)
+            if not path or not ck or self.d["skip"].get(tid) == ck or os.path.splitext(path)[1].lower() not in WRITABLE:
+                continue
+            raw = lib.tag_cache.get(ck)
+            if raw is None:
+                continue
+            want = dict(fix_tags(raw), **(USER.data["overrides"].get(tid) or {}))
+            f = {k: str(want[k]).strip() for k in TAG_FIELDS if want.get(k) and not _same_tag(k, raw.get(k), want[k])}
+            pic, src = None, covers.get(t["albumId"])
+            if src and src[0] == "file" and os.path.abspath(src[1]).startswith(DATA_DIR + os.sep):
+                own = os.path.basename(os.path.dirname(src[1])) == "eigene-cover"
+                if src[1] not in sig:
+                    try:
+                        s = os.stat(src[1])
+                        sig[src[1]] = "%d-%d" % (s.st_size, int(s.st_mtime))
+                    except OSError:
+                        sig[src[1]] = ""
+                if sig[src[1]] and ((own and self.d["cover"].get(tid) != sig[src[1]]) or (not own and not raw.get("hascover"))):
+                    pic = src[1]
+            if f or pic:
+                out.append((tid, f, pic, sig.get(pic)))
+        return out
+
+    def _image(self, p):
+        with open(p, "rb") as fh:
+            img = fh.read()
+        if len(img) > 450_000 or img[:3] != b"\xff\xd8\xff":
+            img = make_small_cover(img, "datei-" + short_id(p + str(len(img))), 1000) or img
+        if img[:3] != b"\xff\xd8\xff" and img[:8] != b"\x89PNG\r\n\x1a\n":
+            raise TagSkip("Cover-Format nicht unterstützt")
+        return img
+
+    def _one(self, lib, tid, fields, pic, sig):
+        with lib.write_lock:
+            path, ck = lib.files.get(tid), lib.keys.get(tid)
+            st = os.stat(path)
+            rel = os.path.relpath(path, lib.root)
+            if ck != "v2|%s|%d|%d" % (rel, st.st_size, int(st.st_mtime)):
+                raise TagSkip("Datei wurde geändert")
+            if is_cloud_only(path, st):
+                raise TagSkip("nur in iCloud")
+            img = self._image(pic) if pic else None
+            old = read_tags(path, want_cover=True)
+            os.makedirs(self.backup, exist_ok=True)
+            rec = {"datei": path, "zeit": time.strftime("%Y-%m-%d %H:%M"), "vorher": {k: old[k] for k in TAG_FIELDS if k in old}}
+            if img and old.get("_pic"):
+                rec["cover"] = hashlib.sha1(old["_pic"][1]).hexdigest()[:16] + ".jpg"
+                bp = os.path.join(self.backup, rec["cover"])
+                if not os.path.exists(bp):
+                    with open(bp, "wb") as fh:
+                        fh.write(old["_pic"][1])
+            with open(os.path.join(self.backup, "alte-tags.jsonl"), "a", encoding="utf-8") as fh:
+                fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+            # „Hinzugefügt am“ merken: durch das Austauschen bekäme die Datei sonst ein neues Datum
+            with self.lock:
+                self.d["added"].setdefault(tid, int(getattr(st, "st_birthtime", 0) or st.st_mtime))
+            self._save()
+            tags = write_tags(path, fields, img)
+            ns = os.stat(path)
+            nk = "v2|%s|%d|%d" % (rel, ns.st_size, int(ns.st_mtime))
+            with lib.lock:
+                lib.tag_cache[nk] = tags
+                lib.keys[tid] = nk
+            for store, lk in ((ANALYZER.features, ANALYZER.lock), (PROFILES.data, PROFILES.lock)):   # Analyse gilt weiter
+                with lk:
+                    if ck in store:
+                        store[nk] = store[ck]
+                        if nk != ck:
+                            del store[ck]
+            SPECTRUM.move(ck, nk)
+            if pic:
+                with self.lock:
+                    self.d["cover"][tid] = sig
+            ov = USER.data["overrides"].get(tid)
+            if ov and all(_same_tag(k, tags.get(k), v) for k, v in ov.items()):
+                USER.set_override(tid, None)
+            with self.lock:
+                self.d["count"] += 1
+
+    def _flush(self):
+        ANALYZER._save()
+        PROFILES._save()
+        self._save()
+
+    def _worker(self):
+        while True:
+            self.wake.wait(20)
+            self.wake.clear()
+            lib = Handler.lib
+            if not self.d["on"] or not lib or lib.scanning or not lib.data["scannedAt"] or not USER:
+                continue
+            try:
+                jobs = self.plan(lib)
+                self.todo, n, wrote = len(jobs), 0, False
+                if not jobs:
+                    continue
+                self.busy = True
+                log("In Dateien schreiben: %d Dateien …" % len(jobs)) if len(jobs) > 3 else None
+                for tid, f, pic, sig in jobs:
+                    if not self.d["on"]:
+                        break
+                    if time.time() - self.served.get(tid, 0) < 1200:      # läuft gerade irgendwo: später
+                        continue
+                    try:
+                        self._one(lib, tid, f, pic, sig)
+                        wrote = True
+                    except TagSkip as e:
+                        log("Übersprungen:", os.path.basename(lib.files.get(tid) or "?"), "–", e)
+                        self.d["skip"][tid] = lib.keys.get(tid)
+                    except FileNotFoundError:
+                        if not os.path.isdir(os.path.dirname(lib.files.get(tid) or "")):
+                            raise
+                    except (struct.error, IndexError, ValueError, UnicodeError):
+                        log("Übersprungen:", os.path.basename(lib.files.get(tid) or "?"), "– Aufbau nicht lesbar")
+                        self.d["skip"][tid] = lib.keys.get(tid)
+                    self.todo -= 1
+                    n += 1
+                    if n % 50 == 0:
+                        self._flush()
+                    time.sleep(0.05)
+                self._flush()
+                if wrote:
+                    lib.scan()
+                    log("In Dateien schreiben: %d fertig, %d übersprungen." % (self.d["count"], len(self.d["skip"])))
+            except OSError as e:                                    # Platte voll, schreibgeschützt, abgezogen
+                self.error = "Schreiben nicht möglich: %s" % (e.strerror or e)
+                log("In Dateien schreiben angehalten –", self.error)
+                self.d["on"] = False
+                self._flush()
+            except Exception as e:
+                log("In Dateien schreiben:", type(e).__name__, e)
+            finally:
+                self.busy = False
+
+
+class CoverWarmer:
+    """Verkleinert alle Cover vorab, damit sie auf dem iPhone sofort erscheinen."""
+
+    def __init__(self):
+        self.done = set()
+        threading.Thread(target=self._worker, daemon=True).start()
+
+    def _worker(self):
+        while True:
+            time.sleep(20)
+            lib = Handler.lib
+            if not lib or lib.scanning or (WRITER and WRITER.busy):
+                continue
+            with lib.lock:
+                jobs = [(a, s) for a, s in lib.covers.items() if (a, s, lib.data["scannedAt"] if s[0] == "tag" else 0) not in self.done]
+                at = lib.data["scannedAt"]
+            n = 0
+            for aid, src in jobs:
+                if lib.scanning or lib.data["scannedAt"] != at:
+                    break
+                try:
+                    st = os.stat(src[1])
+                    key = short_id("%s|%d|%d" % (src[1], st.st_size, int(st.st_mtime)))
+                    miss = [s for s in (160, 320, 640) if not os.path.exists(os.path.join(DATA_DIR, "klein", "%s-%d.jpg" % (key, s)))]
+                    if miss:
+                        if src[0] == "file":
+                            with open(src[1], "rb") as fh:
+                                img = fh.read()
+                        else:
+                            img = (read_tags(src[1], want_cover=True).get("_pic") or ("", b""))[1]
+                        for s in miss:
+                            if img:
+                                make_small_cover(img, key, s)
+                        n += 1
+                        time.sleep(0.1)
+                except Exception:
+                    pass
+                self.done.add((aid, src, at if src[0] == "tag" else 0))
+            if n:
+                log("Cover vorbereitet: %d Alben." % n)
+
+
+# ---------------------------------------------------------------------------
 # HTTP-Server
 # ---------------------------------------------------------------------------
 
@@ -2198,6 +2792,25 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     # ---- Hilfen ----
+    def send_packed(self, body, ctype):
+        """Gepackt senden; hat das Gerät schon denselben Stand, nur kurz „unverändert“ antworten."""
+        tag = '"%s"' % hashlib.sha1(body).hexdigest()[:20]
+        same = self.headers.get("If-None-Match", "").replace("W/", "") == tag
+        self.send_response(304 if same else 200)
+        gz = not same and "gzip" in self.headers.get("Accept-Encoding", "")
+        if gz:
+            body = gzip.compress(body, 5)
+            self.send_header("Content-Encoding", "gzip")
+        self.send_header("ETag", tag)
+        self.send_header("Vary", "Accept-Encoding")
+        self.send_header("Cache-Control", "private, no-cache")
+        if not same:
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        if not same and self.command != "HEAD":
+            self.wfile.write(body)
+
     def send_json(self, obj, status=200):
         body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
@@ -2275,17 +2888,17 @@ class Handler(BaseHTTPRequestHandler):
             d["music"] = dict(d["music"])
             d["music"]["tracks"] = [dict(t, f=feats.get(keys.get(t["id"], ""))) for t in d["music"]["tracks"]]
             d["analysis"] = ANALYZER.status()
-            return self.send_json(d)
+            return self.send_packed(json.dumps(d, ensure_ascii=False, separators=(",", ":")).encode("utf-8"), "application/json; charset=utf-8")
         if path == "/api/settings":
             lib = self.lib
-            return self.send_json({"root": lib.root, "online": ONLINE.enabled, "analysis": ANALYZER.enabled, "folders": {
+            return self.send_json({"root": lib.root, "online": ONLINE.enabled, "analysis": ANALYZER.enabled, "write": WRITER.status(lib), "folders": {
                 k: [{"path": r, "name": os.path.basename(r.rstrip("/")) or r, "ok": os.path.isdir(lib.resolve(r))}
                     for r in v] for k, v in lib.folders.items()}})
         if path == "/api/user":
             return self.send_json(USER.view(self.profile()))
         q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
         if path == "/api/klang":
-            return self.send_json(PROFILES.view(self.lib))
+            return self.send_packed(json.dumps(PROFILES.view(self.lib)).encode("utf-8"), "application/json; charset=utf-8")
         m = re.match(r"^/api/spectrum/([0-9a-f]+)$", path)
         if m:
             with self.lib.lock:
@@ -2468,6 +3081,8 @@ class Handler(BaseHTTPRequestHandler):
                 ONLINE.set_enabled(body["online"])
             if "analysis" in body:
                 ANALYZER.set_enabled(body["analysis"])
+            if "write" in body:
+                WRITER.set_enabled(body["write"])
             if "folders" not in body:
                 return self.send_json({"ok": True})
             b = body.get("folders") or {}
@@ -2520,6 +3135,8 @@ class Handler(BaseHTTPRequestHandler):
             ctype += "; charset=utf-8"
         with open(full, "rb") as fh:
             data = fh.read()
+        if ctype.startswith("text/html"):
+            return self.send_packed(data, ctype)
         self.send_bytes(data, ctype, cache="no-cache")
 
     def _cover_source(self, aid):
@@ -2579,6 +3196,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", "0")
             self.end_headers()
             return
+        if WRITER:
+            WRITER.served[ident] = time.time()
         size = os.path.getsize(p)
         ctype = mimetypes.guess_type(p)[0] or "application/octet-stream"
         start, end = 0, size - 1
@@ -2727,7 +3346,7 @@ def main():
         print("  Ist iCloud Drive auf diesem Mac eingeschaltet?\n")
         sys.exit(1)
 
-    global ONLINE, USER, ANALYZER, PROFILES, LYRICS, MAC, ALARM, ENRICH
+    global ONLINE, USER, ANALYZER, PROFILES, WRITER, LYRICS, MAC, ALARM, ENRICH
     ONLINE = OnlineCovers()
     ANALYZER = Analyzer()
     PROFILES = SoundProfiles()
@@ -2740,6 +3359,8 @@ def main():
     lib = Library(root, folders)
     Handler.lib = lib
     MAC.lib = lib
+    WRITER = TagWriter()
+    CoverWarmer()
     pwfile = os.path.join(DATA_DIR, "passwort.txt")
     if not args.passwort and os.path.exists(pwfile):
         with open(pwfile, encoding="utf-8") as fh:
