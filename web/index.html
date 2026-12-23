@@ -84,6 +84,9 @@ h2 .link{font-size:15px;font-weight:500;color:var(--accent)}
 .row{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 20px;margin:0 -20px;padding:0 20px 6px;scrollbar-width:none}
 .row::-webkit-scrollbar{display:none}
 .row>.tile{flex:0 0 150px;scroll-snap-align:start}
+/* Kacheln oben ausrichten, egal wie lang der Text darunter ist */
+.row>.tile,.grid>.tile{align-self:flex-start}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 
 /* Mix-Karten */
 .mixes{display:flex;gap:12px;overflow-x:auto;margin:0 -20px;padding:4px 20px 8px;scrollbar-width:none;scroll-snap-type:x mandatory;scroll-padding:0 20px}
@@ -555,7 +558,7 @@ html.aurora{--accent:hsl(var(--ah,340) 90% 64%);--acc2:hsl(calc(var(--ah,340) + 
   box-shadow:0 14px 34px rgba(0,0,0,.45)}
 .gcover i{position:absolute;inset:-30%;background:repeating-radial-gradient(circle at 70% 30%,rgba(255,255,255,.13) 0 1.5px,transparent 2px 16px);opacity:.7}
 .gcover b{position:relative;font-size:19px;font-weight:850;line-height:1.05;letter-spacing:-.01em;text-shadow:0 2px 12px rgba(0,0,0,.35)}
-.gcover small{position:relative;font-size:11px;font-weight:700;opacity:.75;text-transform:uppercase;letter-spacing:.06em;margin-top:4px}
+.gcover small{position:relative;font-size:11px;font-weight:700;color:#fff;opacity:.85;text-shadow:0 1px 6px rgba(0,0,0,.5);text-transform:uppercase;letter-spacing:.06em;margin-top:4px}
 /* Echtes Albumcover statt Platzhalter-Schallplatte */
 .gcover .gbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
 .gcover.has-img i{display:none}
@@ -1173,7 +1176,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.61";
+const VERSION = "2.62";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1438,6 +1441,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.62", ["Kacheln unter „Für dich“ stehen wieder auf einer Höhe, das Datum darauf ist lesbar, lange Namen im Mini-Player sind nicht mehr zu groß", "Плитки «Для вас» снова на одной высоте, дата на них читается, длинные имена в мини-плеере больше не увеличены"]],
   ["2.61", ["Rechte-Hinweis in den Einstellungen ergänzt", "В настройки добавлено указание об авторских правах"]],
   ["2.60", ["Domik lädt unterwegs schneller, Cover sind schon vorbereitet. Neu in den Einstellungen: Tags und Cover fest in die Musikdateien schreiben", "Domik быстрее загружается в дороге, обложки готовятся заранее. Новое в настройках: запись тегов и обложек прямо в файлы"]],
   ["2.59", ["Domik lernt deinen Geschmack: „Wie deine Lieblinge“ schlägt anhand deiner Herzen ähnlich klingende Titel vor – auch als endlose Welle", "Domik изучает ваш вкус: «Похоже на любимое» по вашим сердечкам предлагает похожие по звучанию треки – и как бесконечную волну"]],
