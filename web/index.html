@@ -306,6 +306,10 @@ h2 .cnt{margin-left:8px;font-size:15px;font-weight:600;color:var(--dim);letter-s
 .thp{flex:0 0 48px;width:48px;height:48px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center}.thp svg{width:22px;height:22px}
 .hell .tophit{background:rgba(255,255,255,.92);box-shadow:0 8px 22px rgba(20,10,50,.07)}html.t-domik .tophit{background:rgba(255,252,245,.75);box-shadow:0 8px 22px rgba(42,26,18,.08)}.search input:focus-visible,html.terminal .search input:focus,html.terminal .search input:focus-visible{outline:none!important;box-shadow:none!important;border-color:transparent!important}
 html.terminal .tophit,html.terminal .thp{border-radius:4px}html.terminal .tophit{border:1px solid var(--edge);background:none}html.terminal .thp{color:#000}
+.press{scale:.96;filter:brightness(.88)}.li.press,.tophit.press{scale:1;filter:brightness(.92)}.lite .press{scale:1}
+.btns.wait>*{pointer-events:none}.btns.wait>:not(.busy){opacity:.45}.busy{pointer-events:none}
+.bspin{display:inline-block;width:18px;height:18px;flex:0 0 18px;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent;animation:sp .8s linear infinite}
+.btn.okay{background:#2fa84f!important;color:#fff!important}.btn.okay svg{width:20px;height:20px;color:#fff!important}
 .search{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:12px;background:rgba(118,118,128,.24);margin-bottom:16px}
 .search svg{width:18px;height:18px;color:var(--dim)}
 .search input{flex:1;background:none;border:0;outline:0;color:var(--text);font:inherit;font-size:17px;min-width:0}
@@ -1187,7 +1191,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.63";
+const VERSION = "2.64";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1279,7 +1283,7 @@ const RU = {
   "Hinzufügen zu":"Добавить в", "Neue Familien-Playlist":"Новый семейный плейлист", "Erstellen":"Создать", "Speichern":"Сохранить", "Playlist umbenennen":"Переименовать плейлист",
   "Stimmung für diesen Titel":"Настроение этого трека", "Stimmung fürs ganze Album":"Настроение всего альбома", "Wer hört?":"Кто слушает?",
   "Neues Profil …":"Новый профиль …", "Dieses Profil bearbeiten …":"Изменить этот профиль …", "Neues Profil":"Новый профиль", "Profil bearbeiten":"Изменить профиль",
-  "Name":"Имя", "Bild":"Картинка", "Alles":"Всё", "Bester Treffer":"Лучшее совпадение", "Letzte Suchen":"Недавние запросы", "Lied":"Песня", "Interpret":"Исполнитель", "Mit diesem Filter gibt es keine Musik.":"С этим фильтром музыки нет.", "Favoriten":"Любимые", "Musikdateien":"Музыкальные файлы", "Tags & Cover in Dateien":"Теги и обложки в файлы", "Deine Korrekturen und Cover stehen dann fest in MP3, M4A und FLAC – auch für andere Programme. Der Ton wird nicht verändert.":"Ваши исправления и обложки сохраняются прямо в MP3, M4A и FLAC – их увидят и другие программы. Звук не меняется.", "Die Änderung speichert Domik auf dem Mac.":"Domik сохраняет изменения на Mac.", "Wie deine Lieblinge":"Похоже на любимое", "Lernt aus deinen Herzen und schlägt Ähnliches vor":"Учится на ваших сердечках и предлагает похожее", "Das könnte dir gefallen":"Вам может понравиться", "Endlos weiterhören":"Слушать без остановки", "♥ Gemerkt – die Vorschläge lernen dazu":"♥ Запомнили – подборка учится", "Ähnlich wie Lieblinge":"Похоже на любимое", "Akzentfarbe":"Цвет акцента", "Blau":"Синий", "Grün":"Зелёный", "Bernstein":"Янтарный", "Orange":"Оранжевый", "Rot":"Красный", "Pink":"Розовый", "Violett":"Фиолетовый", "Türkis":"Бирюзовый", "Titel, Interpret … oder „ruhige Musik zum Kochen“":"Трек, исполнитель … или «спокойное»", "Keine doppelten Titel":"Дубликатов нет", "Terminal dunkel":"Терминал тёмный", "Terminal hell":"Терминал светлый", "Terminal – wie Fixora, dunkel":"Терминал – как Fixora, тёмное", "Terminal – wie Fixora, hell":"Терминал – как Fixora, светлое", "Domik (neu)":"Домик (новое)", "Welle":"Волна", "Glas":"Стекло", "Nacht":"Ночь", "Domik – warm wie Papier, mit Schallplatte":"Домик – тёплое, как бумага, с пластинкой", "Welle – dunkel und knallig":"Волна – тёмное и яркое", "Glas – hell und edel":"Стекло – светлое и элегантное", "Nacht – schwarz mit Neon-Akzent":"Ночь – чёрное с неоновым акцентом", "Name des Titels":"Название", "Was ist neu":"Что нового", "Änderungen der letzten Updates":"Изменения последних обновлений", "Schließen":"Закрыть", "Super!":"Отлично!", "z. B. Papa":"напр. Папа", "PIN (4–8 Ziffern)":"PIN (4–8 цифр)", "Ohne PIN":"Без PIN", "•••• – leer lassen = unverändert":"•••• – оставьте пустым, чтобы не менять", "PIN entfernen":"Убрать PIN", "Versteckt":"Скрытый", "Nicht in der Profil-Liste – öffnen über „Verstecktes Profil …“":"Не виден в списке – открыть через «Скрытый профиль …»", "Verstecktes Profil …":"Скрытый профиль …", "🔐 Verstecktes Profil …":"🔐 Скрытый профиль …", "Verstecktes Profil öffnen":"Открыть скрытый профиль", "Name des Profils":"Имя профиля", "PIN":"PIN", "Öffnen":"Открыть", "Falsche PIN":"Неверный PIN", "Name oder PIN falsch":"Неверное имя или PIN", "Zu viele Versuche – bitte eine Minute warten":"Слишком много попыток – подождите минуту", "Die PIN muss aus 4 bis 8 Ziffern bestehen":"PIN должен состоять из 4–8 цифр", "Ein verstecktes Profil braucht eine PIN":"Скрытому профилю нужен PIN", "Mindestens ein Profil muss ohne PIN bleiben":"Хотя бы один профиль должен остаться без PIN", "Für dieses Profil ist die PIN nötig":"Для этого профиля нужен PIN", "Versteckt – öffnen über „Verstecktes Profil …“":"Скрыт – открыть через «Скрытый профиль …»", "Kasachstan":"Казахстан", "Kasachstan – Himmelblau und Gold, Sonne und Adler":"Казахстан – небесно-голубой и золото, солнце и орёл", "Meine Welle in Blau-Gold":"Моя волна в сине-золотом", "Farben der kasachischen Flagge":"Цвета флага Казахстана", "Design: Kasachstan":"Оформление: Казахстан", "Eigenes Emoji":"Свой эмодзи", "Emoji eintippen":"Введите эмодзи", "Farbe":"Цвет", "Anlegen":"Создать", "Löschen":"Удалить",
+  "Name":"Имя", "Bild":"Картинка", "Vibrieren beim Tippen":"Вибрация при нажатии", "Kurzes Tippen spüren":"Лёгкий отклик при касании", "Das hat nicht geklappt – bitte noch einmal":"Не получилось – попробуйте ещё раз", "Alles":"Всё", "Bester Treffer":"Лучшее совпадение", "Letzte Suchen":"Недавние запросы", "Lied":"Песня", "Interpret":"Исполнитель", "Mit diesem Filter gibt es keine Musik.":"С этим фильтром музыки нет.", "Favoriten":"Любимые", "Musikdateien":"Музыкальные файлы", "Tags & Cover in Dateien":"Теги и обложки в файлы", "Deine Korrekturen und Cover stehen dann fest in MP3, M4A und FLAC – auch für andere Programme. Der Ton wird nicht verändert.":"Ваши исправления и обложки сохраняются прямо в MP3, M4A и FLAC – их увидят и другие программы. Звук не меняется.", "Die Änderung speichert Domik auf dem Mac.":"Domik сохраняет изменения на Mac.", "Wie deine Lieblinge":"Похоже на любимое", "Lernt aus deinen Herzen und schlägt Ähnliches vor":"Учится на ваших сердечках и предлагает похожее", "Das könnte dir gefallen":"Вам может понравиться", "Endlos weiterhören":"Слушать без остановки", "♥ Gemerkt – die Vorschläge lernen dazu":"♥ Запомнили – подборка учится", "Ähnlich wie Lieblinge":"Похоже на любимое", "Akzentfarbe":"Цвет акцента", "Blau":"Синий", "Grün":"Зелёный", "Bernstein":"Янтарный", "Orange":"Оранжевый", "Rot":"Красный", "Pink":"Розовый", "Violett":"Фиолетовый", "Türkis":"Бирюзовый", "Titel, Interpret … oder „ruhige Musik zum Kochen“":"Трек, исполнитель … или «спокойное»", "Keine doppelten Titel":"Дубликатов нет", "Terminal dunkel":"Терминал тёмный", "Terminal hell":"Терминал светлый", "Terminal – wie Fixora, dunkel":"Терминал – как Fixora, тёмное", "Terminal – wie Fixora, hell":"Терминал – как Fixora, светлое", "Domik (neu)":"Домик (новое)", "Welle":"Волна", "Glas":"Стекло", "Nacht":"Ночь", "Domik – warm wie Papier, mit Schallplatte":"Домик – тёплое, как бумага, с пластинкой", "Welle – dunkel und knallig":"Волна – тёмное и яркое", "Glas – hell und edel":"Стекло – светлое и элегантное", "Nacht – schwarz mit Neon-Akzent":"Ночь – чёрное с неоновым акцентом", "Name des Titels":"Название", "Was ist neu":"Что нового", "Änderungen der letzten Updates":"Изменения последних обновлений", "Schließen":"Закрыть", "Super!":"Отлично!", "z. B. Papa":"напр. Папа", "PIN (4–8 Ziffern)":"PIN (4–8 цифр)", "Ohne PIN":"Без PIN", "•••• – leer lassen = unverändert":"•••• – оставьте пустым, чтобы не менять", "PIN entfernen":"Убрать PIN", "Versteckt":"Скрытый", "Nicht in der Profil-Liste – öffnen über „Verstecktes Profil …“":"Не виден в списке – открыть через «Скрытый профиль …»", "Verstecktes Profil …":"Скрытый профиль …", "🔐 Verstecktes Profil …":"🔐 Скрытый профиль …", "Verstecktes Profil öffnen":"Открыть скрытый профиль", "Name des Profils":"Имя профиля", "PIN":"PIN", "Öffnen":"Открыть", "Falsche PIN":"Неверный PIN", "Name oder PIN falsch":"Неверное имя или PIN", "Zu viele Versuche – bitte eine Minute warten":"Слишком много попыток – подождите минуту", "Die PIN muss aus 4 bis 8 Ziffern bestehen":"PIN должен состоять из 4–8 цифр", "Ein verstecktes Profil braucht eine PIN":"Скрытому профилю нужен PIN", "Mindestens ein Profil muss ohne PIN bleiben":"Хотя бы один профиль должен остаться без PIN", "Für dieses Profil ist die PIN nötig":"Для этого профиля нужен PIN", "Versteckt – öffnen über „Verstecktes Profil …“":"Скрыт – открыть через «Скрытый профиль …»", "Kasachstan":"Казахстан", "Kasachstan – Himmelblau und Gold, Sonne und Adler":"Казахстан – небесно-голубой и золото, солнце и орёл", "Meine Welle in Blau-Gold":"Моя волна в сине-золотом", "Farben der kasachischen Flagge":"Цвета флага Казахстана", "Design: Kasachstan":"Оформление: Казахстан", "Eigenes Emoji":"Свой эмодзи", "Emoji eintippen":"Введите эмодзи", "Farbe":"Цвет", "Anlegen":"Создать", "Löschen":"Удалить",
   "Jedes Profil hat eigene Lieblingssongs, Playlists und Vorschläge.":"У каждого профиля свои любимые песни, плейлисты и рекомендации.",
   "Schlaf-Timer":"Таймер сна", "Timer ausschalten":"Выключить таймер", "Am Ende des Titels":"В конце трека", "Titelende":"Конец трека",
   "Wiedergabe auf":"Воспроизведение на", "Dieses Gerät":"Это устройство", "Mac mini (Lautsprecher)":"Mac mini (динамики)", "Mac mini – nur auf dem Mac verfügbar":"Mac mini — доступно только на Mac",
@@ -1291,7 +1295,7 @@ const RU = {
   "Bibliothek verbessern ":"Улучшить медиатеку", "Abgleich starten":"Начать сверку", "Neue Alben prüfen":"Проверить новые альбомы", "Alles neu prüfen":"Проверить всё заново",
   "Abgleich läuft":"Идёт сверка", "Alles übernehmen":"Применить всё", "✓ Album übernehmen":"✓ Применить альбом", "Ignorieren":"Игнорировать", "unsicher":"неточно",
   "Alles bestens ✨":"Всё отлично ✨", "Übernehmen":"Применить",
-  "Domik vergleicht deine Alben mit dem iTunes-Katalog von Apple und schlägt richtige Titel, Interpreten, Jahr, Genre und hochauflösende Cover vor. Übernommen wird nur, was du bestätigst – deine Dateien bleiben unverändert.":"Domik сверяет ваши альбомы с каталогом iTunes от Apple и предлагает правильные названия, исполнителей, год, жанр и обложки в высоком разрешении. Применяется только то, что вы подтвердите — файлы не меняются.",
+  "Domik vergleicht deine Alben mit dem iTunes-Katalog von Apple und schlägt richtige Titel, Interpreten, Jahr, Genre und hochauflösende Cover vor. Übernommen wird nur, was du bestätigst – was in den Dateien steht, ändert sich nur, wenn du „Tags & Cover in Dateien“ eingeschaltet hast.":"Domik сверяет ваши альбомы с каталогом iTunes от Apple и предлагает правильные названия, исполнителей, год, жанр и обложки в высоком разрешении. Применяется только то, что вы подтвердите. Сами файлы меняются, только если включено «Теги и обложки в файлы».",
   "Apple erlaubt etwa 10 Alben pro Minute – du kannst die App ruhig schließen, der Mac arbeitet weiter.":"Apple разрешает около 10 альбомов в минуту — приложение можно закрыть, Mac продолжит работу.",
   "Wecker an":"Будильник вкл.", "Wecker aus":"Будильник выкл.", "Weckt dich mit Musik vom Mac":"Будит музыкой с Mac", "Tippen zum Einschalten":"Нажмите, чтобы включить",
   "Tage":"Дни", "Musik":"Музыка", "Jetzt testen":"Проверить сейчас", "Mo":"Пн", "Di":"Вт", "Mi":"Ср", "Do":"Чт", "Fr":"Пт", "Sa":"Сб", "So":"Вс",
@@ -1452,6 +1456,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.64", ["Knöpfe reagieren sichtbar beim Antippen und zeigen, wenn Domik arbeitet. Vibrieren lässt sich in den Einstellungen abschalten", "Кнопки заметно реагируют на нажатие и показывают, что Domik работает. Вибрацию можно отключить в настройках"]],
   ["2.63", ["Neue Suche: Wörter in beliebiger Reihenfolge, lateinisch oder kyrillisch, auch mit Tippfehlern. Dazu bester Treffer, letzte Suchen und Filter", "Новый поиск: слова в любом порядке, латиницей или кириллицей, даже с опечатками. А ещё лучшее совпадение, недавние запросы и фильтры"]],
   ["2.62", ["Kacheln unter „Für dich“ stehen wieder auf einer Höhe, das Datum darauf ist lesbar, lange Namen im Mini-Player sind nicht mehr zu groß", "Плитки «Для вас» снова на одной высоте, дата на них читается, длинные имена в мини-плеере больше не увеличены"]],
   ["2.61", ["Rechte-Hinweis in den Einstellungen ergänzt", "В настройки добавлено указание об авторских правах"]],
@@ -2243,6 +2248,7 @@ function vSettings() {
     <button class="li" data-act="profiles"><span class="avatar" style="--h:${meProfile().color};width:34px;height:34px;font-size:18px">${meProfile().emoji}</span><div class="meta"><div class="a">${esc(meProfile().name)}</div><div class="b">${plural((S.user.profiles || []).length, "Profil", "Profile")} · tippen zum Wechseln</div></div><span class="chev">${I.chev}</span></button>
     <button class="li" data-act="openAlarm"><span class="ico" style="--h:30">${I.alarm}</span><div class="meta"><div class="a">Wecker</div><div class="b">Mit Musik vom Mac aufwachen</div></div><span class="chev">${I.chev}</span></button></div>
     <h2>Klang & Darstellung</h2><div class="list">
+    <button class="li" data-act="toggleHaptic"><span class="ico" style="--h:20">${I.phone}</span><div class="meta"><div class="a">Vibrieren beim Tippen</div><div class="b">Kurzes Tippen spüren</div></div><span class="switch ${hapOn() ? "on" : ""}"></span></button>
     <button class="li" data-act="toggleBig"><span class="ico" style="--h:100">${I.text}</span><div class="meta"><div class="a">Großschrift</div><div class="b">Größere Schrift und Knöpfe</div></div><span class="switch ${isBig() ? "on" : ""}"></span></button>
     <button class="li" data-act="xfade"><span class="ico" style="--h:320">${I.wave}</span><div class="meta"><div class="a">Übergang zwischen Titeln</div><div class="b">${S.xfade ? S.xfade + " s ein-/ausblenden" : "Aus"} · nächster Titel wird vorgeladen${IS_IOS ? " (Blenden nur am Mac/PC)" : ""}</div></div><span class="chev">${I.chev}</span></button>
     <button class="li" data-act="themeMenu"><span class="ico" style="--h:300">${I.spark}</span><div class="meta"><div class="a">Design</div><div class="b">${{domik:"Domik – warm wie Papier, mit Schallplatte", volna:"Welle – dunkel und knallig", steklo:"Glas – hell und edel", noch:"Nacht – schwarz mit Neon-Akzent", term:"Terminal – wie Fixora, dunkel", termhell:"Terminal – wie Fixora, hell", classic:"Klassisch – schlicht und sparsam"}[theme()]}</div></div><span class="chev">${I.chev}</span></button>
@@ -2725,19 +2731,73 @@ document.addEventListener("input", e => {
 });
 document.addEventListener("click", e => { const d = e.target.closest("#alDays .chip"); if (d) d.classList.toggle("on"); });
 
+/* ================= Rückmeldung beim Antippen: Knopf gibt nach, kurzes Vibrieren ================= */
+const hapOn = () => load("haptic") !== false;
+let hapSw = null;
+function haptic(kind = "tap") {        // tap = kurz, ok = geschafft, no = Fehler
+  if (!hapOn()) return;
+  try {
+    const C = window.Capacitor;        // iPhone-App: echtes Vibrieren über das Haptics-Plugin
+    if (C && C.nativePromise && (C.PluginHeaders || []).some(h => h.name === "Haptics")) {
+      (kind === "tap" ? C.nativePromise("Haptics", "impact", {style:"LIGHT"}) : C.nativePromise("Haptics", "notification", {type:kind === "ok" ? "SUCCESS" : "ERROR"})).catch(() => {});
+      return;
+    }
+    if (navigator.vibrate) { navigator.vibrate(kind === "tap" ? 12 : kind === "ok" ? [14, 60, 22] : [40, 50, 40]); return; }
+    if (!("ontouchend" in document)) return;
+    if (!hapSw) {                      // Safari ohne Plugin: der System-Schalter vibriert (nicht in jeder iOS-Version)
+      hapSw = document.createElement("label"); hapSw.setAttribute("aria-hidden", "true"); hapSw.style.cssText = "position:fixed;left:-99px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none";
+      hapSw.innerHTML = '<input type="checkbox" switch tabindex="-1">'; hapSw.addEventListener("click", e => e.stopPropagation()); document.body.appendChild(hapSw);
+    }
+    hapSw.click();
+  } catch (e) {}
+}
+(() => {
+  const SEL = "button,.tophit,.li[data-play]", still = matchMedia("(prefers-reduced-motion:reduce)");
+  let el = null, x = 0, y = 0;
+  const off = () => { if (el) el.classList.remove("press"); el = null; };
+  document.addEventListener("pointerdown", e => { off(); const t = e.target.closest && e.target.closest(SEL); if (!t || t.disabled) return; el = t; x = e.clientX; y = e.clientY; t.classList.add("press"); }, {passive:true, capture:true});
+  document.addEventListener("pointermove", e => { if (el && Math.hypot(e.clientX - x, e.clientY - y) > 10) off(); }, {passive:true, capture:true});
+  ["pointerup", "pointercancel"].forEach(n => document.addEventListener(n, () => setTimeout(off, 90), {passive:true, capture:true}));
+  document.addEventListener("click", e => {
+    if (longPressed || !e.isTrusted) return;
+    const t = e.target.closest && e.target.closest(SEL); if (!t || t.disabled || t.classList.contains("busy")) return;
+    haptic();
+    if (!t.animate || isLite()) return;
+    const li = t.classList.contains("li") || t.classList.contains("tophit");
+    // „scale“ und „filter“ laufen auch bei „Bewegung reduzieren“, dann nur ganz klein
+    t.animate(li ? [{filter:"brightness(.86)"}, {filter:"none"}] : [{scale:still.matches ? .95 : .9, filter:"brightness(.85)"}, {scale:still.matches ? 1.015 : 1.05, filter:"brightness(1.1)", offset:.55}, {scale:1, filter:"none"}], {duration:li ? 260 : 320, easing:"ease-out"});
+  }, true);
+})();
+/* Knopf zeigt, dass gearbeitet wird; die Nachbarknöpfe sind so lange gesperrt */
+async function withBusy(el, label, job) {
+  if (S.busy) return;
+  S.busy = true;
+  const box = el.closest(".btns"), old = el.innerHTML;
+  el.classList.add("busy"); if (box) box.classList.add("wait");
+  el.innerHTML = `<i class="bspin"></i>${label ? `<span>${label}</span>` : ""}`;
+  try {
+    await job(); haptic("ok");
+    if (el.isConnected && label) { el.innerHTML = `${I.check}<span>${isRu() ? "Готово" : "Fertig"}</span>`; el.classList.add("okay"); await new Promise(r => setTimeout(r, 650)); }
+    return true;
+  } catch (e) { haptic("no"); el.innerHTML = old; toast("Das hat nicht geklappt – bitte noch einmal", 2600); return false; }
+  finally { S.busy = false; el.classList.remove("busy", "okay"); if (box) box.classList.remove("wait"); }
+}
+const rowOut = li => li && li.animate ? li.animate([{opacity:1, height:li.offsetHeight + "px"}, {opacity:0, height:li.offsetHeight + "px", offset:.55}, {opacity:0, height:"0px", paddingTop:0, paddingBottom:0}], {duration:300, easing:"ease-in", fill:"forwards"}).finished.catch(() => {}) : Promise.resolve();
+const renderStay = () => { const y = scrollY; render(); scrollTo(0, y); };
+
 /* ================= Bibliothek verbessern (Abgleich mit iTunes-Katalog) ================= */
 const FLABEL = {title:"Titel", artist:"Interpret", album:"Album", albumartist:"Album-Interpret", year:"Jahr", genre:"Genre", track:"Nr.", disc:"CD"};
 async function openEnrich() { try { S.enrich = await api("/api/enrich"); } catch (e) { return; } push({v:"enrich"}); }
 setInterval(async () => {
-  if (cur().v !== "enrich" || !S.enrich || !S.enrich.running || document.hidden || $(".overlay:not(.closing)")) return;
-  try { S.enrich = await api("/api/enrich"); const y = scrollY; render(); scrollTo(0, y); } catch (e) {}
+  if (S.busy || cur().v !== "enrich" || !S.enrich || !S.enrich.running || document.hidden || $(".overlay:not(.closing)")) return;
+  try { const n = await api("/api/enrich"); if (S.busy || cur().v !== "enrich") return; S.enrich = n; renderStay(); } catch (e) {}
 }, 3000);
 function vEnrich() {
   const e = S.enrich || {tracks:{}, albums:{}};
   const tids = Object.keys(e.tracks), aids = Object.keys(e.albums);
   const safe = tids.filter(id => e.tracks[id].score >= .85);
   let h = backBtn() + `<h1>Bibliothek verbessern</h1>
-    <div class="sub" style="margin:-10px 0 14px">Domik vergleicht deine Alben mit dem iTunes-Katalog von Apple und schlägt richtige Titel, Interpreten, Jahr, Genre und hochauflösende Cover vor. Übernommen wird nur, was du bestätigst – deine Dateien bleiben unverändert.</div>`;
+    <div class="sub" style="margin:-10px 0 14px">Domik vergleicht deine Alben mit dem iTunes-Katalog von Apple und schlägt richtige Titel, Interpreten, Jahr, Genre und hochauflösende Cover vor. Übernommen wird nur, was du bestätigst – was in den Dateien steht, ändert sich nur, wenn du „Tags & Cover in Dateien“ eingeschaltet hast.</div>`;
   if (e.running) {
     const pct = e.total ? Math.round(e.count / e.total * 100) : 0;
     h += `<div class="aibox"><div class="lbl">${I.spark}Abgleich läuft</div><div style="margin:8px 0 6px;font-weight:650">${e.count} von ${e.total} Alben geprüft · ${pct} %</div>
@@ -2751,7 +2811,7 @@ function vEnrich() {
     return h;
   }
   h += `<div class="aibox" style="margin-top:14px"><div style="font-weight:700;font-size:17px">${plural(tids.length, "Korrektur", "Korrekturen")} · ${plural(aids.length, "besseres Cover", "bessere Cover")}</div>
-    <div class="btns">${safe.length ? `<button class="btn solid" data-act="enrichApply" data-which="safe">✓ ${plural(safe.length, "sichere übernehmen", "sichere übernehmen")}</button>` : ""}<button class="btn" data-act="enrichApply" data-which="all">Alles übernehmen</button></div></div>`;
+    <div class="btns">${safe.length ? `<button class="btn solid" data-act="enrichApply" data-which="safe">${isRu() ? `✓ Надёжные (${safe.length})` : `✓ Sichere (${safe.length})`}</button>` : ""}<button class="btn" data-act="enrichApply" data-which="all">Alles übernehmen</button></div></div>`;
   const groups = {};
   tids.forEach(id => { const t = T[id]; if (t) (groups[t.albumId] = groups[t.albumId] || []).push(id); });
   aids.forEach(aid => { groups[aid] = groups[aid] || []; });
@@ -2770,10 +2830,15 @@ function vEnrich() {
   });
   return h;
 }
-async function enrichApply(tids, aids) {
-  toast("Wird übernommen …", 1500);
-  const r = await api("/api/enrich/apply", {tracks:tids, covers:aids});
-  await waitScan(); S.enrich = await api("/api/enrich"); render();
+async function enrichApply(tids, aids, el) {
+  let r = {}; const one = el.classList.contains("more");
+  const ok = await withBusy(el, one ? "" : isRu() ? "Применяю …" : "Übernehme …", async () => {
+    r = await api("/api/enrich/apply", {tracks:tids, covers:aids});
+    if (one) await rowOut(el.closest(".li"));
+    await waitScan(); S.enrich = await api("/api/enrich");
+  });
+  if (!ok) return;
+  if (cur().v === "enrich") renderStay();
   toast(`✓ ${plural(r.tracks || 0, "Titel", "Titel")} korrigiert${r.covers ? ", " + plural(r.covers, "Cover", "Cover") + " ersetzt" : ""}`, 2600);
 }
 
@@ -3615,10 +3680,10 @@ document.addEventListener("click", async ev => {
     case "clearPassword": await api("/api/remote/password", {password:""}); S.remoteInfo = await api("/api/remote"); render(); toast("Passwort entfernt", 1500); break;
     case "enrichStart": case "enrichRedo": await api("/api/enrich/start", {redo:d.act === "enrichRedo"}); S.enrich = await api("/api/enrich"); render(); toast("Abgleich gestartet – läuft im Hintergrund", 2000); break;
     case "enrichApply": { const e = S.enrich, t = Object.keys(e.tracks).filter(id => d.which === "all" || e.tracks[id].score >= .85);
-      const a = Object.keys(e.albums).filter(id => d.which === "all" || e.albums[id].score >= .85); await enrichApply(t, a); break; }
-    case "enrichAlbum": { const e = S.enrich; await enrichApply(Object.keys(e.tracks).filter(id => T[id] && T[id].albumId === d.id), e.albums[d.id] ? [d.id] : []); break; }
-    case "enrichOne": await enrichApply([d.id], []); break;
-    case "enrichIgnore": await api("/api/enrich/ignore", {ids:d.ids.split(",")}); S.enrich = await api("/api/enrich"); render(); break;
+      const a = Object.keys(e.albums).filter(id => d.which === "all" || e.albums[id].score >= .85); await enrichApply(t, a, el); break; }
+    case "enrichAlbum": { const e = S.enrich; await enrichApply(Object.keys(e.tracks).filter(id => T[id] && T[id].albumId === d.id), e.albums[d.id] ? [d.id] : [], el); break; }
+    case "enrichOne": await enrichApply([d.id], [], el); break;
+    case "enrichIgnore": { const ok = await withBusy(el, "", async () => { await api("/api/enrich/ignore", {ids:d.ids.split(",")}); if (el.classList.contains("more")) await rowOut(el.closest(".li")); S.enrich = await api("/api/enrich"); }); if (ok && cur().v === "enrich") renderStay(); break; }
     case "alarmOn": { if (!S.alarm.available) { toast("Nur verfügbar, wenn Domik auf einem Mac läuft"); break; } if (await saveAlarm({on:!S.alarm.on})) render(); break; }
     case "alarmSave": if (await saveAlarm({on:true})) { render(); toast(`⏰ Wecker gestellt auf ${S.alarm.time} Uhr`); } break;
     case "alarmTest": if (await saveAlarm()) { await api("/api/alarm", {test:true}); toast("Der Mac spielt jetzt – zum Stoppen: Wiedergabe auf → Mac → Pause", 3500); } break;
@@ -3626,6 +3691,7 @@ document.addEventListener("click", async ev => {
     case "hideT": await api("/api/hide", {ids:[d.id], on:true}); toast("Ausgeblendet", 1200); await waitScan(); break;
     case "unhideT": await api("/api/hide", {ids:[d.id], on:false}); toast("Wieder eingeblendet", 1200); await waitScan(); break;
     case "rmAllDl": removeDownloads([...OFF]); break;
+    case "toggleHaptic": store("haptic", !hapOn()); haptic("ok"); renderStay(); break;
     case "toggleBig": store("bigtext", !isBig()); applyBig(); render(); toast(isBig() ? "Großschrift an" : "Großschrift aus", 1400); break;
     case "xfade": openMenu("", [[0, "Aus"], [3, "3 Sekunden"], [6, "6 Sekunden"], [10, "10 Sekunden"]].map(([v, l]) => ({label:l, check:S.xfade === v, fn:() => { S.xfade = v; store("xfade", v); render(); }})), "Übergang zwischen Titeln"); break;
     case "sortMenu": sortMenu(d.kind); break;
