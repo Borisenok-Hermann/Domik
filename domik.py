@@ -42,7 +42,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "Domik"
-VERSION = "2.67"
+VERSION = "2.68"
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = os.path.join(HERE, "web")
 
@@ -1330,6 +1330,67 @@ class UserData:
                     break
             return self.open_pid()
 
+    # ---- Admin: genau ein Profil, nur mit PIN. Der Code zum Freischalten steht nur im Terminal am Mac.
+    admin_code = None
+
+    def has_admin(self):
+        return any(p.get("admin") and p.get("pin") for p in self.data["profiles"])
+
+    def is_admin(self, pid, token):
+        with self.lock:
+            return any(p["id"] == pid and p.get("admin") and p.get("pin") and hmac.compare_digest(self.token_for(p), token or "")
+                       for p in self.data["profiles"])
+
+    def new_admin_code(self):
+        UserData.admin_code = "%06d" % secrets.randbelow(1000000)
+        return UserData.admin_code
+
+    def claim_admin(self, pid, token, code):
+        f = self.fails.get("admin", [0, 0])
+        if f[0] >= 5 and time.time() - f[1] < 60:
+            return {"error": "Zu viele Versuche – bitte eine Minute warten"}
+        with self.lock:
+            if self.has_admin():
+                return {"error": "Es gibt schon einen Admin"}
+            p = next((x for x in self.data["profiles"] if x["id"] == pid), None)
+            if not p or not p.get("pin") or not hmac.compare_digest(self.token_for(p), token or ""):
+                return {"error": "Gib deinem Profil zuerst eine PIN"}
+            if self.admin_code and hmac.compare_digest(self.admin_code, str(code or "").strip()):
+                for x in self.data["profiles"]:
+                    x.pop("admin", None)
+                p["admin"] = True
+                UserData.admin_code = None
+                self.fails.pop("admin", None)
+                self.save()
+                log("Admin ist jetzt:", p["name"])
+                return {"ok": True}
+        time.sleep(0.8)
+        self.fails["admin"] = [f[0] + 1 if time.time() - f[1] < 60 else 1, time.time()]
+        return {"error": "Falscher Code"}
+
+    def replace_track(self, old, new):
+        """Herzen, Playlists und Zähler vom gelöschten Duplikat auf den behaltenen Titel übertragen."""
+        def swap(lst):
+            out = []
+            for x in lst:
+                x = new if x == old else x
+                if x not in out:
+                    out.append(x)
+            return out
+        with self.lock:
+            pls = list(self.data["shared"])
+            for u in self.data["users"].values():
+                if old in u["favorites"]:
+                    u["favorites"] = swap(u["favorites"])
+                a, b = u["plays"].pop(old, None), u["plays"].get(new)
+                if a:
+                    u["plays"][new] = {"n": a.get("n", 0) + (b or {}).get("n", 0), "t": max(a.get("t", 0), (b or {}).get("t", 0))}
+                pls += u["playlists"]
+            for pl in pls:
+                if old in pl.get("tracks", []):
+                    pl["tracks"] = swap(pl["tracks"])
+            self.save()
+
     def public_profiles(self, current):
         out = []
         for p in self.data["profiles"]:
@@ -1375,7 +1436,8 @@ class UserData:
             u = d["users"][pid]
             me = {k: v for k, v in u.items() if k != "history"}
             me["historyCount"] = len(u["history"])
-            return {"profile": pid, "profiles": self.public_profiles(pid), "me": me, "shared": d["shared"],
+            return {"admin": any(p["id"] == pid and p.get("admin") and p.get("pin") for p in d["profiles"]), "hasAdmin": self.has_admin(),
+                    "profile": pid, "profiles": self.public_profiles(pid), "me": me, "shared": d["shared"],
                     "moods": d["moods"], "overrides": d["overrides"], "hidden": d["hidden"]}
 
     def _find_pl(self, u, plid):
@@ -1474,6 +1536,8 @@ class UserData:
                 return "Die PIN muss aus 4 bis 8 Ziffern bestehen"
             if pin:
                 p["pin"] = self._pinhash(d["secret"], p["id"], pin)
+            elif p.get("admin"):
+                return "Das Admin-Profil braucht eine PIN"
             else:
                 p.pop("pin", None)
         if "hidden" in b:
@@ -2200,6 +2264,7 @@ USER = None
 ANALYZER = None
 PROFILES = None
 WRITER = None
+TRASH = None
 LYRICS = None
 ENRICH = None
 MAC = None
@@ -2753,6 +2818,136 @@ class TagWriter:
                 self.busy = False
 
 
+class Trash:
+    """Gelöschte Titel: erst in einen Papierkorb auf derselben Festplatte, endgültig erst auf Wunsch."""
+    NAME = ".Domik-Papierkorb"
+
+    def __init__(self):
+        self.file = os.path.join(DATA_DIR, "papierkorb.json")
+        self.lock = threading.Lock()
+        try:
+            with open(self.file, encoding="utf-8") as fh:
+                self.items = json.load(fh)
+        except Exception:
+            self.items = []
+
+    def _save(self):
+        with open(self.file + ".tmp", "w", encoding="utf-8") as fh:
+            json.dump(self.items, fh, ensure_ascii=False)
+        os.replace(self.file + ".tmp", self.file)
+
+    def view(self):
+        with self.lock:
+            return {"items": [{k: i[k] for k in ("id", "title", "artist", "album", "size", "at")} for i in reversed(self.items)],
+                    "size": sum(i["size"] for i in self.items)}
+
+    def info(self, lib, ids):
+        """Größe, Ordner und Klangprofil, damit man Duplikate vergleichen kann."""
+        with lib.lock:
+            files, keys = dict(lib.files), dict(lib.keys)
+        out = {}
+        for tid in ids[:20000]:
+            fp = files.get(tid)
+            try:
+                st = os.stat(fp)
+            except (OSError, TypeError):
+                continue
+            out[tid] = {"size": st.st_size, "file": os.path.basename(fp), "p": PROFILES.data.get(keys.get(tid)) or ""}
+        return out
+
+    def delete(self, lib, pairs):
+        """pairs = [{id, keep}] – keep ist der Titel, der bleibt."""
+        done, failed = [], []
+        gone = {str(p.get("id")) for p in pairs}
+        if not lib.write_lock.acquire(timeout=25):
+            return {"error": "Domik liest gerade die Musik ein – bitte gleich noch einmal"}
+        try:
+            with lib.lock:
+                info = {t["id"]: t for t in lib.data["music"]["tracks"]}
+                info.update({t["id"]: t for t in lib.data.get("hiddenTracks") or []})
+                files = dict(lib.files)
+            roots = [os.path.abspath(r) for r in lib.roots("music")]
+            for pr in pairs:
+                tid, keep = str(pr.get("id")), str(pr.get("keep") or "")
+                fp, t = files.get(tid), info.get(tid)
+                try:
+                    if not fp or not t:
+                        raise ValueError("unbekannter Titel")
+                    kp = files.get(keep)
+                    # Der Titel, der bleibt, muss wirklich da sein und darf nicht selbst gelöscht werden
+                    if keep == tid or keep in gone or not kp or not os.path.isfile(kp) or os.path.samefile(kp, fp):
+                        raise ValueError("kein anderer Titel übrig")
+                    root = next((r for r in roots if os.path.abspath(fp).startswith(r + os.sep)), None)
+                    if not root:
+                        raise ValueError("liegt außerhalb des Musikordners")
+                    st = os.stat(fp)
+                    if is_cloud_only(fp, st):
+                        raise ValueError("liegt nur in iCloud")
+                    iid = secrets.token_hex(6)
+                    bin_dir = os.path.join(root, self.NAME)
+                    os.makedirs(bin_dir, exist_ok=True)
+                    dst = os.path.join(bin_dir, iid + os.path.splitext(fp)[1])
+                    rec = {"id": iid, "from": fp, "to": dst, "title": t.get("title", ""), "artist": t.get("artist", ""),
+                           "album": t.get("album", ""), "size": st.st_size, "at": int(time.time())}
+                    with self.lock:
+                        self.items.append(rec)        # erst merken, dann verschieben – so geht nichts verloren
+                        self._save()
+                        try:
+                            os.rename(fp, dst)
+                        except OSError:
+                            self.items.remove(rec)
+                            self._save()
+                            raise
+                    USER.replace_track(tid, keep)
+                    done.append(tid)
+                except (OSError, ValueError) as e:
+                    failed.append({"id": tid, "why": getattr(e, "strerror", None) or str(e)})
+        finally:
+            lib.write_lock.release()
+        if done:
+            log("Papierkorb: %d Titel verschoben." % len(done))
+            threading.Thread(target=lib.scan, daemon=True).start()
+        return {"ok": True, "done": done, "failed": failed}
+
+    def restore(self, lib, ids):
+        n, err = 0, ""
+        with self.lock:
+            for i in [x for x in self.items if x["id"] in ids]:
+                try:
+                    if os.path.exists(i["from"]):
+                        raise OSError(0, "Dort liegt schon eine Datei")
+                    os.makedirs(os.path.dirname(i["from"]), exist_ok=True)
+                    os.rename(i["to"], i["from"])
+                    self.items.remove(i)
+                    n += 1
+                except OSError as e:
+                    err = e.strerror or str(e)
+            self._save()
+        if n:
+            threading.Thread(target=lib.scan, daemon=True).start()
+        return {"ok": True, "n": n, "error": err} if err else {"ok": True, "n": n}
+
+    def purge(self, ids):
+        """Endgültig löschen – nur Dateien, die wirklich im Papierkorb liegen."""
+        n, err = 0, ""
+        with self.lock:
+            for i in [x for x in self.items if x["id"] in ids]:
+                if os.path.basename(os.path.dirname(i["to"])) != self.NAME:
+                    continue
+                try:
+                    if os.path.exists(i["to"]):
+                        os.remove(i["to"])
+                    elif not os.path.isdir(os.path.dirname(i["to"])):
+                        raise OSError(0, "Festplatte nicht angeschlossen")
+                    self.items.remove(i)
+                    n += 1
+                except OSError as e:
+                    err = e.strerror or str(e)
+            self._save()
+        log("Papierkorb: %d Titel endgültig gelöscht." % n)
+        return {"ok": True, "n": n, "error": err} if err else {"ok": True, "n": n}
+
+
 class CoverWarmer:
     """Verkleinert alle Cover vorab, damit sie auf dem iPhone sofort erscheinen."""
 
@@ -2866,6 +3061,12 @@ class Handler(BaseHTTPRequestHandler):
     def profile(self):
         pid = urllib.parse.unquote(self.headers.get("X-Domik-Profil") or "")
         return USER.authorized(pid, self.headers.get("X-Domik-Token") or "")
+
+    def is_admin(self):
+        return USER.is_admin(urllib.parse.unquote(self.headers.get("X-Domik-Profil") or ""), self.headers.get("X-Domik-Token") or "")
+
+    def no_admin(self):
+        return self.send_json({"error": "Das darf nur der Admin"}, 403)
 
     def read_body(self):
         raw = getattr(self, "_raw", b"")
@@ -3007,6 +3208,26 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/diag":
             log("App:", re.sub(r"[^\w .,:;()/–-]", "", str(self.read_body().get("what") or ""))[:120])
             return self.send_json({"ok": True})
+        if path == "/api/admin/claim":
+            return self.send_json(USER.claim_admin(urllib.parse.unquote(self.headers.get("X-Domik-Profil") or ""),
+                                                   self.headers.get("X-Domik-Token") or "", self.read_body().get("code")))
+        if path.startswith("/api/trash"):                 # Löschen: ausschließlich für den Admin
+            if not self.is_admin():
+                return self.no_admin()
+            b = self.read_body()
+            ids = [str(x) for x in (b.get("ids") or [])]
+            if path == "/api/trash/info":
+                return self.send_json(TRASH.info(self.lib, ids))
+            if path == "/api/trash/delete":
+                return self.send_json(TRASH.delete(self.lib, [x for x in (b.get("pairs") or []) if isinstance(x, dict)]))
+            if path == "/api/trash/restore":
+                return self.send_json(TRASH.restore(self.lib, ids))
+            if path == "/api/trash/purge":
+                return self.send_json(TRASH.purge(ids))
+            return self.send_json(TRASH.view())
+        if (path in ("/api/remote/password", "/api/remote/https") or (path == "/api/settings" and {"write", "folders"} & set(self.read_body()))) \
+                and USER.has_admin() and not self.is_admin():
+            return self.no_admin()
         if path == "/api/profile/unlock":
             return self.send_json(USER.unlock(self.read_body(), self.client_address[0]))
         m = re.match(r"^/api/profile/(create|update|delete)$", path)
@@ -3354,6 +3575,7 @@ def main():
     ap.add_argument("--ordner", default="~/Domik-Musik", help="Hauptordner (Standard: ~/Domik-Musik, ein ungeschützter Ordner)")
     ap.add_argument("--musik", default=".", help="Unterordner im Hauptordner (Standard: der Hauptordner selbst)")
     ap.add_argument("--port", type=int, default=8642)
+    ap.add_argument("--admin-neu", action="store_true", help="Admin-Rechte zurücksetzen (PIN vergessen)")
     ap.add_argument("--passwort", default=os.environ.get("DOMIK_PASSWORT"),
                     help="Optionales Passwort (empfohlen für Zugriff von unterwegs)")
     args = ap.parse_args()
@@ -3366,7 +3588,7 @@ def main():
         print("  Ist iCloud Drive auf diesem Mac eingeschaltet?\n")
         sys.exit(1)
 
-    global ONLINE, USER, ANALYZER, PROFILES, WRITER, LYRICS, MAC, ALARM, ENRICH
+    global ONLINE, USER, ANALYZER, PROFILES, WRITER, TRASH, LYRICS, MAC, ALARM, ENRICH
     ONLINE = OnlineCovers()
     ANALYZER = Analyzer()
     PROFILES = SoundProfiles()
@@ -3375,11 +3597,16 @@ def main():
     MAC = MacPlayer()
     ALARM = Alarm(MAC)
     USER = UserData()
+    if args.admin_neu:
+        for prof in USER.data["profiles"]:
+            prof.pop("admin", None)
+        USER.save()
     folders = load_folders({"music": [args.musik]})
     lib = Library(root, folders)
     Handler.lib = lib
     MAC.lib = lib
     WRITER = TagWriter()
+    TRASH = Trash()
     CoverWarmer()
     pwfile = os.path.join(DATA_DIR, "passwort.txt")
     if not args.passwort and os.path.exists(pwfile):
@@ -3408,6 +3635,8 @@ def main():
     print("\n  Öffne auf iPhone, Mac oder PC (gleiches WLAN):")
     for a in local_addresses():
         print("    http://%s:%d" % (a, args.port))
+    if not USER.has_admin():
+        print("\n  Admin-Code: %s  (in Domik unter Einstellungen → Admin eingeben)" % USER.new_admin_code())
     print("\n  Beenden mit ctrl + C\n")
 
     def rescan_loop():

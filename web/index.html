@@ -1201,7 +1201,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.67";
+const VERSION = "2.68";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1293,7 +1293,7 @@ const RU = {
   "Hinzufügen zu":"Добавить в", "Neue Familien-Playlist":"Новый семейный плейлист", "Erstellen":"Создать", "Speichern":"Сохранить", "Playlist umbenennen":"Переименовать плейлист",
   "Stimmung für diesen Titel":"Настроение этого трека", "Stimmung fürs ganze Album":"Настроение всего альбома", "Wer hört?":"Кто слушает?",
   "Neues Profil …":"Новый профиль …", "Dieses Profil bearbeiten …":"Изменить этот профиль …", "Neues Profil":"Новый профиль", "Profil bearbeiten":"Изменить профиль",
-  "Name":"Имя", "Bild":"Картинка", "Vibrieren beim Tippen":"Вибрация при нажатии", "Kurzes Tippen spüren":"Лёгкий отклик при касании", "Das hat nicht geklappt – bitte noch einmal":"Не получилось – попробуйте ещё раз", "Alles":"Всё", "Bester Treffer":"Лучшее совпадение", "Letzte Suchen":"Недавние запросы", "Lied":"Песня", "Interpret":"Исполнитель", "Mit diesem Filter gibt es keine Musik.":"С этим фильтром музыки нет.", "Favoriten":"Любимые", "Musikdateien":"Музыкальные файлы", "Tags & Cover in Dateien":"Теги и обложки в файлы", "Deine Korrekturen und Cover stehen dann fest in MP3, M4A und FLAC – auch für andere Programme. Der Ton wird nicht verändert.":"Ваши исправления и обложки сохраняются прямо в MP3, M4A и FLAC – их увидят и другие программы. Звук не меняется.", "Die Änderung speichert Domik auf dem Mac.":"Domik сохраняет изменения на Mac.", "Wie deine Lieblinge":"Похоже на любимое", "Lernt aus deinen Herzen und schlägt Ähnliches vor":"Учится на ваших сердечках и предлагает похожее", "Das könnte dir gefallen":"Вам может понравиться", "Endlos weiterhören":"Слушать без остановки", "♥ Gemerkt – die Vorschläge lernen dazu":"♥ Запомнили – подборка учится", "Ähnlich wie Lieblinge":"Похоже на любимое", "Akzentfarbe":"Цвет акцента", "Blau":"Синий", "Grün":"Зелёный", "Bernstein":"Янтарный", "Orange":"Оранжевый", "Rot":"Красный", "Pink":"Розовый", "Violett":"Фиолетовый", "Türkis":"Бирюзовый", "Titel, Interpret … oder „ruhige Musik zum Kochen“":"Трек, исполнитель … или «спокойное»", "Keine doppelten Titel":"Дубликатов нет", "Terminal dunkel":"Терминал тёмный", "Terminal hell":"Терминал светлый", "Terminal – wie Fixora, dunkel":"Терминал – как Fixora, тёмное", "Terminal – wie Fixora, hell":"Терминал – как Fixora, светлое", "Domik (neu)":"Домик (новое)", "Welle":"Волна", "Glas":"Стекло", "Nacht":"Ночь", "Domik – warm wie Papier, mit Schallplatte":"Домик – тёплое, как бумага, с пластинкой", "Welle – dunkel und knallig":"Волна – тёмное и яркое", "Glas – hell und edel":"Стекло – светлое и элегантное", "Nacht – schwarz mit Neon-Akzent":"Ночь – чёрное с неоновым акцентом", "Name des Titels":"Название", "Was ist neu":"Что нового", "Änderungen der letzten Updates":"Изменения последних обновлений", "Schließen":"Закрыть", "Super!":"Отлично!", "z. B. Papa":"напр. Папа", "PIN (4–8 Ziffern)":"PIN (4–8 цифр)", "Ohne PIN":"Без PIN", "•••• – leer lassen = unverändert":"•••• – оставьте пустым, чтобы не менять", "PIN entfernen":"Убрать PIN", "Versteckt":"Скрытый", "Nicht in der Profil-Liste – öffnen über „Verstecktes Profil …“":"Не виден в списке – открыть через «Скрытый профиль …»", "Verstecktes Profil …":"Скрытый профиль …", "🔐 Verstecktes Profil …":"🔐 Скрытый профиль …", "Verstecktes Profil öffnen":"Открыть скрытый профиль", "Name des Profils":"Имя профиля", "PIN":"PIN", "Öffnen":"Открыть", "Falsche PIN":"Неверный PIN", "Name oder PIN falsch":"Неверное имя или PIN", "Zu viele Versuche – bitte eine Minute warten":"Слишком много попыток – подождите минуту", "Die PIN muss aus 4 bis 8 Ziffern bestehen":"PIN должен состоять из 4–8 цифр", "Ein verstecktes Profil braucht eine PIN":"Скрытому профилю нужен PIN", "Mindestens ein Profil muss ohne PIN bleiben":"Хотя бы один профиль должен остаться без PIN", "Für dieses Profil ist die PIN nötig":"Для этого профиля нужен PIN", "Versteckt – öffnen über „Verstecktes Profil …“":"Скрыт – открыть через «Скрытый профиль …»", "Kasachstan":"Казахстан", "Kasachstan – Himmelblau und Gold, Sonne und Adler":"Казахстан – небесно-голубой и золото, солнце и орёл", "Meine Welle in Blau-Gold":"Моя волна в сине-золотом", "Farben der kasachischen Flagge":"Цвета флага Казахстана", "Design: Kasachstan":"Оформление: Казахстан", "Eigenes Emoji":"Свой эмодзи", "Emoji eintippen":"Введите эмодзи", "Farbe":"Цвет", "Anlegen":"Создать", "Löschen":"Удалить",
+  "Name":"Имя", "Bild":"Картинка", "Falscher Code":"Неверный код", "Es gibt schon einen Admin":"Администратор уже есть", "Das darf nur der Admin":"Это может только администратор", "Das Admin-Profil braucht eine PIN":"Профилю администратора нужен PIN", "Gib deinem Profil zuerst eine PIN":"Сначала задайте PIN для своего профиля", "Der Titel läuft gerade – bitte erst einen anderen abspielen":"Этот трек сейчас играет – сначала включите другой", "Domik liest gerade die Musik ein – bitte gleich noch einmal":"Domik сейчас читает музыку – попробуйте чуть позже", "Dort liegt schon eine Datei":"Там уже есть файл", "kein anderer Titel übrig":"другого трека не осталось", "Festplatte nicht angeschlossen":"Диск не подключён", "liegt nur in iCloud":"только в iCloud", "Vibrieren beim Tippen":"Вибрация при нажатии", "Kurzes Tippen spüren":"Лёгкий отклик при касании", "Das hat nicht geklappt – bitte noch einmal":"Не получилось – попробуйте ещё раз", "Alles":"Всё", "Bester Treffer":"Лучшее совпадение", "Letzte Suchen":"Недавние запросы", "Lied":"Песня", "Interpret":"Исполнитель", "Mit diesem Filter gibt es keine Musik.":"С этим фильтром музыки нет.", "Favoriten":"Любимые", "Musikdateien":"Музыкальные файлы", "Tags & Cover in Dateien":"Теги и обложки в файлы", "Deine Korrekturen und Cover stehen dann fest in MP3, M4A und FLAC – auch für andere Programme. Der Ton wird nicht verändert.":"Ваши исправления и обложки сохраняются прямо в MP3, M4A и FLAC – их увидят и другие программы. Звук не меняется.", "Die Änderung speichert Domik auf dem Mac.":"Domik сохраняет изменения на Mac.", "Wie deine Lieblinge":"Похоже на любимое", "Lernt aus deinen Herzen und schlägt Ähnliches vor":"Учится на ваших сердечках и предлагает похожее", "Das könnte dir gefallen":"Вам может понравиться", "Endlos weiterhören":"Слушать без остановки", "♥ Gemerkt – die Vorschläge lernen dazu":"♥ Запомнили – подборка учится", "Ähnlich wie Lieblinge":"Похоже на любимое", "Akzentfarbe":"Цвет акцента", "Blau":"Синий", "Grün":"Зелёный", "Bernstein":"Янтарный", "Orange":"Оранжевый", "Rot":"Красный", "Pink":"Розовый", "Violett":"Фиолетовый", "Türkis":"Бирюзовый", "Titel, Interpret … oder „ruhige Musik zum Kochen“":"Трек, исполнитель … или «спокойное»", "Keine doppelten Titel":"Дубликатов нет", "Terminal dunkel":"Терминал тёмный", "Terminal hell":"Терминал светлый", "Terminal – wie Fixora, dunkel":"Терминал – как Fixora, тёмное", "Terminal – wie Fixora, hell":"Терминал – как Fixora, светлое", "Domik (neu)":"Домик (новое)", "Welle":"Волна", "Glas":"Стекло", "Nacht":"Ночь", "Domik – warm wie Papier, mit Schallplatte":"Домик – тёплое, как бумага, с пластинкой", "Welle – dunkel und knallig":"Волна – тёмное и яркое", "Glas – hell und edel":"Стекло – светлое и элегантное", "Nacht – schwarz mit Neon-Akzent":"Ночь – чёрное с неоновым акцентом", "Name des Titels":"Название", "Was ist neu":"Что нового", "Änderungen der letzten Updates":"Изменения последних обновлений", "Schließen":"Закрыть", "Super!":"Отлично!", "z. B. Papa":"напр. Папа", "PIN (4–8 Ziffern)":"PIN (4–8 цифр)", "Ohne PIN":"Без PIN", "•••• – leer lassen = unverändert":"•••• – оставьте пустым, чтобы не менять", "PIN entfernen":"Убрать PIN", "Versteckt":"Скрытый", "Nicht in der Profil-Liste – öffnen über „Verstecktes Profil …“":"Не виден в списке – открыть через «Скрытый профиль …»", "Verstecktes Profil …":"Скрытый профиль …", "🔐 Verstecktes Profil …":"🔐 Скрытый профиль …", "Verstecktes Profil öffnen":"Открыть скрытый профиль", "Name des Profils":"Имя профиля", "PIN":"PIN", "Öffnen":"Открыть", "Falsche PIN":"Неверный PIN", "Name oder PIN falsch":"Неверное имя или PIN", "Zu viele Versuche – bitte eine Minute warten":"Слишком много попыток – подождите минуту", "Die PIN muss aus 4 bis 8 Ziffern bestehen":"PIN должен состоять из 4–8 цифр", "Ein verstecktes Profil braucht eine PIN":"Скрытому профилю нужен PIN", "Mindestens ein Profil muss ohne PIN bleiben":"Хотя бы один профиль должен остаться без PIN", "Für dieses Profil ist die PIN nötig":"Для этого профиля нужен PIN", "Versteckt – öffnen über „Verstecktes Profil …“":"Скрыт – открыть через «Скрытый профиль …»", "Kasachstan":"Казахстан", "Kasachstan – Himmelblau und Gold, Sonne und Adler":"Казахстан – небесно-голубой и золото, солнце и орёл", "Meine Welle in Blau-Gold":"Моя волна в сине-золотом", "Farben der kasachischen Flagge":"Цвета флага Казахстана", "Design: Kasachstan":"Оформление: Казахстан", "Eigenes Emoji":"Свой эмодзи", "Emoji eintippen":"Введите эмодзи", "Farbe":"Цвет", "Anlegen":"Создать", "Löschen":"Удалить",
   "Jedes Profil hat eigene Lieblingssongs, Playlists und Vorschläge.":"У каждого профиля свои любимые песни, плейлисты и рекомендации.",
   "Schlaf-Timer":"Таймер сна", "Timer ausschalten":"Выключить таймер", "Am Ende des Titels":"В конце трека", "Titelende":"Конец трека",
   "Wiedergabe auf":"Воспроизведение на", "Dieses Gerät":"Это устройство", "Mac mini (Lautsprecher)":"Mac mini (динамики)", "Mac mini – nur auf dem Mac verfügbar":"Mac mini — доступно только на Mac",
@@ -1466,6 +1466,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.68", ["Admin-Rechte: Nur der Admin kann Duplikate löschen, mit Papierkorb zum Zurückholen", "Права администратора: только он может удалять дубликаты, есть корзина для возврата"]],
   ["2.67", ["„Weiterempfehlen“ und „Kopieren“ funktionieren wieder, Meldungen erscheinen oben in der Mitte", "Кнопки «Рекомендовать» и «Копировать» снова работают, сообщения появляются сверху по центру"]],
   ["2.66", ["„Meine Welle einstellen“ bleibt beim Zurücksetzen offen", "Окно «Настроить мою волну» больше не закрывается при сбросе"]],
   ["2.65", ["Übernommene Korrekturen verschwinden jetzt wirklich aus „Bibliothek verbessern“", "Применённые исправления теперь действительно исчезают из раздела «Улучшить медиатеку»"]],
@@ -1557,7 +1558,7 @@ async function quietRefresh() {
 }
 function setUser(u) {
   u = u || {}; const me = u.me || {};
-  S.user = {profile:u.profile, locked:!!u.locked, profiles:u.profiles || [], favorites:me.favorites || [], plays:me.plays || {}, resume:me.resume || {},
+  S.user = {admin:!!u.admin, hasAdmin:!!u.hasAdmin, profile:u.profile, locked:!!u.locked, profiles:u.profiles || [], favorites:me.favorites || [], plays:me.plays || {}, resume:me.resume || {},
     historyCount:me.historyCount || 0, moods:u.moods || {}, overrides:u.overrides || {}, hidden:u.hidden || [],
     playlists:[...(me.playlists || []), ...(u.shared || []).map(p => Object.assign(p, {shared:true}))]};
   if (u.profile && load("profile") !== u.profile) store("profile", u.profile);
@@ -1583,7 +1584,7 @@ function cur() { const st = S.stacks[S.tab]; return st[st.length - 1]; }
 function push(view) { cur().y = scrollY; S.stacks[S.tab].push(view); render(); scrollTo(0,0); }
 function pop() { const st = S.stacks[S.tab]; if (st.length > 1) { st.pop(); render(); scrollTo(0, cur().y || 0); } }
 const VIEW_NAMES = {home:"Jetzt hören", library:"Mediathek", playlists:"Playlists", search:"Suche", albums:"Alben", artists:"Interpreten",
-  tracks:"Titel", genres:"Genres", moods:"Nach Laune", offline:"Heruntergeladen", cleanup:"Aufräumen", enrich:"Verbessern", remoteAccess:"Unterwegs", genmix:"Für dich", alarm:"Wecker", favorites:"Lieblingssongs", settings:"Einstellungen", recent:"Zuletzt hinzugefügt"};
+  tracks:"Titel", genres:"Genres", moods:"Nach Laune", offline:"Heruntergeladen", cleanup:"Aufräumen", trash:"Papierkorb", enrich:"Verbessern", remoteAccess:"Unterwegs", genmix:"Für dich", alarm:"Wecker", favorites:"Lieblingssongs", settings:"Einstellungen", recent:"Zuletzt hinzugefügt"};
 function backBtn(right = "") {
   const st = S.stacks[S.tab]; if (st.length < 2) return "";
   const prev = st[st.length - 2];
@@ -1601,7 +1602,7 @@ function render() {
   const v = cur();
   if (S.user.locked || ((S.user.profiles || []).length > 1 && !load("whoAsked"))) { app.innerHTML = vWho(); $("#dock").classList.add("hidden"); return; }
   $("#dock").classList.remove("hidden");
-  const views = {genmix:vGenMix, remoteAccess:vRemote, enrich:vEnrich, offline:vOffline, cleanup:vCleanup, alarm:vAlarm, home:vHome, library:vLibrary, playlists:vPlaylists, search:vSearch, albums:vAlbums, artists:vArtists, tracks:vTracks,
+  const views = {genmix:vGenMix, remoteAccess:vRemote, enrich:vEnrich, offline:vOffline, cleanup:vCleanup, trash:vTrash, alarm:vAlarm, home:vHome, library:vLibrary, playlists:vPlaylists, search:vSearch, albums:vAlbums, artists:vArtists, tracks:vTracks,
     genres:vGenres, genre:vGenre, moods:vMoods, mood:vMood, favorites:vFavorites, album:vAlbum, artist:vArtist, playlist:vPlaylist, recent:vRecent,
     settings:vSettings, browse:vBrowse};
   S.lz = {};
@@ -2235,6 +2236,9 @@ async function pollWrite() {
   const y = scrollY; render(); scrollTo(0, y);
   if (S.set.write.on && S.set.write.todo) S.wrT = setTimeout(pollWrite, 4000);
 }
+function writeSection() { return `<h2>Musikdateien</h2><div class="list">
+    <button class="li" data-act="toggleWrite"><span class="ico" style="--h:30">${I.tag}</span><div class="meta"><div class="a">Tags & Cover in Dateien</div><div class="b">${writeText()}</div></div><span class="switch ${S.set.write && S.set.write.on ? "on" : ""}"></span></button></div>
+    <div class="sub" style="margin:10px 4px 0">Deine Korrekturen und Cover stehen dann fest in MP3, M4A und FLAC – auch für andere Programme. Der Ton wird nicht verändert.</div>`; }
 function vSettings() {
   if (!S.set) return backBtn();
   const fs = S.set.folders.music;
@@ -2246,9 +2250,7 @@ function vSettings() {
     <button class="li" data-act="toggleOnline"><div class="meta"><div class="a">Cover aus dem Internet laden</div><div class="b">Fehlende Album-Cover von Apple holen</div></div><span class="switch ${S.set.online ? "on" : ""}"></span></button>
     <button class="li" data-act="retryCovers" style="color:var(--accent)"><div class="meta"><div class="a">Fehlende Cover erneut suchen</div><div class="b">${S.lib.fetching ? "Suche läuft … noch " + plural(S.lib.fetching, "Album", "Alben") : plural(S.lib.music.albums.filter(a => !a.cover).length, "Album", "Alben") + " ohne Cover"}</div></div></button></div>
     <div class="sub" style="margin:10px 4px 0">Eigene Bilder haben Vorrang: Lege eine <b>cover.jpg</b> in den Album-Ordner.</div>
-    <h2>Musikdateien</h2><div class="list">
-    <button class="li" data-act="toggleWrite"><span class="ico" style="--h:30">${I.tag}</span><div class="meta"><div class="a">Tags & Cover in Dateien</div><div class="b">${writeText()}</div></div><span class="switch ${S.set.write && S.set.write.on ? "on" : ""}"></span></button></div>
-    <div class="sub" style="margin:10px 4px 0">Deine Korrekturen und Cover stehen dann fest in MP3, M4A und FLAC – auch für andere Programme. Der Ton wird nicht verändert.</div>
+    ${S.user.admin || !S.user.hasAdmin ? writeSection() : ""}
     <h2>Klanganalyse (KI)</h2><div class="list">
     <button class="li" data-act="toggleAnalysis"><span class="ico" style="--h:190">${I.wave}</span><div class="meta"><div class="a">Musik anhören & analysieren</div><div class="b">${analysisText()}</div></div><span class="switch ${S.lib.analysis && S.lib.analysis.on ? "on" : ""}"></span></button>
     <button class="li" data-act="reanalyze" style="color:var(--accent)"><div class="meta"><div class="a">Alles neu analysieren</div></div></button></div>
@@ -2259,6 +2261,8 @@ function vSettings() {
     <button class="li" data-act="openRemote"><span class="ico" style="--h:210">${I.share}</span><div class="meta"><div class="a">Zugang von unterwegs</div><div class="b">Tailscale, Adressen und Passwort</div></div><span class="chev">${I.chev}</span></button></div>
     <h2>Profil</h2><div class="list">
     <button class="li" data-act="profiles"><span class="avatar" style="--h:${meProfile().color};width:34px;height:34px;font-size:18px">${meProfile().emoji}</span><div class="meta"><div class="a">${esc(meProfile().name)}</div><div class="b">${plural((S.user.profiles || []).length, "Profil", "Profile")} · tippen zum Wechseln</div></div><span class="chev">${I.chev}</span></button>
+    ${S.user.admin ? `<div class="li"><span class="ico" style="--h:45">${I.check}</span><div class="meta"><div class="a">${isRu() ? "Вы администратор" : "Du bist Admin"}</div><div class="b">${isRu() ? "Только вы можете удалять треки" : "Nur du kannst Titel löschen"}</div></div></div>`
+      : !S.user.hasAdmin ? `<button class="li" data-act="becomeAdmin"><span class="ico" style="--h:45">${I.check}</span><div class="meta"><div class="a">${isRu() ? "Стать администратором" : "Admin werden"}</div><div class="b">${isRu() ? "Код показан в Терминале на Mac" : "Der Code steht im Terminal am Mac"}</div></div><span class="chev">${I.chev}</span></button>` : ""}
     <button class="li" data-act="openAlarm"><span class="ico" style="--h:30">${I.alarm}</span><div class="meta"><div class="a">Wecker</div><div class="b">Mit Musik vom Mac aufwachen</div></div><span class="chev">${I.chev}</span></button></div>
     <h2>Klang & Darstellung</h2><div class="list">
     <button class="li" data-act="toggleHaptic"><span class="ico" style="--h:20">${I.phone}</span><div class="meta"><div class="a">Vibrieren beim Tippen</div><div class="b">Kurzes Tippen spüren</div></div><span class="switch ${hapOn() ? "on" : ""}"></span></button>
@@ -2723,14 +2727,85 @@ function duplicates() {
   return Object.values(g).filter(x => x.length > 1).sort((a, b) => cmp(a[0].title, b[0].title));
 }
 const norm2 = s => String(s).toLowerCase().replace(/\(.*?\)|\[.*?\]|remaster(ed)?|\d{4} version|live|- single/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const mb = n => n > 9.9e8 ? (n / 1e9).toFixed(1).replace(".", ",") + " GB" : Math.max(1, Math.round(n / 1e6)) + " MB";
+const LOSSLESS = {flac:1, wav:1, aif:1, aiff:1, alac:1};
+/* Klingen zwei Dateien gleich? Vergleich der Klangprofile vom Mac: true, false oder null (noch unbekannt) */
+function sameSound(a, b) {
+  const p = (DUP[a] || {}).p, q = (DUP[b] || {}).p; if (!p || !q || p.length !== q.length) return null;
+  let d = 0; for (let i = 0; i < p.length; i++) d += Math.abs(p.charCodeAt(i) - q.charCodeAt(i));
+  return d / p.length < 1.1;
+}
+let DUP = {};
+const dupScore = t => (LOSSLESS[t.ext] ? 1e12 : 0) + ((DUP[t.id] || {}).size || 0) + (A[t.albumId] && A[t.albumId].cover ? 3e5 : 0);
+const dupBest = g => g.slice().sort((a, b) => dupScore(b) - dupScore(a))[0];
+const fullKey = t => (t.title + "|" + t.artist).toLowerCase().replace(/[^\p{L}\p{N}|]+/gu, " ").trim();
+/* Sicher doppelt: Name samt Klammern gleich UND gleicher Klang. Remix, Live usw. bleiben außen vor. */
+function safeDups() {
+  const out = [];
+  duplicates().forEach(g => { const best = dupBest(g); g.forEach(t => { if (t !== best && fullKey(t) === fullKey(best) && sameSound(t.id, best.id)) out.push({id:t.id, keep:best.id}); }); });
+  return out;
+}
+async function loadDup() {
+  if (!S.user.admin) return;
+  const ids = duplicates().flat().map(t => t.id);
+  const [i, tr] = await Promise.all([api("/api/trash/info", {ids}), api("/api/trash", {})]);
+  if (i.error || tr.error) { toast(i.error || tr.error); return; }
+  DUP = i; S.trash = tr; if (cur().v === "cleanup" && !S.busy) renderStay();
+}
+async function delDups(el, pairs) {
+  if (S.queue.length && pairs.some(p => p.id === S.queue[S.qi]) && !audio.paused) return toast("Der Titel läuft gerade – bitte erst einen anderen abspielen", 3000);
+  let r = {};
+  const ok = await withBusy(el, el.classList.contains("more") ? "" : isRu() ? "Удаляю …" : "Lösche …", async () => {
+    r = await api("/api/trash/delete", {pairs}); if (r.error) { toast(r.error, 3000); throw new Error(r.error); }
+    if (el.classList.contains("more") && r.done.length) await rowOut(el.closest(".li"));
+    const to = {}; pairs.forEach(p => { if (r.done.includes(p.id)) to[p.id] = p.keep; });
+    S.queue = S.queue.map(x => to[x] || x);
+    await waitScan();
+  });
+  if (!ok) return;
+  await loadDup();
+  toast(r.failed.length ? (isRu() ? `Удалено: ${r.done.length}, не удалось: ${r.failed.length} (${window.tr(r.failed[0].why)})` : `${r.done.length} gelöscht, ${r.failed.length} nicht (${r.failed[0].why})`) : (isRu() ? `✓ В корзине: ${r.done.length}` : `✓ ${r.done.length} in den Papierkorb gelegt`), 3000);
+}
+function confirmBox(title, text, okLabel, fn) {
+  const o = openMenu("", [{html:`<div class="eqp form"><div class="eqh"><b>${esc(title)}</b></div><div class="sub" style="margin:10px 4px;line-height:1.45">${esc(text)}</div>
+    <div class="btns"><button class="btn" id="cbNo">Abbrechen</button><button class="btn solid" id="cbOk">${esc(okLabel)}</button></div></div>`}]);
+  o.querySelector("#cbNo").onclick = closeMenu; o.querySelector("#cbOk").onclick = () => { closeMenu(); fn(); };
+}
 function vCleanup() {
-  const ds = duplicates(), hid = S.lib.hiddenTracks || [];
-  let h = backBtn() + `<h1>Aufräumen</h1><div class="sub" style="margin:-10px 0 4px">Gleicher Titel vom gleichen Interpreten. „Ausblenden“ versteckt den Titel nur in Domik – es wird nichts gelöscht.</div>`;
+  const ds = duplicates(), hid = S.lib.hiddenTracks || [], adm = S.user.admin, ru = isRu(), safe = adm ? safeDups() : [];
+  let h = backBtn() + `<h1>Aufräumen</h1><div class="sub" style="margin:-10px 0 4px">${adm ? (ru ? "Одинаковое название и исполнитель. Удалённые треки сначала попадают в корзину на диске, их можно вернуть. Сердечки и плейлисты переходят к оставшемуся треку." : "Gleicher Titel vom gleichen Interpreten. Gelöschtes kommt erst in einen Papierkorb auf der Festplatte und lässt sich zurückholen. Herzen und Playlists wandern zum Titel, der bleibt.")
+    : "Gleicher Titel vom gleichen Interpreten. „Ausblenden“ versteckt den Titel nur in Domik – es wird nichts gelöscht."}</div>`;
+  if (adm && S.trash && S.trash.items.length) h += `<div class="list" style="margin-top:12px"><button class="li" data-act="open" data-v="trash"><span class="ico" style="--h:0">${I.trash}</span><div class="meta"><div class="a">${ru ? "Корзина" : "Papierkorb"}</div><div class="b">${plural(S.trash.items.length, "Titel", "Titel")} · ${mb(S.trash.size)}</div></div><span class="chev">${I.chev}</span></button></div>`;
+  if (safe.length) h += `<div class="aibox" style="margin-top:14px"><div style="font-weight:700">${ru ? `Точных дубликатов: ${safe.length} · ${mb(safe.reduce((n, p) => n + (DUP[p.id] || {}).size, 0))}` : `${safe.length} sichere Duplikate · ${mb(safe.reduce((n, p) => n + (DUP[p.id] || {}).size, 0))}`}</div>
+    <div class="sub" style="margin:4px 0 10px">${ru ? "Название и звучание совпадают. Остаётся лучший файл." : "Name und Klang sind gleich. Die bessere Datei bleibt."}</div><div class="btns"><button class="btn solid" data-act="delSafe">${I.trash}${ru ? "Удалить все" : "Alle löschen"}</button></div></div>`;
   if (!ds.length) h += `<div class="empty"><b>Alles sauber ✨</b>Keine doppelten Titel gefunden.</div>`;
-  ds.forEach(grp => { h += `<h2 style="font-size:18px">${esc(grp[0].title)} <span class="sub">${esc(grp[0].artist)}</span></h2><div class="list">${grp.map(t => `<div class="li" data-play="${t.id}">${smallAlbumArt(t.albumId)}
-    <div class="meta"><div class="a">${esc(t.album)}</div><div class="b">${esc((t.ext || "").toUpperCase())}${t.year ? " · " + t.year : ""}${t.f ? " · " + t.f[0] + " BPM" : ""}</div></div><button class="chip" data-act="hideT" data-id="${t.id}">Ausblenden</button></div>`).join("")}</div>`; });
+  ds.forEach(grp => { const best = adm ? dupBest(grp) : null;
+    h += `<h2 style="font-size:18px" translate="no">${esc(grp[0].title)} <span class="sub">${esc(grp[0].artist)}</span></h2><div class="list">${grp.map(t => {
+      const i = DUP[t.id], same = best && t !== best ? sameSound(t.id, best.id) : null, other = fullKey(t) !== fullKey(best || grp[0]);
+      const warn = best && t !== best && (other || same === false) ? `<div class="b" style="color:#e08a00">${ru ? "Возможно, другая версия" : "Vielleicht eine andere Version"}</div>` : "";
+      return `<div class="li" data-play="${t.id}">${smallAlbumArt(t.albumId)}<div class="meta"><div class="a" translate="no">${esc(adm ? t.title : t.album)}</div><div class="b" translate="no">${adm ? esc(t.album) + " · " : ""}${esc((t.ext || "").toUpperCase())}${i ? " · " + mb(i.size) : ""}${t.year ? " · " + t.year : ""}${t.f && !adm ? " · " + t.f[0] + " BPM" : ""}</div>
+        ${best === t && i ? `<div class="b" style="color:#2fa84f">${ru ? "Лучшее качество" : "Beste Qualität"}</div>` : warn}</div>${adm ? `<button class="more" data-act="delDup" data-id="${t.id}" aria-label="Löschen" style="color:#e5484d">${I.trash}</button>` : `<button class="chip" data-act="hideT" data-id="${t.id}">Ausblenden</button>`}</div>`; }).join("")}</div>`; });
   if (hid.length) h += `<h2>Ausgeblendet</h2><div class="list">${hid.map(t => `<div class="li"><div class="meta"><div class="a">${esc(t.title)}</div><div class="b">${esc(t.artist)} · ${esc(t.album)}</div></div><button class="chip" data-act="unhideT" data-id="${t.id}">Einblenden</button></div>`).join("")}</div>`;
   return h;
+}
+function vTrash() {
+  const t = S.trash || {items:[], size:0}, ru = isRu();
+  return backBtn() + `<h1>${ru ? "Корзина" : "Papierkorb"}</h1>` + (!t.items.length ? `<div class="empty"><b>${ru ? "Корзина пуста" : "Papierkorb ist leer"}</b></div>` :
+    `<div class="sub" style="margin:-10px 0 12px">${ru ? `Место на диске (${mb(t.size)}) освободится только после очистки корзины.` : `Der Platz auf der Festplatte (${mb(t.size)}) wird erst frei, wenn du den Papierkorb leerst.`}</div>
+    <div class="btns"><button class="btn" data-act="trashAll" data-op="restore">${ru ? "Вернуть все" : "Alle zurückholen"}</button><button class="btn" data-act="trashAll" data-op="purge" style="color:#e5484d">${I.trash}${ru ? "Очистить" : "Leeren"}</button></div>
+    <div class="list" style="margin-top:14px">${lazy(t.items.map(i => `<div class="li"><div class="meta" translate="no"><div class="a">${esc(i.title)}</div><div class="b">${esc(i.artist)} · ${esc(i.album)} · ${mb(i.size)}</div></div><button class="chip" data-act="trashOne" data-id="${i.id}">${ru ? "Вернуть" : "Zurückholen"}</button></div>`))}</div>`);
+}
+async function trashOp(el, op, ids) {
+  let r = {}; const ok = await withBusy(el, op === "purge" ? (isRu() ? "Очищаю …" : "Leere …") : (isRu() ? "Возвращаю …" : "Hole zurück …"), async () => {
+    r = await api("/api/trash/" + op, {ids}); if (r.error && !r.n) { toast(r.error, 3000); throw new Error(r.error); }
+    if (op === "restore") await waitScan(); });
+  if (!ok) return;
+  S.trash = await api("/api/trash", {}); if (cur().v === "trash") renderStay(); if (r.error) toast(r.error, 3000);
+}
+function becomeAdmin() {
+  if (!meProfile().locked) return toast(isRu() ? "Сначала задайте PIN для своего профиля" : "Gib deinem Profil zuerst eine PIN", 3200);
+  askPin(isRu() ? "Код администратора из Терминала" : "Admin-Code aus dem Terminal", async code => { const r = await api("/api/admin/claim", {code}); if (r.error) return r;
+    closeMenu(); haptic("ok"); await loadLib(); toast(isRu() ? "✓ Теперь вы администратор" : "✓ Du bist jetzt Admin", 2600); });
 }
 
 /* ================= Wecker (am Mac) ================= */
@@ -2888,7 +2963,7 @@ function vRemote() {
   const r = S.remoteInfo || {};
   const step = (done, txt) => `<div style="display:flex;gap:10px;margin:8px 2px;align-items:flex-start"><span style="color:${done ? "#34c759" : "var(--dim2)"};font-size:18px;line-height:1.2">${done ? "✓" : "○"}</span><div style="${done ? "opacity:.6" : ""}">${txt}</div></div>`;
   let h = backBtn() + `<h1>Zugang von unterwegs</h1><div class="sub" style="margin:-10px 0 14px">Mit Tailscale erreichst du Domik überall – verschlüsselt und nur für deine eigenen Geräte. Am Speedport musst du nichts ändern.</div>`;
-  h += `<h2>Passwort</h2><div class="list"><div class="li" style="flex-direction:column;align-items:stretch;gap:8px"><div class="meta"><div class="a">Passwort für Domik</div><div class="b">${r.password ? "Ist gesetzt – fremde Geräte kommen nicht rein." : "Noch keins gesetzt (optional)."}</div></div>
+  if (S.user.admin || !S.user.hasAdmin) h += `<h2>Passwort</h2><div class="list"><div class="li" style="flex-direction:column;align-items:stretch;gap:8px"><div class="meta"><div class="a">Passwort für Domik</div><div class="b">${r.password ? "Ist gesetzt – fremde Geräte kommen nicht rein." : "Noch keins gesetzt (optional)."}</div></div>
     <div class="btns" style="margin:0"><button class="btn" data-act="setPassword">${r.password ? "Passwort ändern" : "Passwort festlegen"}</button></div></div></div>`;
   h += `<h2>Adressen</h2><div class="list">`;
   if (r.httpsUrl) h += addrRow("Unterwegs (empfohlen)", r.httpsUrl, "Für den Home-Bildschirm – funktioniert zu Hause und unterwegs.", true);
@@ -3687,7 +3762,7 @@ document.addEventListener("click", async ev => {
     case "open":
       if (d.tabgo) { cur().y = scrollY; S.tab = d.tabgo; S.stacks[S.tab].length = 1; renderTabs(); render(); scrollTo(0, 0); }
       else push({v:d.v});
-      break;
+      if (d.v === "cleanup") loadDup().catch(() => {}); break;
     case "sf": { const f = SF(), k = d.k; if (k === "kind") f.kind = d.val; else if (k === "fav") f.fav = !f.fav; else f.dec = f.dec === +d.val ? 0 : +d.val; searchRefresh(true); if (el.closest("#res")) scrollTo(0, 0); break; }
     case "recentQ": S.q = d.q; $("#q").value = d.q; saveRecent(d.q); searchRefresh(); break;
     case "recentClear": store(recKey(), []); searchRefresh(); break;
@@ -3729,6 +3804,13 @@ document.addEventListener("click", async ev => {
     case "alarmSave": if (await saveAlarm({on:true})) { render(); toast(`⏰ Wecker gestellt auf ${S.alarm.time} Uhr`); } break;
     case "alarmTest": if (await saveAlarm()) { await api("/api/alarm", {test:true}); toast("Der Mac spielt jetzt – zum Stoppen: Wiedergabe auf → Mac → Pause", 3500); } break;
     case "resumePlay": { const t = T[d.id]; const al = A[t.albumId]; playList(al.tracks, Math.max(0, al.tracks.indexOf(d.id)), false); $("#sheet").classList.add("open"); break; }
+    case "becomeAdmin": becomeAdmin(); break;
+    case "delDup": { const g = duplicates().find(x => x.some(t => t.id === d.id)); if (!g) break; const keep = dupBest(g.filter(t => t.id !== d.id)), me = T[d.id];
+      const go = () => delDups(el, [{id:d.id, keep:keep.id}]), ru = isRu();
+      if (fullKey(me) !== fullKey(keep) || sameSound(me.id, keep.id) === false) confirmBox(ru ? "Точно удалить?" : "Wirklich löschen?", ru ? `«${me.title}» может быть другой версией, чем «${keep.title}». Лучше сначала послушать обе.` : `„${me.title}“ ist vielleicht eine andere Version als „${keep.title}“. Hör am besten vorher in beide rein.`, ru ? "Удалить" : "Löschen", go); else await go(); break; }
+    case "delSafe": { const ps = safeDups(), ru = isRu(); confirmBox(ru ? `Удалить дубликаты: ${ps.length}?` : `${ps.length} Duplikate löschen?`, ru ? "Файлы попадут в корзину на диске. От каждого трека останется лучший файл." : "Die Dateien kommen in den Papierkorb auf der Festplatte. Von jedem Titel bleibt die beste Datei.", ru ? "Удалить" : "Löschen", () => delDups(el, ps)); break; }
+    case "trashOne": await trashOp(el, "restore", [d.id]); break;
+    case "trashAll": { const ids = S.trash.items.map(i => i.id), ru = isRu(); if (d.op === "restore") await trashOp(el, "restore", ids); else confirmBox(ru ? "Очистить корзину?" : "Papierkorb leeren?", ru ? `Файлы (${ids.length}) будут удалены навсегда. Вернуть их будет нельзя.` : `${ids.length} Dateien werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.`, ru ? "Удалить навсегда" : "Endgültig löschen", () => trashOp(el, "purge", ids)); break; }
     case "hideT": await api("/api/hide", {ids:[d.id], on:true}); toast("Ausgeblendet", 1200); await waitScan(); break;
     case "unhideT": await api("/api/hide", {ids:[d.id], on:false}); toast("Wieder eingeblendet", 1200); await waitScan(); break;
     case "rmAllDl": removeDownloads([...OFF]); break;
