@@ -1200,8 +1200,8 @@ function setThemeColors(cols, fallbackHue) {
 applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
-const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.69";
+const COFFEE = "https://buymeacoffee.com/borisenok";
+const VERSION = "2.70";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1275,7 +1275,7 @@ const RU = {
   "Sparmodus für ältere iPhones":"Экономный режим для старых iPhone", "Auf diesem iPhone empfohlen":"Рекомендуется на этом iPhone",
   "Weniger Effekte, läuft flüssiger":"Меньше эффектов, работает плавнее", "Die Einstellungen hier gelten nur für dieses Gerät.":"Эти настройки действуют только на этом устройстве.",
   "Über Domik":"О Domik", "Domik weiterempfehlen":"Рекомендовать Domik", "Link an Familie und Freunde schicken":"Отправить ссылку семье и друзьям",
-  "Einen Kaffee spendieren":"Угостить кофе", "Per PayPal unterstützen":"Поддержать через PayPal", "Mit Liebe gebaut von Dennis Hermann":"С любовью от Дениса Германа",
+  "Einen Kaffee spendieren":"Угостить кофе", "Über Buy Me a Coffee":"Через Buy Me a Coffee", "Mit Liebe gebaut von Dennis Hermann":"С любовью от Дениса Германа",
    "Welle – schwarz, klar, Meine Welle im Mittelpunkt":"Волна — чёрный, чистый, «Моя волна» в центре",
   "Aurora – Liquid Glass, Farben aus dem Cover":"Аврора — жидкое стекло, цвета из обложки", "Klassisch – schlicht und sparsam":"Классика — просто и экономно",
   "Welle (neu)":"Волна (новое)", "Aurora":"Аврора", "Klassisch":"Классика", "Aus":"Выкл.", "An":"Вкл.",
@@ -1468,6 +1468,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.70", ["„Kaffee spendieren“ führt jetzt zu Buy Me a Coffee", "Кнопка «Угостить кофе» теперь ведёт на Buy Me a Coffee"]],
   ["2.69", ["Bibliothek und Mac verwaltet nur noch der Admin. Alle anderen können hören, Herzen vergeben und eigene Playlists machen", "Медиатекой и Mac управляет только администратор. Остальные могут слушать, ставить сердечки и создавать плейлисты"]],
   ["2.68", ["Admin-Rechte: Nur der Admin kann Duplikate löschen, mit Papierkorb zum Zurückholen", "Права администратора: только он может удалять дубликаты, есть корзина для возврата"]],
   ["2.67", ["„Weiterempfehlen“ und „Kopieren“ funktionieren wieder, Meldungen erscheinen oben in der Mitte", "Кнопки «Рекомендовать» и «Копировать» снова работают, сообщения появляются сверху по центру"]],
@@ -2281,7 +2282,7 @@ function vSettings() {
     <div class="sub" style="margin:10px 4px 0">Die Einstellungen hier gelten nur für dieses Gerät.</div>
     <h2>Über Domik</h2><div class="list">
     <button class="li" data-act="changelog"><span class="ico" style="--h:150">${I.spark}</span><div class="meta"><div class="a">Was ist neu</div><div class="b">Änderungen der letzten Updates</div></div><span class="chev">${I.chev}</span></button>
-    <button class="li" data-act="donate"><span class="ico" style="--h:35">${I.coffee}</span><div class="meta"><div class="a">Einen Kaffee spendieren</div><div class="b">Per PayPal unterstützen</div></div><span class="chev">${I.chev}</span></button></div>
+    <button class="li" data-act="donate"><span class="ico" style="--h:35">${I.coffee}</span><div class="meta"><div class="a">Einen Kaffee spendieren</div><div class="b">Über Buy Me a Coffee</div></div><span class="chev">${I.chev}</span></button></div>
     <div class="sub" style="margin:14px 4px 0;text-align:center">Domik ${VERSION} · kostenlos und werbefrei<br>Mit Liebe gebaut von Dennis Hermann<br><span translate="no">© 2026 Dennis Hermann · ${isRu() ? "Все права защищены" : "Alle Rechte vorbehalten"}</span></div>`;
 }
 async function openBrowse(path) {
@@ -3854,7 +3855,7 @@ document.addEventListener("click", async ev => {
     case "toggleKzWave": store("kzwave", !load("kzwave")); WAVE.cur = null; render(); break;
     case "toggleLite": store("lite", !isLite()); applyLite(); applyTheme(); render(); toast(isLite() ? "Sparmodus an" : "Sparmodus aus", 1500); break;
     case "share": shareApp(); break;
-    case "donate": window.open(PAYPAL, "_blank", "noopener"); break;
+    case "donate": window.open(COFFEE, "_blank", "noopener"); break;
     case "settings": openSettings().catch(() => {}); break;
     case "addFolder": openBrowse("").catch(() => {}); break;
     case "browseInto": { const v = cur(); openBrowse((v.path ? v.path + "/" : "") + d.dir).catch(() => {}); break; }

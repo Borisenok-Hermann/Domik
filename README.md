@@ -27,7 +27,7 @@ Alle Details stehen in der [ANLEITUNG.md](ANLEITUNG.md).
 | `mac/DomikMenue.swift` | Menüleisten-Symbol, wird vom Installer gebaut |
 | `Domik installieren.command` | Autostart, Domik.app, Menüleiste |
 
-Ein Projekt von Dennis Hermann · [☕ Einen Kaffee spendieren](https://www.paypal.biz/DennisHermann)
+Ein Projekt von Dennis Hermann · [☕ Einen Kaffee spendieren](https://buymeacoffee.com/borisenok)
 
 ## Rechte
 
