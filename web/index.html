@@ -306,6 +306,7 @@ h2 .cnt{margin-left:8px;font-size:15px;font-weight:600;color:var(--dim);letter-s
 .thp{flex:0 0 48px;width:48px;height:48px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center}.thp svg{width:22px;height:22px}
 .hell .tophit{background:rgba(255,255,255,.92);box-shadow:0 8px 22px rgba(20,10,50,.07)}html.t-domik .tophit{background:rgba(255,252,245,.75);box-shadow:0 8px 22px rgba(42,26,18,.08)}.search input:focus-visible,html.terminal .search input:focus,html.terminal .search input:focus-visible{outline:none!important;box-shadow:none!important;border-color:transparent!important}
 html.terminal .tophit,html.terminal .thp{border-radius:4px}html.terminal .tophit{border:1px solid var(--edge);background:none}html.terminal .thp{color:#000}
+.btn:disabled{opacity:.45}
 .press{scale:.96;filter:brightness(.88)}.li.press,.tophit.press{scale:1;filter:brightness(.92)}.lite .press{scale:1}
 .btns.wait>*{pointer-events:none}.btns.wait>:not(.busy){opacity:.45}.busy{pointer-events:none}
 .bspin{display:inline-block;width:18px;height:18px;flex:0 0 18px;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent;animation:sp .8s linear infinite}
@@ -1191,7 +1192,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.65";
+const VERSION = "2.66";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1456,6 +1457,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.66", ["„Meine Welle einstellen“ bleibt beim Zurücksetzen offen", "Окно «Настроить мою волну» больше не закрывается при сбросе"]],
   ["2.65", ["Übernommene Korrekturen verschwinden jetzt wirklich aus „Bibliothek verbessern“", "Применённые исправления теперь действительно исчезают из раздела «Улучшить медиатеку»"]],
   ["2.64", ["Knöpfe reagieren sichtbar beim Antippen und zeigen, wenn Domik arbeitet. Vibrieren lässt sich in den Einstellungen abschalten", "Кнопки заметно реагируют на нажатие и показывают, что Domik работает. Вибрацию можно отключить в настройках"]],
   ["2.63", ["Neue Suche: Wörter in beliebiger Reihenfolge, lateinisch oder kyrillisch, auch mit Tippfehlern. Dazu bester Treffer, letzte Suchen und Filter", "Новый поиск: слова в любом порядке, латиницей или кириллицей, даже с опечатками. А ещё лучшее совпадение, недавние запросы и фильтры"]],
@@ -2935,10 +2937,15 @@ function waveSettings() {
   const o = openMenu("", [{html:`<div class="eqp"><div class="eqh"><b>Meine Welle einstellen</b></div>${grp("act", "Beschäftigung")}${grp("char", "Charakter")}${grp("mood", "Stimmung")}
     <div class="wvinfo" id="wvInfo" style="font-size:13px;opacity:.7;margin:8px 2px 4px">${waveInfoText(c)}</div>
     <div class="btns"><button class="btn" id="wvReset">Zurücksetzen</button><button class="btn solid" id="wvGo">${I.play}Los geht's</button></div></div>`}]);
-  o.addEventListener("click", e => { const b = e.target.closest("[data-g] .chip"); if (!b) return; const g = b.parentElement.dataset.g; c[g] = b.dataset.v;
-    b.parentElement.querySelectorAll(".chip").forEach(x => x.classList.toggle("on", x === b));
-    const info = o.querySelector("#wvInfo"); if (info) info.textContent = waveInfoText(c); });
-  o.querySelector("#wvReset").onclick = () => { closeMenu(); S.waveCfg = {char:"mix", mood:"", act:""}; store("wave", S.waveCfg); render(); };
+  o.addEventListener("click", e => { const b = e.target.closest("[data-g] .chip"); if (!b) return; const g = b.parentElement.dataset.g; c[g] = b.dataset.v; show(); });
+  const STD = {char:"mix", mood:"", act:""}, rs = o.querySelector("#wvReset");
+  const show = () => {
+    o.querySelectorAll("[data-g]").forEach(g => g.querySelectorAll(".chip").forEach(x => x.classList.toggle("on", x.dataset.v === c[g.dataset.g])));
+    o.querySelector("#wvInfo").textContent = waveInfoText(c);
+    rs.disabled = Object.keys(STD).every(k => (c[k] || "") === STD[k]);   // nichts zum Zurücksetzen: Knopf blass
+  };
+  show();
+  rs.onclick = () => { Object.assign(c, STD); S.waveCfg = Object.assign({}, STD); store("wave", S.waveCfg); show(); if (cur().v === "home") renderStay(); };   // Fenster bleibt offen
   o.querySelector("#wvGo").onclick = () => { closeMenu(); S.waveCfg = c; store("wave", c);
     startWave(); };
 }
