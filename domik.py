@@ -42,7 +42,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "Domik"
-VERSION = "2.64"
+VERSION = "2.65"
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = os.path.join(HERE, "web")
 
@@ -1854,7 +1854,7 @@ class Enricher:
                 self.data = json.load(fh)
         except Exception:
             self.data = {}
-        for k, v in (("albums", {}), ("tracks", {}), ("ignored", []), ("done", [])):
+        for k, v in (("albums", {}), ("tracks", {}), ("ignored", []), ("done", []), ("applied", {})):
             self.data.setdefault(k, v)
         self.running, self.total, self.count, self.current = False, 0, 0, ""
         self.lib = None
@@ -1874,7 +1874,7 @@ class Enricher:
             albums = [dict(a) for a in lib.data["music"]["albums"]]
             tracks = {t["id"]: dict(t) for t in lib.data["music"]["tracks"]}
         if redo:
-            self.data["done"] = []
+            self.data["done"], self.data["applied"] = [], {}
         jobs = [a for a in albums if a["id"] not in self.data["done"]]
         self.total, self.count, self.running = len(jobs), 0, True
         threading.Thread(target=self._run, args=(jobs, tracks), daemon=True).start()
@@ -2097,6 +2097,22 @@ class Enricher:
                     self.data["tracks"][t["id"]] = {"score": round(bs * score, 2), "f": {k: v for k, v in f.items() if v}}
         return True
 
+    @staticmethod
+    def _value(k, v):
+        """Wert so, wie ihn die Bibliothek nach dem Einlesen zeigt – sonst käme derselbe Vorschlag immer wieder."""
+        v = " ".join(str(v or "").split())[:200].strip()
+        if k == "genre":
+            return clean_genre(v)                      # „Hip-Hop/Rap“ → „Hip-Hop“
+        if k == "year":
+            return v[:4]
+        if k in ("track", "disc"):
+            return str(num(v) or "")
+        return v
+
+    @staticmethod
+    def _sig(s):
+        return short_id(json.dumps(s.get("f") or {}, sort_keys=True, ensure_ascii=False))
+
     def view(self, lib):
         """Vorschläge, verglichen mit dem aktuellen Stand (Übernommenes verschwindet automatisch)."""
         with lib.lock:
@@ -2106,13 +2122,14 @@ class Enricher:
         out_t = {}
         for tid, s in list(self.data["tracks"].items()):
             t = tracks.get(tid)
-            if not t or tid in ign:
+            if not t or tid in ign or self.data["applied"].get(tid) == self._sig(s):
                 continue
             a = albums.get(t["albumId"], {})
             cur = {"title": t["title"], "artist": t["artist"], "album": t["album"], "albumartist": a.get("artist", ""),
                    "year": str(t.get("year") or a.get("year") or ""), "genre": t.get("genre", ""),
                    "track": str(t.get("track") or ""), "disc": str(t.get("disc") or "1")}
-            diff = {k: v for k, v in s["f"].items() if str(v) != str(cur.get(k, "")) and not (k == "disc" and str(v) == "1")}
+            want = {k: self._value(k, v) for k, v in s["f"].items()}
+            diff = {k: v for k, v in want.items() if v and v != self._value(k, cur.get(k, "")) and not (k == "disc" and v == "1")}
             if diff:
                 out_t[tid] = {"score": s["score"], "diff": diff, "cur": {k: cur.get(k, "") for k in diff}}
         out_a = {}
@@ -2136,7 +2153,8 @@ class Enricher:
             t = tracks.get(tid)
             if not s or not t:
                 continue
-            merged = dict(USER.data["overrides"].get(tid, {}), **s["f"])
+            merged = dict(USER.data["overrides"].get(tid, {}), **{k: self._value(k, v) for k, v in s["f"].items() if self._value(k, v)})
+            self.data["applied"][tid] = self._sig(s)
             USER.set_override(tid, merged)
             a = albums.get(t["albumId"], {})
             new_aid[t["albumId"]] = album_id(merged.get("albumartist") or merged.get("artist") or a.get("artist", ""),
@@ -2146,7 +2164,7 @@ class Enricher:
         for tid in tids:
             t, sg = tracks.get(tid), self.data["tracks"].get(tid)
             if t and sg:
-                album_f.setdefault(t["albumId"], {k: sg["f"][k] for k in ("album", "albumartist", "year", "genre") if k in sg["f"]})
+                album_f.setdefault(t["albumId"], {k: self._value(k, sg["f"][k]) for k in ("album", "albumartist", "year", "genre") if self._value(k, sg["f"].get(k))})
         for aid, af in album_f.items():
             for tid in (albums.get(aid) or {}).get("tracks", []):
                 if tid not in tids and af:
@@ -2167,6 +2185,7 @@ class Enricher:
                         fh.write(img)
                 got += 1
             time.sleep(0.5)
+        self.save()
         threading.Thread(target=lib.scan, daemon=True).start()
         return {"ok": True, "tracks": len(tids), "covers": got}
 

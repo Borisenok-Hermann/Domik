@@ -1191,7 +1191,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.64";
+const VERSION = "2.65";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1456,6 +1456,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.65", ["Übernommene Korrekturen verschwinden jetzt wirklich aus „Bibliothek verbessern“", "Применённые исправления теперь действительно исчезают из раздела «Улучшить медиатеку»"]],
   ["2.64", ["Knöpfe reagieren sichtbar beim Antippen und zeigen, wenn Domik arbeitet. Vibrieren lässt sich in den Einstellungen abschalten", "Кнопки заметно реагируют на нажатие и показывают, что Domik работает. Вибрацию можно отключить в настройках"]],
   ["2.63", ["Neue Suche: Wörter in beliebiger Reihenfolge, lateinisch oder kyrillisch, auch mit Tippfehlern. Dazu bester Treffer, letzte Suchen und Filter", "Новый поиск: слова в любом порядке, латиницей или кириллицей, даже с опечатками. А ещё лучшее совпадение, недавние запросы и фильтры"]],
   ["2.62", ["Kacheln unter „Für dich“ stehen wieder auf einer Höhe, das Datum darauf ist lesbar, lange Namen im Mini-Player sind nicht mehr zu groß", "Плитки «Для вас» снова на одной высоте, дата на них читается, длинные имена в мини-плеере больше не увеличены"]],
@@ -2810,7 +2811,7 @@ function vEnrich() {
     h += e.checked && !e.running ? `<div class="empty"><b>Alles bestens ✨</b>${plural(e.checked, "Album", "Alben")} geprüft – keine Verbesserungen gefunden.</div>` : "";
     return h;
   }
-  h += `<div class="aibox" style="margin-top:14px"><div style="font-weight:700;font-size:17px">${plural(tids.length, "Korrektur", "Korrekturen")} · ${plural(aids.length, "besseres Cover", "bessere Cover")}</div>
+  h += `<div class="aibox" style="margin-top:14px"><div style="font-weight:700;font-size:17px">${[tids.length ? plural(tids.length, "Korrektur", "Korrekturen") : "", aids.length ? plural(aids.length, "besseres Cover", "bessere Cover") : ""].filter(Boolean).join(" · ")}</div>
     <div class="btns">${safe.length ? `<button class="btn solid" data-act="enrichApply" data-which="safe">${isRu() ? `✓ Надёжные (${safe.length})` : `✓ Sichere (${safe.length})`}</button>` : ""}<button class="btn" data-act="enrichApply" data-which="all">Alles übernehmen</button></div></div>`;
   const groups = {};
   tids.forEach(id => { const t = T[id]; if (t) (groups[t.albumId] = groups[t.albumId] || []).push(id); });
@@ -2825,7 +2826,7 @@ function vEnrich() {
       <div class="btns" style="margin:10px 0 8px"><button class="chip" data-act="enrichAlbum" data-id="${aid}">✓ Album übernehmen</button><button class="chip" data-act="enrichIgnore" data-ids="${[aid, ...ids].join(",")}">Ignorieren</button></div>`;
     if (ids.length) h += `<div class="list">${ids.map(id => { const s = e.tracks[id], t = T[id];
       return `<div class="li" style="align-items:flex-start"><div class="meta"><div class="a" style="white-space:normal">${esc(t.title)}${s.score < .85 ? ` <span class="badge-s">unsicher</span>` : ""}</div>
-        ${Object.keys(s.diff).map(k => `<div class="b" style="white-space:normal">${FLABEL[k] || k}: <s style="opacity:.6">${esc(s.cur[k] || "–")}</s> → <b style="color:var(--text)">${esc(s.diff[k])}</b></div>`).join("")}</div>
+        ${Object.keys(s.diff).map(k => `<div class="b" style="white-space:normal">${window.tr(FLABEL[k] || k)}: <s style="opacity:.6">${esc(s.cur[k] || "–")}</s> → <b style="color:var(--text)">${esc(s.diff[k])}</b></div>`).join("")}</div>
         <button class="more" style="color:#34c759" data-act="enrichOne" data-id="${id}" aria-label="Übernehmen">${I.check}</button><button class="more" data-act="enrichIgnore" data-ids="${id}" aria-label="Ignorieren">${I.close}</button></div>`; }).join("")}</div>`;
   });
   return h;
