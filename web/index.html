@@ -1201,7 +1201,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.68";
+const VERSION = "2.69";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1436,11 +1436,13 @@ new MutationObserver(ms => {
 document.documentElement.lang = isRu() ? "ru" : "de";
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => translateTree(document.body)); else setTimeout(() => translateTree(document.body));
 
+const whoAmI = () => ({"X-Domik-Profil": encodeURIComponent(load("profile") || ""), "X-Domik-Token": ptoks()[load("profile") || ""] || ""});
 async function api(path, body) {
-  const headers = {"X-Domik-Profil": encodeURIComponent(load("profile") || ""), "X-Domik-Token": ptoks()[load("profile") || ""] || ""};
+  const headers = whoAmI();
   if (body) headers["Content-Type"] = "application/json";
   const r = await fetch(path, body ? {method:"POST", headers, body:JSON.stringify(body)} : {headers});
   if (r.status === 401) { showLogin(); throw new Error("auth"); }
+  if (r.status === 403 && path !== "/api/login") { const e = await r.json().catch(() => ({})); toast(e.error || "Das darf nur der Admin", 2600); throw new Error("admin"); }
   return r.json();
 }
 
@@ -1466,6 +1468,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.69", ["Bibliothek und Mac verwaltet nur noch der Admin. Alle anderen können hören, Herzen vergeben und eigene Playlists machen", "Медиатекой и Mac управляет только администратор. Остальные могут слушать, ставить сердечки и создавать плейлисты"]],
   ["2.68", ["Admin-Rechte: Nur der Admin kann Duplikate löschen, mit Papierkorb zum Zurückholen", "Права администратора: только он может удалять дубликаты, есть корзина для возврата"]],
   ["2.67", ["„Weiterempfehlen“ und „Kopieren“ funktionieren wieder, Meldungen erscheinen oben in der Mitte", "Кнопки «Рекомендовать» и «Копировать» снова работают, сообщения появляются сверху по центру"]],
   ["2.66", ["„Meine Welle einstellen“ bleibt beim Zurücksetzen offen", "Окно «Настроить мою волну» больше не закрывается при сбросе"]],
@@ -1564,6 +1567,9 @@ function setUser(u) {
   if (u.profile && load("profile") !== u.profile) store("profile", u.profile);
   FAV = new Set(S.user.favorites); DIS = new Set(me.dislikes || []);
 }
+/* Darf dieses Profil die Bibliothek und den Mac verwalten? Der Mac prüft das selbst noch einmal. */
+const boss = () => S.user.admin || !S.user.hasAdmin;
+const BOSS_VIEWS = ["cleanup", "trash", "enrich", "remoteAccess", "alarm", "browse"];
 const meProfile = () => (S.user.profiles || []).find(p => p.id === S.user.profile) || {name:"Ich", emoji:"🎧", color:340};
 function showLogin() {
   $("#dock").classList.add("hidden");
@@ -1943,7 +1949,7 @@ function vLibrary() {
     ${navRow("open", I.download, 140, "Heruntergeladen", [...OFF].filter(id => T[id]).length, 'data-v="offline"')}</div>
     <div class="list nav" style="margin-top:14px">
     ${navRow("review", I.trophy, 265, "Jahresrückblick " + new Date().getFullYear(), "")}
-    ${navRow("openAlarm", I.alarm, 30, "Wecker", "")}</div>
+    ${boss() ? navRow("openAlarm", I.alarm, 30, "Wecker", "") : ""}</div>
     <h2>Zuletzt hinzugefügt</h2><div class="grid">${newestAlbums(6).map(a => albumTile(a)).join("")}</div>`;
 }
 function vMoods() {
@@ -2243,27 +2249,27 @@ function vSettings() {
   if (!S.set) return backBtn();
   const fs = S.set.folders.music;
   return backBtn() + `<h1>Einstellungen</h1>
-    <h2>Bibliothek</h2><div class="list">
+    ${boss() ? `<h2>Bibliothek</h2><div class="list">
     <button class="li" data-act="openEnrich"><span class="ico" style="--h:210">${I.image}</span><div class="meta"><div class="a">Bibliothek verbessern</div><div class="b">Tags und Cover aus dem Netz abgleichen</div></div><span class="chev">${I.chev}</span></button>
     <button class="li" data-act="open" data-v="cleanup"><span class="ico" style="--h:180">${I.broom}</span><div class="meta"><div class="a">Aufräumen (Doppelte)</div><div class="b">${duplicates().length ? plural(duplicates().length, "doppelter Titel", "doppelte Titel") : "Keine doppelten Titel"}</div></div><span class="chev">${I.chev}</span></button></div>
     <h2>Cover</h2><div class="list">
     <button class="li" data-act="toggleOnline"><div class="meta"><div class="a">Cover aus dem Internet laden</div><div class="b">Fehlende Album-Cover von Apple holen</div></div><span class="switch ${S.set.online ? "on" : ""}"></span></button>
     <button class="li" data-act="retryCovers" style="color:var(--accent)"><div class="meta"><div class="a">Fehlende Cover erneut suchen</div><div class="b">${S.lib.fetching ? "Suche läuft … noch " + plural(S.lib.fetching, "Album", "Alben") : plural(S.lib.music.albums.filter(a => !a.cover).length, "Album", "Alben") + " ohne Cover"}</div></div></button></div>
     <div class="sub" style="margin:10px 4px 0">Eigene Bilder haben Vorrang: Lege eine <b>cover.jpg</b> in den Album-Ordner.</div>
-    ${S.user.admin || !S.user.hasAdmin ? writeSection() : ""}
+    ${writeSection()}
     <h2>Klanganalyse (KI)</h2><div class="list">
     <button class="li" data-act="toggleAnalysis"><span class="ico" style="--h:190">${I.wave}</span><div class="meta"><div class="a">Musik anhören & analysieren</div><div class="b">${analysisText()}</div></div><span class="switch ${S.lib.analysis && S.lib.analysis.on ? "on" : ""}"></span></button>
     <button class="li" data-act="reanalyze" style="color:var(--accent)"><div class="meta"><div class="a">Alles neu analysieren</div></div></button></div>
-    <div class="sub" style="margin:10px 4px 0">Läuft komplett auf deinem Mac – nichts wird ins Internet geschickt. Domik misst Tempo, Energie, Klangfarbe und Rhythmus und nutzt das für Stimmungen, Song-Radio und die Suche.</div>
+    <div class="sub" style="margin:10px 4px 0">Läuft komplett auf deinem Mac – nichts wird ins Internet geschickt. Domik misst Tempo, Energie, Klangfarbe und Rhythmus und nutzt das für Stimmungen, Song-Radio und die Suche.</div>` : ""}
     <h2>Язык · Sprache</h2><div class="list">
     <button class="li" data-act="langMenu"><span class="ico" style="--h:15">${I.text}</span><div class="meta" translate="no"><div class="a">${isRu() ? "Русский" : "Deutsch"}</div><div class="b">Русский · Deutsch</div></div><span class="chev">${I.chev}</span></button></div>
-    <h2>Zugang</h2><div class="list">
-    <button class="li" data-act="openRemote"><span class="ico" style="--h:210">${I.share}</span><div class="meta"><div class="a">Zugang von unterwegs</div><div class="b">Tailscale, Adressen und Passwort</div></div><span class="chev">${I.chev}</span></button></div>
+    ${boss() ? `<h2>Zugang</h2><div class="list">
+    <button class="li" data-act="openRemote"><span class="ico" style="--h:210">${I.share}</span><div class="meta"><div class="a">Zugang von unterwegs</div><div class="b">Tailscale, Adressen und Passwort</div></div><span class="chev">${I.chev}</span></button></div>` : ""}
     <h2>Profil</h2><div class="list">
     <button class="li" data-act="profiles"><span class="avatar" style="--h:${meProfile().color};width:34px;height:34px;font-size:18px">${meProfile().emoji}</span><div class="meta"><div class="a">${esc(meProfile().name)}</div><div class="b">${plural((S.user.profiles || []).length, "Profil", "Profile")} · tippen zum Wechseln</div></div><span class="chev">${I.chev}</span></button>
-    ${S.user.admin ? `<div class="li"><span class="ico" style="--h:45">${I.check}</span><div class="meta"><div class="a">${isRu() ? "Вы администратор" : "Du bist Admin"}</div><div class="b">${isRu() ? "Только вы можете удалять треки" : "Nur du kannst Titel löschen"}</div></div></div>`
-      : !S.user.hasAdmin ? `<button class="li" data-act="becomeAdmin"><span class="ico" style="--h:45">${I.check}</span><div class="meta"><div class="a">${isRu() ? "Стать администратором" : "Admin werden"}</div><div class="b">${isRu() ? "Код показан в Терминале на Mac" : "Der Code steht im Terminal am Mac"}</div></div><span class="chev">${I.chev}</span></button>` : ""}
-    <button class="li" data-act="openAlarm"><span class="ico" style="--h:30">${I.alarm}</span><div class="meta"><div class="a">Wecker</div><div class="b">Mit Musik vom Mac aufwachen</div></div><span class="chev">${I.chev}</span></button></div>
+    ${S.user.admin ? `<div class="li"><span class="ico" style="--h:45">${I.check}</span><div class="meta"><div class="a">${isRu() ? "Вы администратор" : "Du bist Admin"}</div><div class="b">${isRu() ? "Только вы управляете медиатекой и Mac" : "Nur du kannst die Bibliothek und den Mac verwalten"}</div></div></div>`
+      : !S.user.hasAdmin ? `<button class="li" data-act="becomeAdmin"><span class="ico" style="--h:45">${I.check}</span><div class="meta"><div class="a">${isRu() ? "Стать администратором" : "Admin werden"}</div><div class="b">${isRu() ? "Пока администратора нет, всем можно всё. Код – в Терминале на Mac" : "Ohne Admin dürfen alle alles. Der Code steht im Terminal am Mac"}</div></div><span class="chev">${I.chev}</span></button>` : ""}
+    ${boss() ? `<button class="li" data-act="openAlarm"><span class="ico" style="--h:30">${I.alarm}</span><div class="meta"><div class="a">Wecker</div><div class="b">Mit Musik vom Mac aufwachen</div></div><span class="chev">${I.chev}</span></button>` : ""}</div>
     <h2>Klang & Darstellung</h2><div class="list">
     <button class="li" data-act="toggleHaptic"><span class="ico" style="--h:20">${I.phone}</span><div class="meta"><div class="a">Vibrieren beim Tippen</div><div class="b">Kurzes Tippen spüren</div></div><span class="switch ${hapOn() ? "on" : ""}"></span></button>
     <button class="li" data-act="toggleBig"><span class="ico" style="--h:100">${I.text}</span><div class="meta"><div class="a">Großschrift</div><div class="b">Größere Schrift und Knöpfe</div></div><span class="switch ${isBig() ? "on" : ""}"></span></button>
@@ -2346,10 +2352,10 @@ function trackMenu(id, ctx) {
     {icon:FAV.has(id) ? I.heartF : I.heart, label:FAV.has(id) ? "Aus Lieblingssongs entfernen" : "Zu Lieblingssongs", fn:() => toggleFav(id)},
     {icon:I.disc, label:"Zum Album", fn:() => goTo({v:"album", id:t.albumId})},
     {icon:I.mic, label:"Zum Interpreten", fn:() => goTo({v:"artist", artist:A[t.albumId].artist})},
-    {icon:I.spark, label:"Stimmung zuordnen …", fn:() => moodPicker(id, false)},
+    boss() && {icon:I.spark, label:"Stimmung zuordnen …", fn:() => moodPicker(id, false)},
     OFF.has(id) ? {icon:I.trash, label:"Vom Gerät entfernen", fn:() => removeDownloads([id])} : {icon:I.download, label:"Aufs Gerät laden", fn:() => downloadTracks([id])},
-    {icon:I.pencil, label:"Infos bearbeiten …", fn:() => editTrack(id)},
-  ];
+    boss() && {icon:I.pencil, label:"Infos bearbeiten …", fn:() => editTrack(id)},
+  ].filter(Boolean);
   if (ctx && ctx.startsWith("pl:")) items.push({icon:I.trash, label:"Aus Playlist entfernen", danger:true, fn:() => removeFromPlaylist(ctx.slice(3), id)});
   openMenu(menuHead(smallAlbumArt(t.albumId), t.title, t.f ? t.artist + " · " + describeF(t.f) : t.artist + " · " + t.album), items);
 }
@@ -2363,12 +2369,12 @@ function albumMenu(aid) {
     {icon:I.listAdd, label:"Zur Playlist hinzufügen …", fn:() => pickPlaylist(a.tracks)},
     {icon:I.heart, label:"Alle zu Lieblingssongs", fn:() => favMany(a.tracks)},
     {icon:I.mic, label:"Zum Interpreten", fn:() => goTo({v:"artist", artist:a.artist})},
-    {icon:I.spark, label:"Stimmung zuordnen …", fn:() => moodPicker(aid, true)},
+    boss() && {icon:I.spark, label:"Stimmung zuordnen …", fn:() => moodPicker(aid, true)},
     a.tracks.every(i => OFF.has(i)) ? {icon:I.trash, label:"Vom Gerät entfernen", fn:() => removeDownloads(a.tracks)} : {icon:I.download, label:"Aufs Gerät laden", fn:() => downloadTracks(a.tracks)},
-    {icon:I.quote, label:isSpoken(T[a.tracks[0]] || {albumId:aid}) ? "Nicht als Hörspiel behandeln" : "Als Hörspiel behandeln", fn:() => toggleSpoken(aid)},
-    {icon:I.pencil, label:"Album bearbeiten …", fn:() => editAlbum(aid)},
-    {icon:I.image, label:"Cover ändern …", fn:() => pickCover(aid)},
-  ]);
+    boss() && {icon:I.quote, label:isSpoken(T[a.tracks[0]] || {albumId:aid}) ? "Nicht als Hörspiel behandeln" : "Als Hörspiel behandeln", fn:() => toggleSpoken(aid)},
+    boss() && {icon:I.pencil, label:"Album bearbeiten …", fn:() => editAlbum(aid)},
+    boss() && {icon:I.image, label:"Cover ändern …", fn:() => pickCover(aid)},
+  ].filter(Boolean));
 }
 function playlistMenu(pid) {
   const p = plById(pid); if (!p) return;
@@ -2585,7 +2591,14 @@ function profileMenu() {
 async function switchProfile(pid) {
   const t = ptoks(); Object.keys(t).forEach(k => { if (k !== pid) delete t[k]; }); store("ptok", t);   // beim Wechsel andere Profile wieder sperren
   store("profile", pid); store("whoAsked", true);
-  await loadLib(); const p = meProfile(); toast(`${p.emoji} Hallo ${p.name}!`, 1600);
+  await loadLib();
+  if (!boss()) {     // Seiten vom Admin nicht offen stehen lassen
+    if (S.remote) setRemote(false);
+    DUP = {}; S.trash = null; S.enrich = null;
+    Object.keys(S.stacks).forEach(k => { const i = S.stacks[k].findIndex(x => BOSS_VIEWS.includes(x.v)); if (i > 0) S.stacks[k].length = i; });
+    render();
+  }
+  const p = meProfile(); toast(`${p.emoji} Hallo ${p.name}!`, 1600);
 }
 function editProfile(p) {
   const isNew = !p; p = p || {name:"", emoji:"🙂", color:200};
@@ -2716,7 +2729,7 @@ function editAlbum(aid) {
 function pickCover(aid) {
   const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*";
   inp.onchange = async () => { const f = inp.files[0]; if (!f) return; toast("Cover wird hochgeladen …", 1500);
-    await fetch("/api/cover-upload?album=" + aid, {method:"POST", body:f}); await waitScan(); toast("Neues Cover gespeichert"); };
+    await fetch("/api/cover-upload?album=" + aid, {method:"POST", headers:whoAmI(), body:f}); await waitScan(); toast("Neues Cover gespeichert"); };
   inp.click();
 }
 
@@ -3377,6 +3390,7 @@ function syncRemote() {
 }
 setInterval(async () => { if (S.remote && !document.hidden) { try { S.mac = await api("/api/mac"); syncRemote(); } catch (e) {} } }, 2500);
 async function outputMenu() {
+  if (!boss()) return openMenu("", [{icon:I.phone, label:"Dieses Gerät", check:true, fn:() => {}}], "Wiedergabe auf");
   let st = null; try { st = await api("/api/mac"); } catch (e) {}
   const items = [
     {icon:I.phone, label:"Dieses Gerät", check:!S.remote, fn:() => setRemote(false)},

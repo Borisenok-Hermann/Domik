@@ -42,7 +42,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "Domik"
-VERSION = "2.68"
+VERSION = "2.69"
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = os.path.join(HERE, "web")
 
@@ -3065,6 +3065,18 @@ class Handler(BaseHTTPRequestHandler):
     def is_admin(self):
         return USER.is_admin(urllib.parse.unquote(self.headers.get("X-Domik-Profil") or ""), self.headers.get("X-Domik-Token") or "")
 
+    # Alles, was die gemeinsame Bibliothek oder den Mac verändert. Hören, Herzen, Playlists und das eigene Profil bleiben für alle.
+    ADMIN_POST = {"/api/override", "/api/hide", "/api/cover-upload", "/api/cover-reset", "/api/covers/retry", "/api/settings",
+                  "/api/analysis/restart", "/api/alarm", "/api/mac", "/api/remote/password", "/api/remote/https", "/api/user/mood"}
+    ADMIN_GET = {"/api/enrich", "/api/remote", "/api/browse", "/api/alarm"}
+
+    def may_manage(self, path=""):
+        if not USER.has_admin() or self.is_admin():
+            return True                                   # ohne Admin gilt alles wie früher
+        # Menüleisten-Symbol direkt am Mac: darf die Musik am Mac stoppen
+        return path == "/api/mac" and self.client_address[0] in ("127.0.0.1", "::1") and not self.headers.get("X-Forwarded-For") \
+            and not self.headers.get("X-Domik-Profil") and self.read_body().get("cmd") == "stop"
+
     def no_admin(self):
         return self.send_json({"error": "Das darf nur der Admin"}, 403)
 
@@ -3099,6 +3111,8 @@ class Handler(BaseHTTPRequestHandler):
                                    "musicOk": bool(self.lib.data.get("folders", {}).get("music")) and not self.lib.data.get("folders", {}).get("denied")})
         if not self.authed():
             return self.send_json({"error": "Passwort nötig"}, 401)
+        if path in self.ADMIN_GET and not self.may_manage():
+            return self.no_admin()
         if path == "/api/library":
             with self.lib.lock:
                 d = dict(self.lib.data)
@@ -3201,6 +3215,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({"error": "Falsches Passwort"}, 403)
         if not self.authed():
             return self.send_json({"error": "Passwort nötig"}, 401)
+        if (path in self.ADMIN_POST or path.startswith("/api/enrich")) and not self.may_manage(path):
+            return self.no_admin()
         m = re.match(r"^/api/user/(fav|dislike|played|resume|mood|create|update|add|delete)$", path)
         if m:
             res = USER.handle(m.group(1), self.read_body(), self.profile())
@@ -3225,9 +3241,9 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/trash/purge":
                 return self.send_json(TRASH.purge(ids))
             return self.send_json(TRASH.view())
-        if (path in ("/api/remote/password", "/api/remote/https") or (path == "/api/settings" and {"write", "folders"} & set(self.read_body()))) \
-                and USER.has_admin() and not self.is_admin():
-            return self.no_admin()
+        m = re.match(r"^/api/profile/(update|delete)$", path)
+        if m and USER.has_admin() and not self.is_admin() and self.read_body().get("id") != urllib.parse.unquote(self.headers.get("X-Domik-Profil") or ""):
+            return self.no_admin()                        # fremde Profile ändern oder löschen
         if path == "/api/profile/unlock":
             return self.send_json(USER.unlock(self.read_body(), self.client_address[0]))
         m = re.match(r"^/api/profile/(create|update|delete)$", path)
