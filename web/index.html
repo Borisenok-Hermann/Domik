@@ -1201,7 +1201,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const COFFEE = "https://buymeacoffee.com/borisenok";
-const VERSION = "2.70";
+const VERSION = "2.71";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1468,6 +1468,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.71", ["„Kaffee spendieren“ zeigt jetzt zuerst, wer hinter Domik steckt", "Кнопка «Угостить кофе» теперь сначала рассказывает, кто создал Domik"]],
   ["2.70", ["„Kaffee spendieren“ führt jetzt zu Buy Me a Coffee", "Кнопка «Угостить кофе» теперь ведёт на Buy Me a Coffee"]],
   ["2.69", ["Bibliothek und Mac verwaltet nur noch der Admin. Alle anderen können hören, Herzen vergeben und eigene Playlists machen", "Медиатекой и Mac управляет только администратор. Остальные могут слушать, ставить сердечки и создавать плейлисты"]],
   ["2.68", ["Admin-Rechte: Nur der Admin kann Duplikate löschen, mit Papierkorb zum Zurückholen", "Права администратора: только он может удалять дубликаты, есть корзина для возврата"]],
@@ -2440,6 +2441,16 @@ function sortMenu(kind) {
 }
 
 /* ---------------- Weiterempfehlen ---------------- */
+/* Über mich: erst kurz vorstellen, dann der Kaffee-Knopf */
+function aboutMe() {
+  const ru = isRu(), p = ru ? ["Владелец мастерской Hermann'S Repair в Бремене. Днём я ремонтирую телефоны, планшеты и другую технику, чтобы ваши устройства служили дольше, а не оказывались на свалке.", "По вечерам я создаю собственные приложения и небольшие игры — всё сам, ради удовольствия и из любви к мастерству.", "Чашкой кофе ты поддерживаешь именно это: новые инструменты и запчасти для мастерской и больше времени для моих проектов. Спасибо, что ты с нами!"]
+    : ["Inhaber von Hermann'S Repair in Bremen. Tagsüber repariere ich Handys, Tablets und Co., damit eure Geräte länger leben statt im Müll zu landen.", "Abends baue ich eigene Apps und kleine Spiele – alles allein, aus Spaß und Leidenschaft fürs Tüfteln.", "Mit einem Kaffee unterstützt du genau das: neue Werkzeuge und Ersatzteile für die Werkstatt und mehr Zeit für meine Projekte. Danke, dass du dabei bist!"];
+  const o = openMenu("", [{html:`<div class="eqp form" translate="no"><div class="eqh"><b style="font-size:21px">${ru ? "Привет, я Деннис" : "Hi, ich bin Dennis"}</b></div>
+    <div style="margin:10px 4px 14px;line-height:1.5;font-size:15.5px;max-height:52vh;overflow-y:auto">${p.map(x => `<p style="margin:0 0 10px">${x}</p>`).join("")}</div>
+    <div class="btns"><button class="btn" id="abNo">${ru ? "Закрыть" : "Schließen"}</button><button class="btn solid" id="abOk">${I.coffee}${ru ? "Угостить кофе" : "Kaffee"}</button></div></div>`}]);
+  o.querySelector("#abNo").onclick = closeMenu;
+  o.querySelector("#abOk").onclick = () => { window.open(COFFEE, "_blank", "noopener"); closeMenu(); };
+}
 /* Kopieren klappt auch über http, wo Safari die moderne Zwischenablage sperrt */
 async function copyText(txt) {
   try { if (navigator.clipboard && isSecureContext) { await navigator.clipboard.writeText(txt); return true; } } catch (e) {}
@@ -3855,7 +3866,7 @@ document.addEventListener("click", async ev => {
     case "toggleKzWave": store("kzwave", !load("kzwave")); WAVE.cur = null; render(); break;
     case "toggleLite": store("lite", !isLite()); applyLite(); applyTheme(); render(); toast(isLite() ? "Sparmodus an" : "Sparmodus aus", 1500); break;
     case "share": shareApp(); break;
-    case "donate": window.open(COFFEE, "_blank", "noopener"); break;
+    case "donate": aboutMe(); break;
     case "settings": openSettings().catch(() => {}); break;
     case "addFolder": openBrowse("").catch(() => {}); break;
     case "browseInto": { const v = cur(); openBrowse((v.path ? v.path + "/" : "") + d.dir).catch(() => {}); break; }
