@@ -295,6 +295,17 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   .hero>div:last-child{width:auto;flex:1}
 }
 
+.qf{display:flex;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:none;margin:-4px -20px 12px;padding:2px 20px 4px}.qf::-webkit-scrollbar{display:none}
+.qf .chip{flex:0 0 auto;white-space:nowrap;padding:8px 13px}.qf i{flex:0 0 1px;height:20px;background:currentColor;opacity:.18}
+.recq{display:flex;flex-wrap:wrap;gap:8px}.recq .chip{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;padding:9px 14px}
+h2 .cnt{margin-left:8px;font-size:15px;font-weight:600;color:var(--dim);letter-spacing:0}
+.tophit{display:flex;align-items:center;gap:14px;padding:12px;border-radius:22px;background:rgba(128,128,128,.14);cursor:pointer}
+.tophit .art{width:84px;flex:0 0 84px;box-shadow:none!important}.tophit .meta{flex:1;min-width:0}
+.tophit .a{font-size:20px;font-weight:800;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tophit .b{font-size:14px;color:var(--dim);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thp{flex:0 0 48px;width:48px;height:48px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center}.thp svg{width:22px;height:22px}
+.hell .tophit{background:rgba(255,255,255,.92);box-shadow:0 8px 22px rgba(20,10,50,.07)}html.t-domik .tophit{background:rgba(255,252,245,.75);box-shadow:0 8px 22px rgba(42,26,18,.08)}.search input:focus-visible,html.terminal .search input:focus,html.terminal .search input:focus-visible{outline:none!important;box-shadow:none!important;border-color:transparent!important}
+html.terminal .tophit,html.terminal .thp{border-radius:4px}html.terminal .tophit{border:1px solid var(--edge);background:none}html.terminal .thp{color:#000}
 .search{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:12px;background:rgba(118,118,128,.24);margin-bottom:16px}
 .search svg{width:18px;height:18px;color:var(--dim)}
 .search input{flex:1;background:none;border:0;outline:0;color:var(--text);font:inherit;font-size:17px;min-width:0}
@@ -954,7 +965,7 @@ html.terminal .li .ico{background:none;border:1px solid hsl(var(--h) 70% 52%/.6)
 html.hell.terminal .li .ico{color:hsl(var(--h) 75% 40%)}
 html.terminal .li+.li::before{background:var(--line)}
 html.terminal input:not([type=range]),html.terminal textarea{font-family:var(--mono)!important;background:var(--p2)!important;border:1px solid var(--edge)!important;border-radius:4px!important;color:var(--text)!important;caret-color:var(--accent);box-shadow:none!important}
-html.terminal input:not([type=range]):focus{border-color:var(--accent)!important;box-shadow:0 0 0 1px var(--accent),var(--glow)!important}
+html.terminal input:not([type=range]):not(#q):focus{border-color:var(--accent)!important;box-shadow:0 0 0 1px var(--accent),var(--glow)!important}
 html.terminal .switch{border-radius:4px;background:var(--p2);box-shadow:inset 0 0 0 1px var(--edge)}html.terminal .switch::after{border-radius:3px}
 html.terminal .switch.on{background:var(--accent)}
 html.terminal .menu .btns{background:var(--bg)!important}
@@ -1176,7 +1187,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const PAYPAL = "https://www.paypal.biz/DennisHermann";
-const VERSION = "2.62";
+const VERSION = "2.63";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1268,7 +1279,7 @@ const RU = {
   "Hinzufügen zu":"Добавить в", "Neue Familien-Playlist":"Новый семейный плейлист", "Erstellen":"Создать", "Speichern":"Сохранить", "Playlist umbenennen":"Переименовать плейлист",
   "Stimmung für diesen Titel":"Настроение этого трека", "Stimmung fürs ganze Album":"Настроение всего альбома", "Wer hört?":"Кто слушает?",
   "Neues Profil …":"Новый профиль …", "Dieses Profil bearbeiten …":"Изменить этот профиль …", "Neues Profil":"Новый профиль", "Profil bearbeiten":"Изменить профиль",
-  "Name":"Имя", "Bild":"Картинка", "Musikdateien":"Музыкальные файлы", "Tags & Cover in Dateien":"Теги и обложки в файлы", "Deine Korrekturen und Cover stehen dann fest in MP3, M4A und FLAC – auch für andere Programme. Der Ton wird nicht verändert.":"Ваши исправления и обложки сохраняются прямо в MP3, M4A и FLAC – их увидят и другие программы. Звук не меняется.", "Die Änderung speichert Domik auf dem Mac.":"Domik сохраняет изменения на Mac.", "Wie deine Lieblinge":"Похоже на любимое", "Lernt aus deinen Herzen und schlägt Ähnliches vor":"Учится на ваших сердечках и предлагает похожее", "Das könnte dir gefallen":"Вам может понравиться", "Endlos weiterhören":"Слушать без остановки", "♥ Gemerkt – die Vorschläge lernen dazu":"♥ Запомнили – подборка учится", "Ähnlich wie Lieblinge":"Похоже на любимое", "Akzentfarbe":"Цвет акцента", "Blau":"Синий", "Grün":"Зелёный", "Bernstein":"Янтарный", "Orange":"Оранжевый", "Rot":"Красный", "Pink":"Розовый", "Violett":"Фиолетовый", "Türkis":"Бирюзовый", "Titel, Interpret … oder „ruhige Musik zum Kochen“":"Трек, исполнитель … или «спокойное»", "Keine doppelten Titel":"Дубликатов нет", "Terminal dunkel":"Терминал тёмный", "Terminal hell":"Терминал светлый", "Terminal – wie Fixora, dunkel":"Терминал – как Fixora, тёмное", "Terminal – wie Fixora, hell":"Терминал – как Fixora, светлое", "Domik (neu)":"Домик (новое)", "Welle":"Волна", "Glas":"Стекло", "Nacht":"Ночь", "Domik – warm wie Papier, mit Schallplatte":"Домик – тёплое, как бумага, с пластинкой", "Welle – dunkel und knallig":"Волна – тёмное и яркое", "Glas – hell und edel":"Стекло – светлое и элегантное", "Nacht – schwarz mit Neon-Akzent":"Ночь – чёрное с неоновым акцентом", "Name des Titels":"Название", "Was ist neu":"Что нового", "Änderungen der letzten Updates":"Изменения последних обновлений", "Schließen":"Закрыть", "Super!":"Отлично!", "z. B. Papa":"напр. Папа", "PIN (4–8 Ziffern)":"PIN (4–8 цифр)", "Ohne PIN":"Без PIN", "•••• – leer lassen = unverändert":"•••• – оставьте пустым, чтобы не менять", "PIN entfernen":"Убрать PIN", "Versteckt":"Скрытый", "Nicht in der Profil-Liste – öffnen über „Verstecktes Profil …“":"Не виден в списке – открыть через «Скрытый профиль …»", "Verstecktes Profil …":"Скрытый профиль …", "🔐 Verstecktes Profil …":"🔐 Скрытый профиль …", "Verstecktes Profil öffnen":"Открыть скрытый профиль", "Name des Profils":"Имя профиля", "PIN":"PIN", "Öffnen":"Открыть", "Falsche PIN":"Неверный PIN", "Name oder PIN falsch":"Неверное имя или PIN", "Zu viele Versuche – bitte eine Minute warten":"Слишком много попыток – подождите минуту", "Die PIN muss aus 4 bis 8 Ziffern bestehen":"PIN должен состоять из 4–8 цифр", "Ein verstecktes Profil braucht eine PIN":"Скрытому профилю нужен PIN", "Mindestens ein Profil muss ohne PIN bleiben":"Хотя бы один профиль должен остаться без PIN", "Für dieses Profil ist die PIN nötig":"Для этого профиля нужен PIN", "Versteckt – öffnen über „Verstecktes Profil …“":"Скрыт – открыть через «Скрытый профиль …»", "Kasachstan":"Казахстан", "Kasachstan – Himmelblau und Gold, Sonne und Adler":"Казахстан – небесно-голубой и золото, солнце и орёл", "Meine Welle in Blau-Gold":"Моя волна в сине-золотом", "Farben der kasachischen Flagge":"Цвета флага Казахстана", "Design: Kasachstan":"Оформление: Казахстан", "Eigenes Emoji":"Свой эмодзи", "Emoji eintippen":"Введите эмодзи", "Farbe":"Цвет", "Anlegen":"Создать", "Löschen":"Удалить",
+  "Name":"Имя", "Bild":"Картинка", "Alles":"Всё", "Bester Treffer":"Лучшее совпадение", "Letzte Suchen":"Недавние запросы", "Lied":"Песня", "Interpret":"Исполнитель", "Mit diesem Filter gibt es keine Musik.":"С этим фильтром музыки нет.", "Favoriten":"Любимые", "Musikdateien":"Музыкальные файлы", "Tags & Cover in Dateien":"Теги и обложки в файлы", "Deine Korrekturen und Cover stehen dann fest in MP3, M4A und FLAC – auch für andere Programme. Der Ton wird nicht verändert.":"Ваши исправления и обложки сохраняются прямо в MP3, M4A и FLAC – их увидят и другие программы. Звук не меняется.", "Die Änderung speichert Domik auf dem Mac.":"Domik сохраняет изменения на Mac.", "Wie deine Lieblinge":"Похоже на любимое", "Lernt aus deinen Herzen und schlägt Ähnliches vor":"Учится на ваших сердечках и предлагает похожее", "Das könnte dir gefallen":"Вам может понравиться", "Endlos weiterhören":"Слушать без остановки", "♥ Gemerkt – die Vorschläge lernen dazu":"♥ Запомнили – подборка учится", "Ähnlich wie Lieblinge":"Похоже на любимое", "Akzentfarbe":"Цвет акцента", "Blau":"Синий", "Grün":"Зелёный", "Bernstein":"Янтарный", "Orange":"Оранжевый", "Rot":"Красный", "Pink":"Розовый", "Violett":"Фиолетовый", "Türkis":"Бирюзовый", "Titel, Interpret … oder „ruhige Musik zum Kochen“":"Трек, исполнитель … или «спокойное»", "Keine doppelten Titel":"Дубликатов нет", "Terminal dunkel":"Терминал тёмный", "Terminal hell":"Терминал светлый", "Terminal – wie Fixora, dunkel":"Терминал – как Fixora, тёмное", "Terminal – wie Fixora, hell":"Терминал – как Fixora, светлое", "Domik (neu)":"Домик (новое)", "Welle":"Волна", "Glas":"Стекло", "Nacht":"Ночь", "Domik – warm wie Papier, mit Schallplatte":"Домик – тёплое, как бумага, с пластинкой", "Welle – dunkel und knallig":"Волна – тёмное и яркое", "Glas – hell und edel":"Стекло – светлое и элегантное", "Nacht – schwarz mit Neon-Akzent":"Ночь – чёрное с неоновым акцентом", "Name des Titels":"Название", "Was ist neu":"Что нового", "Änderungen der letzten Updates":"Изменения последних обновлений", "Schließen":"Закрыть", "Super!":"Отлично!", "z. B. Papa":"напр. Папа", "PIN (4–8 Ziffern)":"PIN (4–8 цифр)", "Ohne PIN":"Без PIN", "•••• – leer lassen = unverändert":"•••• – оставьте пустым, чтобы не менять", "PIN entfernen":"Убрать PIN", "Versteckt":"Скрытый", "Nicht in der Profil-Liste – öffnen über „Verstecktes Profil …“":"Не виден в списке – открыть через «Скрытый профиль …»", "Verstecktes Profil …":"Скрытый профиль …", "🔐 Verstecktes Profil …":"🔐 Скрытый профиль …", "Verstecktes Profil öffnen":"Открыть скрытый профиль", "Name des Profils":"Имя профиля", "PIN":"PIN", "Öffnen":"Открыть", "Falsche PIN":"Неверный PIN", "Name oder PIN falsch":"Неверное имя или PIN", "Zu viele Versuche – bitte eine Minute warten":"Слишком много попыток – подождите минуту", "Die PIN muss aus 4 bis 8 Ziffern bestehen":"PIN должен состоять из 4–8 цифр", "Ein verstecktes Profil braucht eine PIN":"Скрытому профилю нужен PIN", "Mindestens ein Profil muss ohne PIN bleiben":"Хотя бы один профиль должен остаться без PIN", "Für dieses Profil ist die PIN nötig":"Для этого профиля нужен PIN", "Versteckt – öffnen über „Verstecktes Profil …“":"Скрыт – открыть через «Скрытый профиль …»", "Kasachstan":"Казахстан", "Kasachstan – Himmelblau und Gold, Sonne und Adler":"Казахстан – небесно-голубой и золото, солнце и орёл", "Meine Welle in Blau-Gold":"Моя волна в сине-золотом", "Farben der kasachischen Flagge":"Цвета флага Казахстана", "Design: Kasachstan":"Оформление: Казахстан", "Eigenes Emoji":"Свой эмодзи", "Emoji eintippen":"Введите эмодзи", "Farbe":"Цвет", "Anlegen":"Создать", "Löschen":"Удалить",
   "Jedes Profil hat eigene Lieblingssongs, Playlists und Vorschläge.":"У каждого профиля свои любимые песни, плейлисты и рекомендации.",
   "Schlaf-Timer":"Таймер сна", "Timer ausschalten":"Выключить таймер", "Am Ende des Titels":"В конце трека", "Titelende":"Конец трека",
   "Wiedergabe auf":"Воспроизведение на", "Dieses Gerät":"Это устройство", "Mac mini (Lautsprecher)":"Mac mini (динамики)", "Mac mini – nur auf dem Mac verfügbar":"Mac mini — доступно только на Mac",
@@ -1441,6 +1452,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.63", ["Neue Suche: Wörter in beliebiger Reihenfolge, lateinisch oder kyrillisch, auch mit Tippfehlern. Dazu bester Treffer, letzte Suchen und Filter", "Новый поиск: слова в любом порядке, латиницей или кириллицей, даже с опечатками. А ещё лучшее совпадение, недавние запросы и фильтры"]],
   ["2.62", ["Kacheln unter „Für dich“ stehen wieder auf einer Höhe, das Datum darauf ist lesbar, lange Namen im Mini-Player sind nicht mehr zu groß", "Плитки «Для вас» снова на одной высоте, дата на них читается, длинные имена в мини-плеере больше не увеличены"]],
   ["2.61", ["Rechte-Hinweis in den Einstellungen ergänzt", "В настройки добавлено указание об авторских правах"]],
   ["2.60", ["Domik lädt unterwegs schneller, Cover sind schon vorbereitet. Neu in den Einstellungen: Tags und Cover fest in die Musikdateien schreiben", "Domik быстрее загружается в дороге, обложки готовятся заранее. Новое в настройках: запись тегов и обложек прямо в файлы"]],
@@ -1579,7 +1591,14 @@ function render() {
   setupLazy();
   if (v.v === "offline") showQuota();
   if (v.v === "home") mountWave();
-  if (v.v === "search") { const inp = $("#q"); inp.value = S.q; inp.oninput = () => { S.q = inp.value; $("#res").innerHTML = searchResults(); setupLazy(); markPlaying(); }; }
+  if (v.v === "search") { const inp = $("#q"); inp.value = S.q; let qt = 0;
+    inp.oninput = () => { S.q = inp.value; clearTimeout(qt); qt = setTimeout(() => { if ($("#res")) searchRefresh(); }, 90); };
+    inp.onkeydown = e => { if (e.key === "Enter") { saveRecent(inp.value); inp.blur(); } };
+    $("#res").addEventListener("click", e => {   // angetippten Treffer unter „Letzte Suchen“ merken
+      if (S.q.trim().length < 2) return;
+      const x = e.target.closest("[data-play],[data-artist],[data-album],[data-name]"); if (!x || e.target.closest("[data-more]")) return;
+      const d = x.dataset; saveRecent(d.play ? (T[d.play] || {}).title : d.artist || d.name || (A[d.album] || {}).title);
+    }); }
   markPlaying();
 }
 function emptyState() {
@@ -1732,23 +1751,23 @@ function startRadio(id) {
 }
 /* Suche in Alltagssprache */
 const NL_MOODS = [
-  [/ruhig|entspann|chill|relax|gemütlich|sanft|abschalt/, "relax"], [/schlaf|einschlaf|müde|beruhig|nachtruhe/, "sleep"],
-  [/sport|training|joggen|laufen|workout|fitness|power|energie|motivat|kraft|gym/, "energy"], [/party|feier|tanz|club|disco/, "party"],
-  [/gute laune|gut gelaunt|fröhlich|happy|sonnig|sommer|kochen|putzen|autofahr/, "happy"], [/konzentr|arbeit|lernen|fokus|büro|lesen|studier|hausaufgab/, "focus"],
-  [/romant|liebe|date|kuschel|zärtlich|valentin/, "love"], [/traurig|melanchol|nachdenk|regen|herbst|einsam|sehnsucht/, "sad"],
+  [/ruhig|entspann|chill|relax|gemütlich|sanft|abschalt|спокойн|расслаб|отдых|релакс|чилл|уютн/, "relax"], [/schlaf|einschlaf|müde|beruhig|nachtruhe|для сна|заснуть|засып|колыбельн|перед сном/, "sleep"],
+  [/sport|training|joggen|laufen|workout|fitness|power|energie|motivat|kraft|gym|спорт|трениров|бег|энерги|заряд|мощн/, "energy"], [/party|feier|tanz|club|disco|вечеринк|праздник|танц|клуб|дискотек/, "party"],
+  [/gute laune|gut gelaunt|fröhlich|happy|sonnig|sommer|kochen|putzen|autofahr|весел|хорош[а-я]* настроен|радост|солнечн|летн|готовк|уборк|в машин|в дорог/, "happy"], [/konzentr|arbeit|lernen|fokus|büro|lesen|studier|hausaufgab|работ|учёб|учеб|концентр|сосредоточ|чтени/, "focus"],
+  [/romant|liebe|date|kuschel|zärtlich|valentin|романт|любов|свидан|нежн/, "love"], [/traurig|melanchol|nachdenk|regen|herbst|einsam|sehnsucht|грустн|печал|тоск|дожд|осен|одиноч/, "sad"],
 ];
 function understand(q) {
   q = q.toLowerCase();
   const c = {moods:[], chips:[], f:[]};
   NL_MOODS.forEach(([re, k]) => { if (re.test(q) && !c.moods.includes(k)) { c.moods.push(k); c.chips.push(moodBy(k).e + " " + moodBy(k).n); } });
-  if (/schnell|flott|fetzig|zügig|treibend/.test(q)) { c.f.push(f => f[0] >= 122); c.chips.push("⏩ schnell"); }
-  if (/langsam|gemächlich|getragen/.test(q)) { c.f.push(f => f[0] <= 96); c.chips.push("🐢 langsam"); }
-  if (/laut|kräftig|wuchtig|rockig|hart/.test(q)) { c.f.push(f => f[1] >= .6); c.chips.push("🔊 kraftvoll"); }
-  if (/leise|sanft|zart/.test(q)) { c.f.push(f => f[1] <= .42); c.chips.push("🔉 leise"); }
-  if (/tanzbar|groov|beat|rhythm/.test(q)) { c.f.push(f => f[3] >= .55); c.chips.push("💃 tanzbar"); }
+  if (/schnell|flott|fetzig|zügig|treibend|быстр|бодр|ритмичн/.test(q)) { c.f.push(f => f[0] >= 122); c.chips.push("⏩ schnell"); }
+  if (/langsam|gemächlich|getragen|медленн|неспешн/.test(q)) { c.f.push(f => f[0] <= 96); c.chips.push("🐢 langsam"); }
+  if (/\blaut|kräftig|wuchtig|rockig|hart\b|громк|тяжёл|тяжел/.test(q)) { c.f.push(f => f[1] >= .6); c.chips.push("🔊 kraftvoll"); }
+  if (/\bleise|sanft|zart|тих|нежн/.test(q)) { c.f.push(f => f[1] <= .42); c.chips.push("🔉 leise"); }
+  if (/tanzbar|groov|beat|rhythm|танцевальн/.test(q)) { c.f.push(f => f[3] >= .55); c.chips.push("💃 tanzbar"); }
   const bm = q.match(/(\d{2,3})\s*bpm/); if (bm) { const v = +bm[1]; c.f.push(f => Math.abs(f[0] - v) <= 8); c.chips.push("🥁 ~" + v + " BPM"); }
   const gm = genres().filter(g => q.includes(g.name.toLowerCase())); gm.forEach(g => c.chips.push("🏷️ " + g.name)); c.genres = gm.map(g => g.name);
-  const like = q.match(/(?:^|\s)(?:wie|ähnlich|so wie|klingt wie|im stil von)\s+(.{2,})$/);
+  const like = q.match(/(?:^|\s)(?:wie|ähnlich|so wie|klingt wie|im stil von|похоже на|похожее на|в стиле|как)\s+(.{2,})$/);
   if (like) { const w = like[1].trim(); const ar = artists().find(a => a.name.toLowerCase().includes(w)); const tr = S.lib.music.tracks.find(t => t.title.toLowerCase().includes(w));
     if (ar) { c.likeArtist = ar.name; c.chips.push("📻 wie " + ar.name); } else if (tr) { c.likeTrack = tr.id; c.chips.push("📻 wie „" + tr.title + "“"); } }
   if (!c.chips.length) return null;
@@ -1830,6 +1849,7 @@ function ctxIds(ctx, id) {
   if (ctx.startsWith("mood:")) return MOODIX[ctx.slice(5)] || [];
   if (ctx.startsWith("gm:")) return ((S.gen || {})[ctx.slice(3)] || {ids:[]}).ids.filter(id => T[id]);
   if (ctx === "offline") return [...OFF].filter(id => T[id]);
+  if (ctx === "search") return S.sIds || [];
   if (ctx === "ai") return (S.aiIds || []).slice(0, 60);
   if (ctx === "top") return topTracks().map(t => t.id);
   if (ctx === "recentT") return [...S.lib.music.tracks].sort((a,b) => b.added - a.added).slice(0, 100).map(t => t.id);
@@ -1993,37 +2013,178 @@ function vPlaylist(v) {
 }
 
 /* ---------------- Suche ---------------- */
+/* Schreibweisen angleichen: Kyrillisch und Lateinisch, ё/е, Umlaute, Doppelbuchstaben → gemeinsame Lautschrift.
+   Großbuchstaben sind Platzhalter: C = ц/ts, H = ч/ch, S = ш/sh, Z = ж/zh */
+const CYR = {а:"a",б:"b",в:"v",г:"g",ґ:"g",д:"d",е:"e",ж:"Z",з:"z",и:"i",і:"i",к:"k",л:"l",м:"m",н:"n",о:"o",п:"p",р:"r",с:"s",т:"t",у:"u",ф:"f",х:"h",ц:"C",ч:"H",ш:"S",щ:"S",ъ:"",ы:"i",ь:"",э:"e",ю:"iu",я:"ia",є:"e",ў:"u",қ:"k",ғ:"g",ң:"n",ө:"o",ұ:"u",ү:"u",һ:"h",ә:"a"};
+const NAMES = {   // й steht hier als и, weil Akzente vorher entfernt werden
+  маикл:"michael", джон:"john", джордж:"george", куин:"queen", квин:"queen", модерн:"modern", токинг:"talking", бритни:"britney", спирс:"spears", битлз:"beatles", эиси:"ac", диси:"dc", депеш:"depeche", аирон:"iron", меиден:"maiden", уитни:"whitney", хьюстон:"houston", эминем:"eminem", джексон:"jackson", джин:"jean"};
+const FOLD = new Map();
+function foldWord(w) {
+  let r = FOLD.get(w); if (r != null) return r;
+  r = (NAMES[w] || w).replace(/дж/g, "j").replace(/ß/g, "ss").replace(/ø/g, "o").replace(/æ/g, "ae").replace(/ł/g, "l")
+    .replace(/shch|sch|sh/g, "S").replace(/tS|tch|ch/g, "H").replace(/zh/g, "Z").replace(/kh/g, "h").replace(/ts|tz/g, "C").replace(/ph/g, "f").replace(/ck/g, "k")
+    .replace(/[yj]a/g, "ia").replace(/[yj]u/g, "iu").replace(/[yj][eo]/g, "e").replace(/c(?=[eiy])/g, "s")
+    .replace(/[ycjwqx]/g, c => ({y:"i", c:"k", j:"i", w:"v", q:"k", x:"ks"}[c]))
+    .replace(/[\u0400-\u04ff]/g, c => CYR[c] ?? c).replace(/(\D)\1/g, "$1");
+  FOLD.set(w, r); return r;
+}
+const foldWords = x => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f'’ʼ`]/g, "").split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(foldWord).filter(Boolean);
+/* Tippfehler: höchstens max Buchstaben falsch, vertauscht, zu viel oder vergessen */
+function typoDist(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return 9;
+  let p2 = null, p1 = Array.from({length:b.length + 1}, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const c = [i]; let lo = i;
+    for (let j = 1; j <= b.length; j++) {
+      let v = Math.min(p1[j] + 1, c[j - 1] + 1, p1[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, p2[j - 2] + 1);
+      c.push(v); if (v < lo) lo = v;
+    }
+    if (lo > max) return 9;
+    p2 = p1; p1 = c;
+  }
+  return p1[b.length];
+}
+let SIX = null;
+function searchIndex() {
+  if (SIX && SIX.lib === S.lib) return SIX;
+  const voc = new Map(), ids = x => foldWords(x).map(w => { let i = voc.get(w); if (i == null) voc.set(w, i = voc.size); return i; }), memo = {};
+  const m = x => memo[x] || (memo[x] = ids(x));
+  const tr = S.lib.music.tracks.map(t => ({t, a:ids(t.title), b:m(t.artist), c:m(t.album + " " + String(t.year || "").slice(0, 4))}));
+  const ar = artists().map(a => ({a, w:m(a.name)}));
+  const al = S.lib.music.albums.map(a => ({a, w:m(a.title), b:m(a.artist)}));
+  return SIX = {lib:S.lib, tr, ar, al, words:[...voc.keys()]};
+}
+const decOf = y => { const n = +String(y || "").slice(0, 4); return n >= 1900 && n < 2100 ? Math.floor(n / 10) * 10 : 0; };
+function decades() {
+  if (S._dec && S._dec.lib === S.lib) return S._dec.list;
+  const c = {}; S.lib.music.tracks.forEach(t => { const d = decOf(t.year); if (d) c[d] = (c[d] || 0) + 1; });
+  const list = Object.keys(c).map(Number).sort((a, b) => b - a); S._dec = {lib:S.lib, list}; return list;
+}
+/* Jedes Wort muss irgendwo passen – egal ob in Titel, Interpret oder Album, egal in welcher Reihenfolge */
+function smartSearch(q, flt, typos = true) {
+  const X = searchIndex(), qw = foldWords(q), full = qw.join(" "), pl = S.user.plays;
+  const okT = t => (!flt.fav || FAV.has(t.id)) && (!flt.dec || decOf(t.year) === flt.dec);
+  const lim = flt.fav || flt.dec, run = fuzzy => {
+    const sc = qw.map(w => {
+      const max = !fuzzy || w.length < 3 || (w.length === 3 && qw.length < 2) ? 0 : w.length < 8 ? 1 : 2;
+      return Float32Array.from(X.words, v => {
+        if (v === w) return 1;
+        if (v.startsWith(w)) return .8;
+        if (w.length >= 3 && v.includes(w)) return .5;
+        if (!max || (w.length < 6 && v[0] !== w[0])) return 0;
+        const d = Math.min(typoDist(w, v, max), v.length > w.length ? typoDist(w, v.slice(0, w.length), max) : 9);
+        return d <= max ? .45 - d * .08 : 0;
+      });
+    });
+    const best = (s, ws) => { let m = 0; for (const i of ws) if (s[i] > m) m = s[i]; return m; };
+    const eq = ws => ws.length === qw.length && ws.every((i, k) => X.words[i] === qw[k]);
+    const starts = ws => ws.map(i => X.words[i]).join(" ").startsWith(full);
+    const n = qw.length, tracks = [], arts = [], albs = [], inA = new Set(), inL = new Set();
+    for (const e of X.tr) {
+      const ok = okT(e.t); if (!ok) continue;
+      if (lim) { inL.add(e.t.albumId); inA.add((A[e.t.albumId] || {}).artist); }
+      let v = 0;
+      for (const s of sc) { const m = Math.max(best(s, e.a), best(s, e.b) * .85, best(s, e.c) * .6); if (!m) { v = 0; break; } v += m; }
+      if (!v) continue;
+      v = v / n + (eq(e.a) ? .9 : starts(e.a) ? .35 : 0) + Math.min(.4, Math.log10(1 + ((pl[e.t.id] || {}).n || 0)) * .3) + (FAV.has(e.t.id) ? .15 : 0) - (DIS.has(e.t.id) ? .3 : 0);
+      tracks.push([e.t, v]);
+    }
+    for (const e of X.ar) {
+      if (lim && !inA.has(e.a.name)) continue;
+      let v = 0; for (const s of sc) { const m = best(s, e.w); if (!m) { v = 0; break; } v += m; }
+      if (v) arts.push([e.a, v / n + (eq(e.w) ? 1.6 : starts(e.w) ? .6 : 0) + Math.min(.2, e.a.albums.length * .02)]);
+    }
+    for (const e of X.al) {
+      if (lim && !inL.has(e.a.id)) continue;
+      let v = 0; for (const s of sc) { const m = Math.max(best(s, e.w), best(s, e.b) * .55); if (!m) { v = 0; break; } v += m; }
+      if (v) albs.push([e.a, v / n + (eq(e.w) ? .8 : starts(e.w) ? .3 : 0)]);
+    }
+    const o = (x, y) => y[1] - x[1];
+    return {tracks:tracks.sort(o), arts:arts.sort(o), albs:albs.sort(o), fuzzy};
+  };
+  if (!qw.length) return {tracks:[], arts:[], albs:[]};
+  const r = run(false);
+  return r.tracks.length + r.arts.length + r.albs.length || !typos ? r : run(true);
+}
+const SF = () => S.sf || (S.sf = {kind:"all", fav:false, dec:0});
+const recKey = () => "recentQ:" + (S.user.profile || "");
+function saveRecent(x) {
+  x = String(x || "").trim(); if (x.length < 2) return;
+  const k = foldWords(x).join(" "); store(recKey(), [x, ...(load(recKey()) || []).filter(y => foldWords(y).join(" ") !== k)].slice(0, 8));
+}
 function vSearch() {
-  return headTitle("Suche") + `<label class="search">${I.search}<input id="q" type="search" placeholder="Titel, Interpret … oder „ruhige Musik zum Kochen“" autocomplete="off" enterkeyhint="search"></label><div id="res">${searchResults()}</div>`;
+  return headTitle("Suche") + `<label class="search">${I.search}<input id="q" type="search" placeholder="Titel, Interpret … oder „ruhige Musik zum Kochen“" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label>
+    ${S.lib.music.tracks.length ? `<div class="qf" id="qf">${searchFilters()}</div>` : ""}<div id="res">${searchResults()}</div>`;
+}
+function searchFilters() {
+  const f = SF(), ru = isRu(), c = (on, k, v, l) => `<button class="chip ${on ? "on" : ""}" data-act="sf" data-k="${k}" data-val="${v}" aria-pressed="${!!on}">${l}</button>`;
+  return [["all", "Alles"], ["tracks", "Titel"], ["artists", "Interpreten"], ["albums", "Alben"]].map(([k, n]) => c(f.kind === k, "kind", k, n)).join("") + `<i></i>` + c(f.fav, "fav", 1, `${I.heartF}Favoriten`)
+    + decades().map(d => c(f.dec === d, "dec", d, ru ? (d < 2000 ? d - 1900 : d) + "-е" : (d < 2000 ? d - 1900 : d) + "er")).join("");
+}
+function searchRefresh(filters) {
+  if (filters && $("#qf")) { const x = $("#qf").scrollLeft; $("#qf").innerHTML = searchFilters(); $("#qf").scrollLeft = x; }
+  $("#res").innerHTML = searchResults(); setupLazy(); markPlaying();
+}
+const artistRow = a => `<button class="li" data-artist="${esc(a.name)}">${smallAlbumArt(a.albums[0].id, true)}<div class="meta" translate="no"><div class="a">${esc(a.name)}</div></div><span class="chev">${I.chev}</span></button>`;
+function topHit(r) {
+  const c = [];
+  if (r.arts[0]) c.push(["artist", r.arts[0][0], r.arts[0][1]]);
+  if (r.tracks[0]) c.push(["track", r.tracks[0][0], r.tracks[0][1]]);
+  if (r.albs[0]) c.push(["album", r.albs[0][0], r.albs[0][1]]);
+  if (!c.length) return "";
+  const [k, x] = c.sort((a, b) => b[2] - a[2])[0];
+  const aid = k === "artist" ? x.albums[0].id : k === "album" ? x.id : x.albumId;
+  const open = k === "artist" ? `data-artist="${esc(x.name)}"` : k === "album" ? `data-album="${x.id}"` : `data-play="${x.id}" data-ctx="search"`;
+  const play = k === "artist" ? `data-act="playArtist" data-mode="play" data-name="${esc(x.name)}"` : k === "album" ? `data-act="playCtx" data-ctx="album:${x.id}"` : open;
+  return `<h2>Bester Treffer</h2><div class="tophit ${k}" ${open}>${smallAlbumArt(aid, k === "artist")}<div class="meta"><div class="a" translate="no">${esc(k === "artist" ? x.name : x.title)}</div>
+    <div class="b"><span>${k === "artist" ? "Interpret" : k === "album" ? "Album" : "Lied"}</span>${k === "artist" ? "" : `<span translate="no"> · ${esc(x.artist)}</span>`}</div></div><button class="thp" ${play} aria-label="Abspielen">${I.play}</button></div>`;
 }
 function searchResults() {
-  const q = S.q.trim().toLowerCase();
+  const q = S.q.trim().toLowerCase(), f = SF(), ru = isRu(), all = f.kind === "all", none = `<div class="empty"><b>Nichts gefunden</b>`;
   if (q.length < 2) {
-    const gs = genres();
-    return gs.length ? `<h2 style="margin-top:8px">Genres</h2><div class="ggrid">${gs.map(genreTile).join("")}</div>`
-      : `<div class="empty"><b>Was möchtest du hören?</b>Durchsucht Titel, Interpreten und Alben.</div>`;
+    if (f.fav || f.dec || !all) {     // nur Filter gewählt: passende Musik zeigen
+      const ts = S.lib.music.tracks.filter(t => (!f.fav || FAV.has(t.id)) && (!f.dec || decOf(t.year) === f.dec));
+      const aids = new Set(ts.map(t => t.albumId)), pl = S.user.plays, n = t => (pl[t.id] || {}).n || 0;
+      S.sIds = [];
+      if (!ts.length) return none + `Mit diesem Filter gibt es keine Musik.</div>`;
+      if (f.kind === "artists") return `<div class="list">${lazy(artists().filter(a => a.albums.some(x => aids.has(x.id))).map(artistRow))}</div>`;
+      if (f.kind === "albums") return `<div class="grid">${lazy(S.lib.music.albums.filter(a => aids.has(a.id)).sort((a, b) => cmp(a.title, b.title)).map(a => albumTile(a)), 60)}</div>`;
+      ts.sort((a, b) => n(b) - n(a) || cmp(a.title, b.title)); S.sIds = ts.map(t => t.id);
+      return `<h2 style="margin-top:8px">Titel<span class="cnt">${ts.length}</span></h2><div class="list">${lazy(ts.map((t, i) => trackRow(t, i, {ctx:"search"})))}</div>`;
+    }
+    const gs = genres(), rc = load(recKey()) || [];
+    return (rc.length ? `<h2 style="margin-top:8px">Letzte Suchen<button class="link" data-act="recentClear">Löschen</button></h2><div class="recq" translate="no">${rc.map(x => `<button class="chip" data-act="recentQ" data-q="${esc(x)}">${esc(x)}</button>`).join("")}</div>` : "") +
+      (gs.length ? `<h2 ${rc.length ? "" : 'style="margin-top:8px"'}>Genres</h2><div class="ggrid">${gs.map(genreTile).join("")}</div>`
+      : rc.length ? "" : `<div class="empty"><b>Was möchtest du hören?</b>Durchsucht Titel, Interpreten und Alben.</div>`);
   }
-  const has = (...xs) => xs.some(x => String(x || "").toLowerCase().includes(q));
-  const ai = q.length >= 3 ? understand(q) : null;
+  const lim = f.fav || f.dec, ai = all && !lim && q.length >= 3 ? understand(q) : null;
   if (ai) S.aiIds = ai.ids;
-  const ar = artists().filter(a => has(a.name)).slice(0, 6);
-  const al = S.lib.music.albums.filter(a => has(a.title, a.artist)).slice(0, 12);
-  const pl = S.user.playlists.filter(p => has(p.name)).slice(0, 6);
-  const gs = genres().filter(g => has(g.name)).slice(0, 6);
-  const ms = MOODS.filter(m => has(m.n));
-  const tr = S.lib.music.tracks.filter(t => has(t.title, t.artist, t.album)).slice(0, 40);
-  let h = "";
-  if (ai) h += `<div class="aibox"><div class="lbl">${I.spark}Domik versteht</div><div class="crit">${ai.chips.map(c => `<span class="chip">${esc(c)}</span>`).join("")}</div>
+  const r = smartSearch(q, f, !ai), direct = r.tracks.length + r.arts.length + r.albs.length;
+  const qw = foldWords(q), nameHit = (...n) => { const w = foldWords(n.join(" ")); return qw.length && qw.every(x => w.some(y => y.startsWith(x) || (x.length > 2 && y.includes(x)))); };
+  const pl = all && !lim ? S.user.playlists.filter(p => nameHit(p.name)).slice(0, 6) : [];
+  const gs = all && !lim ? genres().filter(g => nameHit(g.name) || nameHit(genreKey(g.name))).slice(0, 6) : [];
+  const ms = all && !lim ? MOODS.filter(m => nameHit(m.n) || nameHit(window.tr(m.n))) : [];
+  S.sIds = r.tracks.slice(0, 500).map(x => x[0].id);
+  const rows = (list, step) => lazy(list.map(([t], i) => trackRow(t, i, {ctx:"search"})), step);
+  if (f.kind === "tracks") return S.sIds.length ? `<h2 style="margin-top:8px">Titel<span class="cnt">${r.tracks.length}</span></h2><div class="list">${rows(r.tracks.slice(0, 500))}</div>` : none + `Keine Treffer für „${esc(S.q)}“.</div>`;
+  if (f.kind === "artists") return r.arts.length ? `<div class="list">${lazy(r.arts.map(x => artistRow(x[0])))}</div>` : none + `Keine Treffer für „${esc(S.q)}“.</div>`;
+  if (f.kind === "albums") return r.albs.length ? `<div class="grid">${lazy(r.albs.map(x => albumTile(x[0])), 60)}</div>` : none + `Keine Treffer für „${esc(S.q)}“.</div>`;
+  const more = (n, max, k) => n > max ? `<button class="link" data-act="sf" data-k="kind" data-val="${k}">${ru ? "Все" : "Alle"} ${n}</button>` : "";
+  let h = "", box = "";
+  if (ai) box = `<div class="aibox"><div class="lbl">${I.spark}Domik versteht</div><div class="crit">${ai.chips.map(c => `<span class="chip">${esc(c)}</span>`).join("")}</div>
     ${ai.ids.length ? `<div class="sub">${plural(ai.ids.length, "passender Titel", "passende Titel")}</div><div class="btns"><button class="btn solid" data-act="playAi" data-mode="shuffle">${I.play}Passende Musik abspielen</button></div>`
       : `<div class="sub">Dazu habe ich noch nichts Passendes gefunden${S.lib.analysis && S.lib.analysis.pending ? " – die Klanganalyse läuft noch" : ""}.</div>`}</div>
-    ${ai.ids.length ? `<div class="list" style="margin-top:10px">${lazy(ai.ids.slice(0, 60).map((id, i) => trackRow(T[id], i, {ctx:"ai"})), 30)}</div>` : ""}`;
-  if (ar.length) h += `<h2>Interpreten</h2><div class="list">${ar.map(a => `<button class="li" data-artist="${esc(a.name)}">${smallAlbumArt(a.albums[0].id, true)}<div class="meta"><div class="a" translate="no">${esc(a.name)}</div></div><span class="chev">${I.chev}</span></button>`).join("")}</div>`;
-  if (al.length) h += `<h2>Alben</h2><div class="row">${al.map(a => albumTile(a)).join("")}</div>`;
+    ${ai.ids.length && !direct ? `<div class="list" style="margin-top:10px">${lazy(ai.ids.slice(0, 60).map((id, i) => trackRow(T[id], i, {ctx:"ai"})), 30)}</div>` : ""}`;
+  if (r.fuzzy && direct) h += `<div class="sub" style="margin:4px 4px 0">${ru ? "Точных совпадений нет – возможно, вы имели в виду:" : "Nichts genau so gefunden – vielleicht meintest du:"}</div>`;
+  h += topHit(r) + box;
+  if (r.tracks.length) h += `<h2>Titel${more(r.tracks.length, 6, "tracks")}</h2><div class="list">${rows(r.tracks.slice(0, 6))}</div>`;
+  if (r.arts.length) h += `<h2>Interpreten${more(r.arts.length, 4, "artists")}</h2><div class="list">${r.arts.slice(0, 4).map(x => artistRow(x[0])).join("")}</div>`;
+  if (r.albs.length) h += `<h2>Alben${more(r.albs.length, 12, "albums")}</h2><div class="row">${r.albs.slice(0, 12).map(x => albumTile(x[0])).join("")}</div>`;
   if (pl.length) h += `<h2>Playlists</h2><div class="list">${pl.map(p => `<button class="li" data-pl="${p.id}">${listArt(p.tracks, I.playlist, hue(p.name))}<div class="meta"><div class="a" translate="no">${esc(p.name)}</div></div><span class="chev">${I.chev}</span></button>`).join("")}</div>`;
   if (ms.length) h += `<h2>Stimmungen</h2><div class="moodrow">${ms.map(m => `<button class="mood" style="--h:${m.h}" data-act="playMood" data-mood="${m.k}"><i>${m.e}</i>${m.n}</button>`).join("")}</div>`;
   if (gs.length) h += `<h2>Genres</h2><div class="ggrid">${gs.map(genreTile).join("")}</div>`;
-  if (tr.length) h += `<h2>Titel</h2><div class="list">${tr.map((t,i) => trackRow(t, i)).join("")}</div>`;
-  return h || `<div class="empty"><b>Nichts gefunden</b>Keine Treffer für „${esc(S.q)}“.</div>`;
+  return h || none + `Keine Treffer für „${esc(S.q)}“.</div>`;
 }
 
 /* ---------------- Einstellungen ---------------- */
@@ -3421,6 +3582,9 @@ document.addEventListener("click", async ev => {
       if (d.tabgo) { cur().y = scrollY; S.tab = d.tabgo; S.stacks[S.tab].length = 1; renderTabs(); render(); scrollTo(0, 0); }
       else push({v:d.v});
       break;
+    case "sf": { const f = SF(), k = d.k; if (k === "kind") f.kind = d.val; else if (k === "fav") f.fav = !f.fav; else f.dec = f.dec === +d.val ? 0 : +d.val; searchRefresh(true); if (el.closest("#res")) scrollTo(0, 0); break; }
+    case "recentQ": S.q = d.q; $("#q").value = d.q; saveRecent(d.q); searchRefresh(); break;
+    case "recentClear": store(recKey(), []); searchRefresh(); break;
     case "playCtx": playList(ctxIds(d.ctx), 0, d.mode === "shuffle"); break;
     case "playArtist": {
       const al = artists().find(x => x.name === d.name); const ids = al ? al.albums.flatMap(a => a.tracks) : [];
