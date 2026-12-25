@@ -151,8 +151,11 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .avw .lk{position:absolute;right:2px;bottom:2px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--bg);color:var(--fg,currentColor);box-shadow:0 3px 8px rgba(0,0,0,.25)}.avw .lk svg{width:18px;height:18px}
 .pfpic{display:flex;align-items:center;gap:16px;margin:4px 0 10px}.pfpic .avw{flex:0 0 auto}.pfpic .avatar{width:104px;height:104px;font-size:52px;border-radius:50%;border:3px solid var(--bg);background:linear-gradient(150deg,hsl(var(--h) 72% 62%),hsl(calc(var(--h) + 40) 62% 38%))}
 .pfpic canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}.pfpic .pfb{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0;flex:1}.pfpic .chip{display:inline-flex;align-items:center;gap:7px}.pfpic .chip svg{width:18px;height:18px}
-.form .pfpic input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;min-height:0;margin:10px 0;padding:0;border:0;border-radius:3px;background:rgba(128,128,128,.35);box-shadow:none}
-.form .pfpic input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:var(--accent);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)}.form .pfpic input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--accent);border:3px solid #fff}
+html:not(.terminal) #alVol::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--accent) var(--p,0%),rgba(128,128,128,.32) var(--p,0%))}html:not(.terminal) #alFade::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--accent) var(--p,0%),rgba(128,128,128,.32) var(--p,0%))}
+.form .pfpic input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:32px;min-height:0;margin:0;padding:0;border:0;background:none!important;box-shadow:none;outline-offset:2px}
+.form .pfpic input[type=range]::-webkit-slider-runnable-track{-webkit-appearance:none;-webkit-mask:none!important;height:6px;margin:0;padding:0;border:0;border-radius:3px;background:rgba(128,128,128,.35);box-shadow:none}
+.form .pfpic input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;box-sizing:border-box;width:26px;height:26px;margin:-10px 0 0;border-radius:50%;background:var(--accent);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3);transform:none}
+.form .pfpic input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:rgba(128,128,128,.35)}.form .pfpic input[type=range]::-moz-range-thumb{box-sizing:border-box;width:26px;height:26px;border-radius:50%;background:var(--accent);border:3px solid #fff}
 html.terminal .avw,html.terminal .avw .lk{border-radius:4px;box-shadow:none}html.terminal .avw{padding:2px;background:var(--accent)}
 .badge-s{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;padding:2px 7px;border-radius:8px;background:rgba(255,255,255,.12);color:var(--dim);margin-left:6px;vertical-align:1px}
 .badge-s svg{width:12px;height:12px}
@@ -1214,7 +1217,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const COFFEE = "https://buymeacoffee.com/borisenok";
-const VERSION = "2.74";
+const VERSION = "2.75";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1481,6 +1484,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.75", ["Zoom-Regler beim Profilfoto sitzt richtig, Regler im Wecker sind besser zu sehen", "Ползунок масштаба фото профиля стоит ровно, ползунки в будильнике лучше видны"]],
   ["2.74", ["Eigenes Foto fürs Profil und eine schönere Profilauswahl", "Своё фото для профиля и более красивый экран выбора профиля"]],
   ["2.73", ["Neues Profil lässt sich jetzt direkt bei „Wer hört?“ anlegen, die Profilauswahl passt auch aufs iPad", "Новый профиль можно создать прямо на экране выбора, и этот экран теперь подходит для iPad"]],
   ["2.72", ["„Weiterempfehlen“ gibt es jetzt auch in den Einstellungen", "Кнопка «Рекомендовать» теперь есть и в настройках"]],
