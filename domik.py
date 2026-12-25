@@ -18,6 +18,7 @@ import hashlib
 import hmac
 import json
 import mimetypes
+import base64
 import gzip
 import os
 import re
@@ -42,7 +43,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "Domik"
-VERSION = "2.73"
+VERSION = "2.74"
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = os.path.join(HERE, "web")
 
@@ -1397,7 +1398,7 @@ class UserData:
             if p.get("hidden") and p["id"] != current:
                 continue
             out.append({"id": p["id"], "name": p["name"], "emoji": p["emoji"], "color": p["color"],
-                        "locked": bool(p.get("pin")), "hidden": bool(p.get("hidden"))})
+                        "locked": bool(p.get("pin")), "hidden": bool(p.get("hidden")), "photo": p.get("photo") or ""})
         return out
 
     def unlock(self, b, ip):
@@ -1548,6 +1549,40 @@ class UserData:
             p.pop("hidden", None)
         return None
 
+    @staticmethod
+    def photo_path(name):
+        return os.path.join(DATA_DIR, "profilbilder", name + ".jpg")
+
+    def _photo(self, p, b):
+        """Eigenes Foto speichern (kommt fertig zugeschnitten als JPEG) oder entfernen."""
+        if "photo" not in b:
+            return None
+        new = ""
+        if b["photo"]:
+            m = re.match(r"^data:image/jpeg;base64,([A-Za-z0-9+/=]+)$", str(b["photo"]))
+            try:
+                img = base64.b64decode(m.group(1), validate=True) if m else b""
+            except ValueError:
+                img = b""
+            if img[:3] != b"\xff\xd8\xff" or len(img) > 600_000:
+                return "Das Foto konnte nicht gespeichert werden"
+            new = secrets.token_hex(12)
+            os.makedirs(os.path.join(DATA_DIR, "profilbilder"), exist_ok=True)
+            with open(self.photo_path(new), "wb") as fh:
+                fh.write(img)
+        self._drop_photo(p)
+        if new:
+            p["photo"] = new
+        return None
+
+    def _drop_photo(self, p):
+        old = p.pop("photo", None)
+        if old:
+            try:
+                os.remove(self.photo_path(old))
+            except OSError:
+                pass
+
     def profile_op(self, op, b, token=""):
         with self.lock:
             d = self.data
@@ -1555,7 +1590,7 @@ class UserData:
                 p = {"id": "p" + secrets.token_hex(4), "name": str(b.get("name") or "Profil")[:30],
                      "emoji": str(b.get("emoji") or "🙂")[:12], "color": int(b.get("color") or 200) % 360}
                 d["profiles"].append(p)
-                err = self._apply_lock(d, p, b)
+                err = self._apply_lock(d, p, b) or self._photo(p, b)
                 if err:
                     d["profiles"].remove(p)
                     return {"error": err}
@@ -1572,12 +1607,13 @@ class UserData:
                                 p[k] = str(b[k])[:30 if k == "name" else 12]
                         if "color" in b:
                             p["color"] = int(b["color"]) % 360
-                        err = self._apply_lock(d, p, b)
+                        err = self._apply_lock(d, p, b) or self._photo(p, b)
                         if err:
                             return {"error": err}
                     elif op == "delete":
                         if len(d["profiles"]) < 2:
                             return {"error": "Das letzte Profil kann nicht gelöscht werden"}
+                        self._drop_photo(p)
                         d["profiles"].remove(p)
                         d["users"].pop(p["id"], None)
                     self.save()
@@ -3132,6 +3168,13 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/user":
             return self.send_json(USER.view(self.profile()))
         q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+        m = re.match(r"^/api/profile/photo/([0-9a-f]{24})$", path)
+        if m:
+            try:
+                with open(USER.photo_path(m.group(1)), "rb") as fh:
+                    return self.send_bytes(fh.read(), "image/jpeg", cache="private, max-age=31536000, immutable")
+            except OSError:
+                return self.not_found()
         if path == "/api/klang":
             return self.send_packed(json.dumps(PROFILES.view(self.lib)).encode("utf-8"), "application/json; charset=utf-8")
         m = re.match(r"^/api/spectrum/([0-9a-f]+)$", path)

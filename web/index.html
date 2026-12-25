@@ -144,7 +144,16 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .whob{display:flex;flex-direction:column;gap:10px;margin-top:26px;width:min(300px,82vw)}.whob .btn{flex:0 0 auto;width:100%;white-space:nowrap}
 @media (min-width:700px){.who .grid2{display:flex;flex-wrap:wrap;justify-content:center;gap:28px;max-width:760px}.who .grid2 .pf{width:150px}}
 .who .pf{display:flex;flex-direction:column;align-items:center;gap:10px;font-size:17px;font-weight:650}
-.who .pf .avatar{width:110px;height:110px;font-size:54px;border-radius:28px}
+.avatar{overflow:hidden}.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.who .pf{transition:scale .2s}.avw{position:relative;display:block;border-radius:50%;padding:4px;background:linear-gradient(145deg,hsl(var(--h) 85% 68%),hsl(calc(var(--h) + 50) 75% 45%));box-shadow:0 14px 30px hsl(var(--h) 60% 40%/.32)}
+.who .pf .avatar{width:116px;height:116px;font-size:58px;border-radius:50%;border:3px solid var(--bg);background:linear-gradient(150deg,hsl(var(--h) 72% 62%),hsl(calc(var(--h) + 40) 62% 38%));box-shadow:inset 0 10px 18px rgba(255,255,255,.28)}
+.who .pf .pn{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.avw .lk{position:absolute;right:2px;bottom:2px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--bg);color:var(--fg,currentColor);box-shadow:0 3px 8px rgba(0,0,0,.25)}.avw .lk svg{width:18px;height:18px}
+.pfpic{display:flex;align-items:center;gap:16px;margin:4px 0 10px}.pfpic .avw{flex:0 0 auto}.pfpic .avatar{width:104px;height:104px;font-size:52px;border-radius:50%;border:3px solid var(--bg);background:linear-gradient(150deg,hsl(var(--h) 72% 62%),hsl(calc(var(--h) + 40) 62% 38%))}
+.pfpic canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}.pfpic .pfb{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0;flex:1}.pfpic .chip{display:inline-flex;align-items:center;gap:7px}.pfpic .chip svg{width:18px;height:18px}
+.form .pfpic input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;min-height:0;margin:10px 0;padding:0;border:0;border-radius:3px;background:rgba(128,128,128,.35);box-shadow:none}
+.form .pfpic input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:var(--accent);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)}.form .pfpic input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--accent);border:3px solid #fff}
+html.terminal .avw,html.terminal .avw .lk{border-radius:4px;box-shadow:none}html.terminal .avw{padding:2px;background:var(--accent)}
 .badge-s{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;padding:2px 7px;border-radius:8px;background:rgba(255,255,255,.12);color:var(--dim);margin-left:6px;vertical-align:1px}
 .badge-s svg{width:12px;height:12px}
 .dl{display:inline-block;width:14px;height:14px;color:#34c759;margin-left:5px;vertical-align:-2px}
@@ -1113,6 +1122,8 @@ const I = {
   plane:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4 3 11l6 2 2 6 3-4 5 3z"/></svg>',
   mail:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>',
   copy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 5V4.500A1.500 1.500 0 0 0 14.500 3h-9A1.500 1.500 0 0 0 4 4.500v9A1.500 1.500 0 0 0 5.500 15H6"/></svg>',
+  lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+  camera:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/></svg>',
   share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M6 11H5a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 5 21h14a1.5 1.5 0 0 0 1.5-1.5v-7A1.5 1.5 0 0 0 19 11h-1"/></svg>',
   coffee:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16M8 2.5c-.8 1 .8 2 0 3.5M12 2.5c-.8 1 .8 2 0 3.5"/></svg>',
   phone:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>',
@@ -1203,7 +1214,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const COFFEE = "https://buymeacoffee.com/borisenok";
-const VERSION = "2.73";
+const VERSION = "2.74";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1295,7 +1306,7 @@ const RU = {
   "Hinzufügen zu":"Добавить в", "Neue Familien-Playlist":"Новый семейный плейлист", "Erstellen":"Создать", "Speichern":"Сохранить", "Playlist umbenennen":"Переименовать плейлист",
   "Stimmung für diesen Titel":"Настроение этого трека", "Stimmung fürs ganze Album":"Настроение всего альбома", "Wer hört?":"Кто слушает?",
   "Neues Profil …":"Новый профиль …", "Dieses Profil bearbeiten …":"Изменить этот профиль …", "Neues Profil":"Новый профиль", "Profil bearbeiten":"Изменить профиль",
-  "Name":"Имя", "Bild":"Картинка", "Per WhatsApp, Telegram, Nachricht …":"В WhatsApp, Telegram, сообщением …", "Falscher Code":"Неверный код", "Es gibt schon einen Admin":"Администратор уже есть", "Das darf nur der Admin":"Это может только администратор", "Das Admin-Profil braucht eine PIN":"Профилю администратора нужен PIN", "Gib deinem Profil zuerst eine PIN":"Сначала задайте PIN для своего профиля", "Der Titel läuft gerade – bitte erst einen anderen abspielen":"Этот трек сейчас играет – сначала включите другой", "Domik liest gerade die Musik ein – bitte gleich noch einmal":"Domik сейчас читает музыку – попробуйте чуть позже", "Dort liegt schon eine Datei":"Там уже есть файл", "kein anderer Titel übrig":"другого трека не осталось", "Festplatte nicht angeschlossen":"Диск не подключён", "liegt nur in iCloud":"только в iCloud", "Vibrieren beim Tippen":"Вибрация при нажатии", "Kurzes Tippen spüren":"Лёгкий отклик при касании", "Das hat nicht geklappt – bitte noch einmal":"Не получилось – попробуйте ещё раз", "Alles":"Всё", "Bester Treffer":"Лучшее совпадение", "Letzte Suchen":"Недавние запросы", "Lied":"Песня", "Interpret":"Исполнитель", "Mit diesem Filter gibt es keine Musik.":"С этим фильтром музыки нет.", "Favoriten":"Любимые", "Musikdateien":"Музыкальные файлы", "Tags & Cover in Dateien":"Теги и обложки в файлы", "Deine Korrekturen und Cover stehen dann fest in MP3, M4A und FLAC – auch für andere Programme. Der Ton wird nicht verändert.":"Ваши исправления и обложки сохраняются прямо в MP3, M4A и FLAC – их увидят и другие программы. Звук не меняется.", "Die Änderung speichert Domik auf dem Mac.":"Domik сохраняет изменения на Mac.", "Wie deine Lieblinge":"Похоже на любимое", "Lernt aus deinen Herzen und schlägt Ähnliches vor":"Учится на ваших сердечках и предлагает похожее", "Das könnte dir gefallen":"Вам может понравиться", "Endlos weiterhören":"Слушать без остановки", "♥ Gemerkt – die Vorschläge lernen dazu":"♥ Запомнили – подборка учится", "Ähnlich wie Lieblinge":"Похоже на любимое", "Akzentfarbe":"Цвет акцента", "Blau":"Синий", "Grün":"Зелёный", "Bernstein":"Янтарный", "Orange":"Оранжевый", "Rot":"Красный", "Pink":"Розовый", "Violett":"Фиолетовый", "Türkis":"Бирюзовый", "Titel, Interpret … oder „ruhige Musik zum Kochen“":"Трек, исполнитель … или «спокойное»", "Keine doppelten Titel":"Дубликатов нет", "Terminal dunkel":"Терминал тёмный", "Terminal hell":"Терминал светлый", "Terminal – wie Fixora, dunkel":"Терминал – как Fixora, тёмное", "Terminal – wie Fixora, hell":"Терминал – как Fixora, светлое", "Domik (neu)":"Домик (новое)", "Welle":"Волна", "Glas":"Стекло", "Nacht":"Ночь", "Domik – warm wie Papier, mit Schallplatte":"Домик – тёплое, как бумага, с пластинкой", "Welle – dunkel und knallig":"Волна – тёмное и яркое", "Glas – hell und edel":"Стекло – светлое и элегантное", "Nacht – schwarz mit Neon-Akzent":"Ночь – чёрное с неоновым акцентом", "Name des Titels":"Название", "Was ist neu":"Что нового", "Änderungen der letzten Updates":"Изменения последних обновлений", "Schließen":"Закрыть", "Super!":"Отлично!", "z. B. Papa":"напр. Папа", "PIN (4–8 Ziffern)":"PIN (4–8 цифр)", "Ohne PIN":"Без PIN", "•••• – leer lassen = unverändert":"•••• – оставьте пустым, чтобы не менять", "PIN entfernen":"Убрать PIN", "Versteckt":"Скрытый", "Nicht in der Profil-Liste – öffnen über „Verstecktes Profil …“":"Не виден в списке – открыть через «Скрытый профиль …»", "Verstecktes Profil …":"Скрытый профиль …", "🔐 Verstecktes Profil …":"🔐 Скрытый профиль …", "Verstecktes Profil öffnen":"Открыть скрытый профиль", "Name des Profils":"Имя профиля", "PIN":"PIN", "Öffnen":"Открыть", "Falsche PIN":"Неверный PIN", "Name oder PIN falsch":"Неверное имя или PIN", "Zu viele Versuche – bitte eine Minute warten":"Слишком много попыток – подождите минуту", "Die PIN muss aus 4 bis 8 Ziffern bestehen":"PIN должен состоять из 4–8 цифр", "Ein verstecktes Profil braucht eine PIN":"Скрытому профилю нужен PIN", "Mindestens ein Profil muss ohne PIN bleiben":"Хотя бы один профиль должен остаться без PIN", "Für dieses Profil ist die PIN nötig":"Для этого профиля нужен PIN", "Versteckt – öffnen über „Verstecktes Profil …“":"Скрыт – открыть через «Скрытый профиль …»", "Kasachstan":"Казахстан", "Kasachstan – Himmelblau und Gold, Sonne und Adler":"Казахстан – небесно-голубой и золото, солнце и орёл", "Meine Welle in Blau-Gold":"Моя волна в сине-золотом", "Farben der kasachischen Flagge":"Цвета флага Казахстана", "Design: Kasachstan":"Оформление: Казахстан", "Eigenes Emoji":"Свой эмодзи", "Emoji eintippen":"Введите эмодзи", "Farbe":"Цвет", "Anlegen":"Создать", "Löschen":"Удалить",
+  "Name":"Имя", "Bild":"Картинка", "Eigenes Foto …":"Своё фото …", "Foto entfernen":"Убрать фото", "Foto mit dem Finger verschieben":"Двигайте фото пальцем", "Dieses Bild lässt sich nicht öffnen":"Не удалось открыть это изображение", "Das Foto konnte nicht gespeichert werden":"Не удалось сохранить фото", "Per WhatsApp, Telegram, Nachricht …":"В WhatsApp, Telegram, сообщением …", "Falscher Code":"Неверный код", "Es gibt schon einen Admin":"Администратор уже есть", "Das darf nur der Admin":"Это может только администратор", "Das Admin-Profil braucht eine PIN":"Профилю администратора нужен PIN", "Gib deinem Profil zuerst eine PIN":"Сначала задайте PIN для своего профиля", "Der Titel läuft gerade – bitte erst einen anderen abspielen":"Этот трек сейчас играет – сначала включите другой", "Domik liest gerade die Musik ein – bitte gleich noch einmal":"Domik сейчас читает музыку – попробуйте чуть позже", "Dort liegt schon eine Datei":"Там уже есть файл", "kein anderer Titel übrig":"другого трека не осталось", "Festplatte nicht angeschlossen":"Диск не подключён", "liegt nur in iCloud":"только в iCloud", "Vibrieren beim Tippen":"Вибрация при нажатии", "Kurzes Tippen spüren":"Лёгкий отклик при касании", "Das hat nicht geklappt – bitte noch einmal":"Не получилось – попробуйте ещё раз", "Alles":"Всё", "Bester Treffer":"Лучшее совпадение", "Letzte Suchen":"Недавние запросы", "Lied":"Песня", "Interpret":"Исполнитель", "Mit diesem Filter gibt es keine Musik.":"С этим фильтром музыки нет.", "Favoriten":"Любимые", "Musikdateien":"Музыкальные файлы", "Tags & Cover in Dateien":"Теги и обложки в файлы", "Deine Korrekturen und Cover stehen dann fest in MP3, M4A und FLAC – auch für andere Programme. Der Ton wird nicht verändert.":"Ваши исправления и обложки сохраняются прямо в MP3, M4A и FLAC – их увидят и другие программы. Звук не меняется.", "Die Änderung speichert Domik auf dem Mac.":"Domik сохраняет изменения на Mac.", "Wie deine Lieblinge":"Похоже на любимое", "Lernt aus deinen Herzen und schlägt Ähnliches vor":"Учится на ваших сердечках и предлагает похожее", "Das könnte dir gefallen":"Вам может понравиться", "Endlos weiterhören":"Слушать без остановки", "♥ Gemerkt – die Vorschläge lernen dazu":"♥ Запомнили – подборка учится", "Ähnlich wie Lieblinge":"Похоже на любимое", "Akzentfarbe":"Цвет акцента", "Blau":"Синий", "Grün":"Зелёный", "Bernstein":"Янтарный", "Orange":"Оранжевый", "Rot":"Красный", "Pink":"Розовый", "Violett":"Фиолетовый", "Türkis":"Бирюзовый", "Titel, Interpret … oder „ruhige Musik zum Kochen“":"Трек, исполнитель … или «спокойное»", "Keine doppelten Titel":"Дубликатов нет", "Terminal dunkel":"Терминал тёмный", "Terminal hell":"Терминал светлый", "Terminal – wie Fixora, dunkel":"Терминал – как Fixora, тёмное", "Terminal – wie Fixora, hell":"Терминал – как Fixora, светлое", "Domik (neu)":"Домик (новое)", "Welle":"Волна", "Glas":"Стекло", "Nacht":"Ночь", "Domik – warm wie Papier, mit Schallplatte":"Домик – тёплое, как бумага, с пластинкой", "Welle – dunkel und knallig":"Волна – тёмное и яркое", "Glas – hell und edel":"Стекло – светлое и элегантное", "Nacht – schwarz mit Neon-Akzent":"Ночь – чёрное с неоновым акцентом", "Name des Titels":"Название", "Was ist neu":"Что нового", "Änderungen der letzten Updates":"Изменения последних обновлений", "Schließen":"Закрыть", "Super!":"Отлично!", "z. B. Papa":"напр. Папа", "PIN (4–8 Ziffern)":"PIN (4–8 цифр)", "Ohne PIN":"Без PIN", "•••• – leer lassen = unverändert":"•••• – оставьте пустым, чтобы не менять", "PIN entfernen":"Убрать PIN", "Versteckt":"Скрытый", "Nicht in der Profil-Liste – öffnen über „Verstecktes Profil …“":"Не виден в списке – открыть через «Скрытый профиль …»", "Verstecktes Profil …":"Скрытый профиль …", "🔐 Verstecktes Profil …":"🔐 Скрытый профиль …", "Verstecktes Profil öffnen":"Открыть скрытый профиль", "Name des Profils":"Имя профиля", "PIN":"PIN", "Öffnen":"Открыть", "Falsche PIN":"Неверный PIN", "Name oder PIN falsch":"Неверное имя или PIN", "Zu viele Versuche – bitte eine Minute warten":"Слишком много попыток – подождите минуту", "Die PIN muss aus 4 bis 8 Ziffern bestehen":"PIN должен состоять из 4–8 цифр", "Ein verstecktes Profil braucht eine PIN":"Скрытому профилю нужен PIN", "Mindestens ein Profil muss ohne PIN bleiben":"Хотя бы один профиль должен остаться без PIN", "Für dieses Profil ist die PIN nötig":"Для этого профиля нужен PIN", "Versteckt – öffnen über „Verstecktes Profil …“":"Скрыт – открыть через «Скрытый профиль …»", "Kasachstan":"Казахстан", "Kasachstan – Himmelblau und Gold, Sonne und Adler":"Казахстан – небесно-голубой и золото, солнце и орёл", "Meine Welle in Blau-Gold":"Моя волна в сине-золотом", "Farben der kasachischen Flagge":"Цвета флага Казахстана", "Design: Kasachstan":"Оформление: Казахстан", "Eigenes Emoji":"Свой эмодзи", "Emoji eintippen":"Введите эмодзи", "Farbe":"Цвет", "Anlegen":"Создать", "Löschen":"Удалить",
   "Jedes Profil hat eigene Lieblingssongs, Playlists und Vorschläge.":"У каждого профиля свои любимые песни, плейлисты и рекомендации.",
   "Schlaf-Timer":"Таймер сна", "Timer ausschalten":"Выключить таймер", "Am Ende des Titels":"В конце трека", "Titelende":"Конец трека",
   "Wiedergabe auf":"Воспроизведение на", "Dieses Gerät":"Это устройство", "Mac mini (Lautsprecher)":"Mac mini (динамики)", "Mac mini – nur auf dem Mac verfügbar":"Mac mini — доступно только на Mac",
@@ -1470,6 +1481,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.74", ["Eigenes Foto fürs Profil und eine schönere Profilauswahl", "Своё фото для профиля и более красивый экран выбора профиля"]],
   ["2.73", ["Neues Profil lässt sich jetzt direkt bei „Wer hört?“ anlegen, die Profilauswahl passt auch aufs iPad", "Новый профиль можно создать прямо на экране выбора, и этот экран теперь подходит для iPad"]],
   ["2.72", ["„Weiterempfehlen“ gibt es jetzt auch in den Einstellungen", "Кнопка «Рекомендовать» теперь есть и в настройках"]],
   ["2.71", ["„Kaffee spendieren“ zeigt jetzt zuerst, wer hinter Domik steckt", "Кнопка «Угостить кофе» теперь сначала рассказывает, кто создал Domik"]],
@@ -1573,6 +1585,8 @@ function setUser(u) {
   if (u.profile && load("profile") !== u.profile) store("profile", u.profile);
   FAV = new Set(S.user.favorites); DIS = new Set(me.dislikes || []);
 }
+/* Inhalt vom Profilbild: eigenes Foto, sonst Emoji (auch wenn das Foto nicht lädt) */
+const avaIn = p => p.photo ? `<img src="/api/profile/photo/${esc(p.photo)}" alt="" data-e="${esc(p.emoji)}" onerror="this.replaceWith(this.dataset.e)">` : esc(p.emoji);
 /* Darf dieses Profil die Bibliothek und den Mac verwalten? Der Mac prüft das selbst noch einmal. */
 const boss = () => S.user.admin || !S.user.hasAdmin;
 const BOSS_VIEWS = ["cleanup", "trash", "enrich", "remoteAccess", "alarm", "browse"];
@@ -1605,7 +1619,7 @@ function backBtn(right = "") {
 }
 function headTitle(t, extra = "") {
   const me = meProfile();
-  return `<div class="topbar"><button class="avatar" data-act="profiles" style="--h:${me.color}" aria-label="Profil wechseln">${me.emoji}</button><div class="tools">${extra}<button class="iconbtn glass" data-act="rescan" aria-label="Aktualisieren">${I.refresh}</button><button class="iconbtn glass" data-act="settings" aria-label="Einstellungen">${I.gear}</button></div></div><h1>${esc(t)}</h1>`;
+  return `<div class="topbar"><button class="avatar" data-act="profiles" style="--h:${me.color}" aria-label="Profil wechseln">${avaIn(me)}</button><div class="tools">${extra}<button class="iconbtn glass" data-act="rescan" aria-label="Aktualisieren">${I.refresh}</button><button class="iconbtn glass" data-act="settings" aria-label="Einstellungen">${I.gear}</button></div></div><h1>${esc(t)}</h1>`;
 }
 const sortBtn = kind => `<button class="iconbtn glass" data-act="sortMenu" data-kind="${kind}" aria-label="Sortieren">${I.sort}</button>`;
 
@@ -1919,7 +1933,7 @@ function vHome() {
   if (favN) mixes += `<button class="mix" style="--h:320" data-act="mix" data-kind="fav">${I.heartF}<div><b>Lieblings-Mix</b><span>${plural(favN, "Lieblingssong", "Lieblingssongs")}</span></div></button>`;
   gs.forEach(g => mixes += `<button class="mix" style="--h:${hue(g.name)}" data-act="mix" data-kind="genre" data-genre="${esc(g.name)}">${I.tag}<div><b>${esc(g.name)}-Mix</b><span>${plural(g.tracks.length, "Titel", "Titel")}</span></div></button>`);
   const me = meProfile();
-  let h = `<div class="topbar"><button class="avatar" data-act="profiles" style="--h:${me.color}" aria-label="Profil wechseln">${me.emoji}</button><div class="tools"><button class="iconbtn glass" data-act="rescan" aria-label="Aktualisieren">${I.refresh}</button><button class="iconbtn glass" data-act="settings" aria-label="Einstellungen">${I.gear}</button></div></div>`;
+  let h = `<div class="topbar"><button class="avatar" data-act="profiles" style="--h:${me.color}" aria-label="Profil wechseln">${avaIn(me)}</button><div class="tools"><button class="iconbtn glass" data-act="rescan" aria-label="Aktualisieren">${I.refresh}</button><button class="iconbtn glass" data-act="settings" aria-label="Einstellungen">${I.gear}</button></div></div>`;
   if (theme() === "domik" || isTerm()) { const hr = new Date().getHours(), ru = isRu(), nm = esc(me.name || "");
     const g = ru ? (hr < 5 ? "Доброй ночи" : hr < 12 ? "Доброе утро" : hr < 18 ? "Добрый день" : "Добрый вечер") : (hr < 5 ? "Gute Nacht" : hr < 12 ? "Guten Morgen" : hr < 18 ? "Guten Tag" : "Guten Abend");
     h += isTerm() ? `<div class="dgreet" translate="no"><div class="dtitle">${g}</div><small>${new Date().toLocaleDateString(ru ? "ru-RU" : "de-DE", {weekday:"long", day:"numeric", month:"long"})}${nm ? " · " + nm : ""}</small></div>` : `<div class="dgreet" translate="no"><small>${g}${nm ? ", " + nm : ""}</small><div class="dtitle">${ru ? "Что <em>сегодня</em><br>слушаем?" : "Was hören<br>wir <em>heute</em>?"}</div></div>`; }
@@ -2272,7 +2286,7 @@ function vSettings() {
     ${boss() ? `<h2>Zugang</h2><div class="list">
     <button class="li" data-act="openRemote"><span class="ico" style="--h:210">${I.share}</span><div class="meta"><div class="a">Zugang von unterwegs</div><div class="b">Tailscale, Adressen und Passwort</div></div><span class="chev">${I.chev}</span></button></div>` : ""}
     <h2>Profil</h2><div class="list">
-    <button class="li" data-act="profiles"><span class="avatar" style="--h:${meProfile().color};width:34px;height:34px;font-size:18px">${meProfile().emoji}</span><div class="meta"><div class="a">${esc(meProfile().name)}</div><div class="b">${plural((S.user.profiles || []).length, "Profil", "Profile")} · tippen zum Wechseln</div></div><span class="chev">${I.chev}</span></button>
+    <button class="li" data-act="profiles"><span class="avatar" style="--h:${meProfile().color};width:34px;height:34px;font-size:18px">${avaIn(meProfile())}</span><div class="meta"><div class="a">${esc(meProfile().name)}</div><div class="b">${plural((S.user.profiles || []).length, "Profil", "Profile")} · tippen zum Wechseln</div></div><span class="chev">${I.chev}</span></button>
     ${S.user.admin ? `<div class="li"><span class="ico" style="--h:45">${I.check}</span><div class="meta"><div class="a">${isRu() ? "Вы администратор" : "Du bist Admin"}</div><div class="b">${isRu() ? "Только вы управляете медиатекой и Mac" : "Nur du kannst die Bibliothek und den Mac verwalten"}</div></div></div>`
       : !S.user.hasAdmin ? `<button class="li" data-act="becomeAdmin"><span class="ico" style="--h:45">${I.check}</span><div class="meta"><div class="a">${isRu() ? "Стать администратором" : "Admin werden"}</div><div class="b">${isRu() ? "Пока администратора нет, всем можно всё. Код – в Терминале на Mac" : "Ohne Admin dürfen alle alles. Der Code steht im Terminal am Mac"}</div></div><span class="chev">${I.chev}</span></button>` : ""}
     ${boss() ? `<button class="li" data-act="openAlarm"><span class="ico" style="--h:30">${I.alarm}</span><div class="meta"><div class="a">Wecker</div><div class="b">Mit Musik vom Mac aufwachen</div></div><span class="chev">${I.chev}</span></button>` : ""}</div>
@@ -2590,7 +2604,7 @@ function askPin(title, cb, withName) {
 }
 async function pickProfile(p) {
   if (!p.locked || ptoks()[p.id] && p.id === S.user.profile) return switchProfile(p.id);
-  askPin(`${p.emoji} ${p.name}`, async pin => { const r = await api("/api/profile/unlock", {id:p.id, pin}); if (r.error) return r;
+  askPin(`${p.photo ? "" : p.emoji + " "}${p.name}`, async pin => { const r = await api("/api/profile/unlock", {id:p.id, pin}); if (r.error) return r;
     setPtok(r.id, r.token); closeMenu(); switchProfile(r.id); });
 }
 function openHiddenProfile() {
@@ -2599,7 +2613,7 @@ function openHiddenProfile() {
 }
 function profileMenu() {
   const ps = S.user.profiles || [];
-  const items = ps.map(p => ({icon:`<span style="font-size:20px;width:21px;text-align:center">${p.emoji}</span>`, label:p.name + (p.locked ? " 🔒" : ""), check:p.id === S.user.profile, fn:() => pickProfile(p)}));
+  const items = ps.map(p => ({icon:p.photo ? `<span class="avatar" style="--h:${p.color};width:26px;height:26px;margin:0 -2px;font-size:16px">${avaIn(p)}</span>` : `<span style="font-size:20px;width:21px;text-align:center">${p.emoji}</span>`, label:p.name + (p.locked ? " 🔒" : ""), check:p.id === S.user.profile, fn:() => pickProfile(p)}));
   items.push({icon:I.plus, label:"Neues Profil …", fn:() => editProfile(null)});
   items.push({icon:I.pencil, label:"Dieses Profil bearbeiten …", fn:() => editProfile(meProfile())});
   items.push({icon:`<span style="font-size:18px;width:21px;text-align:center">🔐</span>`, label:"Verstecktes Profil …", fn:openHiddenProfile});
@@ -2615,12 +2629,13 @@ async function switchProfile(pid) {
     Object.keys(S.stacks).forEach(k => { const i = S.stacks[k].findIndex(x => BOSS_VIEWS.includes(x.v)); if (i > 0) S.stacks[k].length = i; });
     render();
   }
-  const p = meProfile(); toast(`${p.emoji} Hallo ${p.name}!`, 1600);
+  const p = meProfile(); toast(`${p.photo ? "👋" : p.emoji} Hallo ${p.name}!`, 1600);
 }
 function editProfile(p) {
   const isNew = !p; p = p || {name:"", emoji:"🙂", color:200};
   let emoji = p.emoji, color = p.color;
   const o = openMenu("", [{html:`<div class="eqp form pform"><div class="eqh"><b>${isNew ? "Neues Profil" : "Profil bearbeiten"}</b></div>
+    <div class="pfpic"><span class="avw" id="pfW" style="--h:${color}"><span class="avatar" id="pfAv"></span></span><div class="pfb"><button class="chip" id="pfPick">${I.camera}Eigenes Foto …</button><button class="chip" id="pfNoPic" hidden>Foto entfernen</button><input type="range" id="pfZoom" min="1" max="4" step="0.01" value="1" hidden aria-label="Zoom"><div class="sub" id="pfHint" hidden>Foto mit dem Finger verschieben</div></div></div>
     <label>Name</label><input id="pfName" maxlength="30" value="${esc(p.name)}" placeholder="z. B. Papa">
     <label>Bild</label><div class="days emogrid" id="pfEmo">${(EMOJIS.includes(emoji) ? EMOJIS : [emoji, ...EMOJIS]).map(e => `<button class="chip ${e === emoji ? "on" : ""}" data-e="${e}" style="font-size:20px;min-width:46px">${e}</button>`).join("")}</div>
     <label>Eigenes Emoji</label><input id="pfEmoIn" maxlength="16" placeholder="Emoji eintippen" autocomplete="off" style="font-size:18px;padding:10px 14px">
@@ -2630,6 +2645,31 @@ function editProfile(p) {
     <button class="li" id="pfHid" style="padding:8px 2px"><div class="meta"><div class="a">Versteckt</div><div class="b">Nicht in der Profil-Liste – öffnen über „Verstecktes Profil …“</div></div><span class="switch ${p.hidden ? "on" : ""}"></span></button>
     <div class="sub" id="pfErr" style="color:#ff453a;min-height:16px"></div>
     <div class="btns">${!isNew ? `<button class="btn" id="pfDel" style="color:#ff453a">Löschen</button>` : ""}<button class="btn solid" id="pfOk">${isNew ? "Anlegen" : "Speichern"}</button></div></div>`}]);
+  // eigenes Foto: aussuchen, verschieben, vergrößern – zugeschnitten wird auf dem Gerät
+  let ph = null, noPic = false; const $o = q => o.querySelector(q), av = $o("#pfAv");
+  const drawPh = (cv, n) => { const s = Math.max(n / ph.i.naturalWidth, n / ph.i.naturalHeight) * ph.z, w = ph.i.naturalWidth * s, h = ph.i.naturalHeight * s;
+    const mx = (w / n - 1) / 2, my = (h / n - 1) / 2; ph.x = Math.max(-mx, Math.min(mx, ph.x)); ph.y = Math.max(-my, Math.min(my, ph.y));
+    cv.width = cv.height = n; const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, n, n); g.drawImage(ph.i, (n - w) / 2 + ph.x * n, (n - h) / 2 + ph.y * n, w, h); };
+  const showAv = () => {
+    $o("#pfW").style.setProperty("--h", color);
+    const old = !ph && !noPic && p.photo;
+    if (ph) { if (!av.querySelector("canvas")) av.innerHTML = "<canvas></canvas>"; drawPh(av.firstChild, 320); } else av.innerHTML = old ? avaIn(p) : esc(emoji);
+    $o("#pfNoPic").hidden = !(ph || old); $o("#pfZoom").hidden = $o("#pfHint").hidden = !ph;
+  };
+  $o("#pfPick").onclick = () => { const f = document.createElement("input"); f.type = "file"; f.accept = "image/*"; f.id = "pfFile"; f.style.display = "none"; f.addEventListener("click", e => e.stopPropagation()); document.body.appendChild(f);   // nicht ins Fenster hängen: der Klick würde es schließen
+    f.onchange = () => { const x = f.files[0]; f.remove(); if (!x) return; const i = new Image(), u = URL.createObjectURL(x);
+      i.onload = () => { ph = {i, z:1, x:0, y:i.naturalHeight > i.naturalWidth ? .12 : 0}; noPic = false; $o("#pfZoom").value = 1; showAv(); };
+      i.onerror = () => { URL.revokeObjectURL(u); toast("Dieses Bild lässt sich nicht öffnen", 2600); }; i.src = u; };
+    f.click(); };
+  $o("#pfNoPic").onclick = () => { ph = null; noPic = true; showAv(); };
+  $o("#pfZoom").oninput = e => { if (ph) { ph.z = +e.target.value; showAv(); } };
+  let dr = null;
+  av.addEventListener("pointerdown", e => { if (!ph) return; e.stopPropagation(); dr = [e.clientX, e.clientY]; try { av.setPointerCapture(e.pointerId); } catch (x) {} });
+  av.addEventListener("pointermove", e => { if (!ph || !dr) return; e.preventDefault(); const n = av.clientWidth; ph.x += (e.clientX - dr[0]) / n; ph.y += (e.clientY - dr[1]) / n; dr = [e.clientX, e.clientY]; showAv(); });
+  ["pointerup", "pointercancel"].forEach(t => av.addEventListener(t, () => dr = null));
+  ["touchstart", "touchmove"].forEach(t => av.addEventListener(t, e => { if (ph) e.stopPropagation(); }, {passive:true}));
+  showAv();
+  ["#pfEmo", "#pfEmoIn", "#pfCol"].forEach(q => ["click", "input"].forEach(t => $o(q).addEventListener(t, () => setTimeout(showAv, 0))));
   o.querySelector("#pfEmo").onclick = e => { const b = e.target.closest("[data-e]"); if (!b) return; emoji = b.dataset.e; o.querySelectorAll("#pfEmo .chip").forEach(c => c.classList.toggle("on", c === b)); };
   o.querySelector("#pfEmoIn").oninput = e => { const g = firstGrapheme(e.target.value); if (!g || /^[\p{L}\p{N}\s]$/u.test(g)) return;
     emoji = g; const box = o.querySelector("#pfEmo"); let b = [...box.children].find(c => c.dataset.e === g);
@@ -2647,6 +2687,7 @@ function editProfile(p) {
     if (hidden && !pin && !(p.locked && !pinOff)) return err("Ein verstecktes Profil braucht eine PIN");
     const body = {name, emoji, color, hidden};
     if (pin) body.pin = pin; else if (pinOff) body.pin = "";
+    if (ph) { const cv = document.createElement("canvas"); drawPh(cv, 512); body.photo = cv.toDataURL("image/jpeg", .88); } else if (noPic && p.photo) body.photo = "";
     const r = isNew ? await api("/api/profile/create", body) : await api("/api/profile/update", Object.assign({id:p.id}, body));
     if (!r || r.error) return err((r && r.error) || "Fehler");
     closeMenu(); if (r.token) setPtok(r.id, r.token);
@@ -2658,7 +2699,7 @@ function editProfile(p) {
 }
 function vWho() {
   return `<div class="who fade"><h1 style="margin:0">Wer hört?</h1><div class="sub">Jedes Profil hat eigene Lieblingssongs, Playlists und Vorschläge.</div>
-    <div class="grid2">${(S.user.profiles || []).map(p => `<button class="pf" data-pick="${p.id}"><span class="avatar" style="--h:${p.color}">${p.emoji}</span>${esc(p.name)}${p.locked ? " 🔒" : ""}</button>`).join("")}</div>
+    <div class="grid2">${(S.user.profiles || []).map(p => `<button class="pf" data-pick="${p.id}"><span class="avw" style="--h:${p.color}"><span class="avatar">${avaIn(p)}</span>${p.locked ? `<i class="lk" aria-label="PIN">${I.lock}</i>` : ""}</span><span class="pn" translate="no">${esc(p.name)}</span></button>`).join("")}</div>
     <div class="whob"><button class="btn solid" data-act="newProfile">${I.plus}Neues Profil …</button><button class="btn" data-act="hiddenProfile">🔐 Verstecktes Profil …</button></div></div>`;
 }
 
