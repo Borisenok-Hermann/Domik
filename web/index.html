@@ -421,6 +421,9 @@ input[type=range]::-moz-range-thumb{width:7px;height:7px;border:0;background:tra
 .menu{width:min(100% - 16px,460px);margin:0 8px calc(var(--safe-b) + 8px);border-radius:26px;padding:8px;transform:translateY(30px);transition:transform .3s cubic-bezier(.2,.9,.25,1.1);max-height:80vh;overflow:auto;
   background:rgba(34,34,42,.82)}
 .overlay.show .menu{transform:none}
+/* Fenster mit Textfeldern gehen oben auf: So muss iOS beim Öffnen der Tastatur nichts verschieben und der Cursor bleibt im Feld */
+.overlay.typing{align-items:flex-start}
+.overlay.typing .menu{transform:none!important;transition:none!important;margin:calc(var(--safe-t) + 10px) 8px 0;max-height:calc(var(--vvh,100dvh) - var(--safe-t) - 24px)}
 .menu .mh{display:flex;align-items:center;gap:12px;padding:8px 10px 12px;border-bottom:1px solid var(--line);margin-bottom:4px}
 .menu .mh .art{width:48px;flex:0 0 48px;border-radius:8px;box-shadow:none}
 .menu .mh .art .ph{font-size:15px;padding:0;justify-content:center;align-items:center}
@@ -1322,7 +1325,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const COFFEE = "https://buymeacoffee.com/borisenok";
-const VERSION = "2.77";
+const VERSION = "2.78";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1590,6 +1593,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.78", ["Beim Schreiben steht der Cursor wieder im Textfeld, Fenster mit Eingabe öffnen sich jetzt oben", "Курсор при вводе снова стоит в поле, окна с вводом теперь открываются сверху"]],
   ["2.77", ["Hinweis auf der Startseite, wie viele Titel wann dazugekommen sind; „Zuletzt hinzugefügt“ zeigt alle Titel nach Tagen", "На главной видно, сколько треков и когда добавлено; «Недавно добавлено» показывает треки по дням"]],
   ["2.76", ["Eigenes Layout fürs iPad: Seitenleiste, volle Startseite, ähnliche Titel unter Alben und Warteschlange neben dem Player. „Als Nächstes“ öffnet sich wieder", "Отдельный вид для iPad: боковое меню, насыщенная главная, похожие треки под альбомом и очередь рядом с плеером. Кнопка «Далее» снова работает"]],
   ["2.75", ["Zoom-Regler beim Profilfoto sitzt richtig, Regler im Wecker sind besser zu sehen", "Ползунок масштаба фото профиля стоит ровно, ползунки в будильнике лучше видны"]],
@@ -2519,10 +2523,28 @@ function openMenu(head, items, title) {
     if (b) { const it = items[+b.dataset.mi]; closeMenu(); it.fn && it.fn(); return; }
     if (ev.target.isConnected && !ev.target.closest(".menu")) closeMenu();
   });
+  if (o.querySelector(TYPABLE)) o.classList.add("typing");
   document.body.appendChild(o);
   requestAnimationFrame(() => o.classList.add("show"));
   return o;
 }
+/* Tastatur: sichtbare Höhe merken, das aktive Feld im Fenster sichtbar halten und den Cursor neu zeichnen lassen */
+const TYPABLE = 'input:not([type=range]):not([type=file]):not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=color]),textarea';
+let kbT = 0;
+function fitTyping() {
+  const vv = window.visualViewport; if (!vv) return;
+  document.documentElement.style.setProperty("--vvh", Math.round(vv.height) + "px");
+  clearTimeout(kbT); kbT = setTimeout(() => {
+    const el = document.activeElement, menu = el && el.matches(TYPABLE) && el.closest(".overlay.typing .menu"); if (!menu) return;
+    const r = el.getBoundingClientRect(), m = menu.getBoundingClientRect();
+    if (r.bottom > m.bottom - 14) menu.scrollTop += r.bottom - m.bottom + 60; else if (r.top < m.top + 30) menu.scrollTop -= m.top + 40 - r.top;
+    if (el.composing) return;
+    try { const a = el.selectionStart, b = el.selectionEnd; if (a === null) return; const n = el.value.length; if (!n) return; el.setSelectionRange(a ? 0 : n, a ? 0 : n); requestAnimationFrame(() => el.setSelectionRange(a, b)); } catch (e) {}
+  }, 120);
+}
+if (window.visualViewport) { visualViewport.addEventListener("resize", fitTyping); fitTyping(); }
+document.addEventListener("focusin", e => { if (e.target.matches && e.target.matches(TYPABLE) && e.target.closest(".overlay.typing")) fitTyping(); });
+document.addEventListener("compositionstart", e => { e.target.composing = true; }); document.addEventListener("compositionend", e => { e.target.composing = false; });
 const menuHead = (art, a, b) => `<div class="mh">${art}<div class="meta" translate="no"><div class="a">${esc(a)}</div><div class="b">${esc(b)}</div></div></div>`;
 function askText(title, value, cb, okLabel = "Speichern") {
   const o = openMenu("", [{html:`<div style="padding:8px 8px 2px"><div style="font-weight:700;font-size:17px;margin:4px 4px 2px">${esc(title)}</div>
