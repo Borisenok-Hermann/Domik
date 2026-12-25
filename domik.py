@@ -43,7 +43,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "Domik"
-VERSION = "2.76"
+VERSION = "2.77"
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = os.path.join(HERE, "web")
 
@@ -498,6 +498,41 @@ class Library:
                 out.append((full, fn, stub))
         return out
 
+    def first_seen(self, found):
+        """Merkt sich, wann ein Titel zum ersten Mal da war. found: id -> (Dateidatum, Größe, Erstellzeit)
+
+        Beim allerersten Mal gilt das Dateidatum. Danach zählt der Tag, an dem Domik den Titel entdeckt,
+        denn kopierte Dateien behalten auf dem Mac ihr altes Datum. Verschobene Dateien behalten ihr Datum."""
+        path = os.path.join(DATA_DIR, "hinzugefuegt.json")
+        try:
+            with open(path, encoding="utf-8") as fh:
+                known = json.load(fh)
+        except Exception:
+            known = {}
+        first, now = not known, int(time.time())
+        gone = {}
+        for tid, v in known.items():
+            if tid not in found and v[1]:
+                gone.setdefault((v[1], v[2]), []).append(tid)
+        out = dict(known)
+        for tid, (added, size, birth) in found.items():
+            if tid in known:
+                when = known[tid][0] or added
+            elif first:
+                when = added
+            else:
+                old = gone.get((size, birth)) if size else None
+                when = out.pop(old.pop())[0] if old else now
+            out[tid] = [when, size, birth]
+        if out != known:
+            try:
+                with open(path + ".tmp", "w", encoding="utf-8") as fh:
+                    json.dump(out, fh)
+                os.replace(path + ".tmp", path)
+            except OSError:
+                pass
+        return {tid: out[tid][0] for tid in found}
+
     def scan(self):
         if self.scanning:
             return
@@ -525,20 +560,22 @@ class Library:
             tracks = []
             albums = {}
             new_cache = {}
+            found = {}
             for mroot in mroots:
                 for full, fn, stub in self._walk(mroot, AUDIO_EXT):
                     rel = os.path.relpath(full, self.root)
                     tid = short_id("m:" + rel)
                     cloud = stub
                     tags = {}
-                    added = 0
+                    added = size = birth = 0
                     if not stub:
                         try:
                             st = os.stat(full)
                         except OSError:
                             continue
                         cloud = is_cloud_only(full, st)
-                        added = int(getattr(st, "st_birthtime", 0) or st.st_mtime)
+                        added = birth = int(getattr(st, "st_birthtime", 0) or st.st_mtime)
+                        size = st.st_size
                         if WRITER:
                             added = WRITER.d["added"].get(tid, added)
                         ck = "v2|%s|%d|%d" % (rel, st.st_size, int(st.st_mtime))
@@ -549,6 +586,7 @@ class Library:
                         if not cloud:
                             new_cache[ck] = tags
                             keys[tid] = ck
+                    found[tid] = (added, size, birth)
                     tags = fix_tags(tags)
                     ov = USER.data["overrides"].get(tid) if USER else None
                     if ov:                                   # eigene Korrekturen aus dem Tag-Editor
@@ -605,6 +643,12 @@ class Library:
                     a["cover"] = a["id"] in covers
                     g = a.pop("_genres", {})
                     a["genre"] = max(g, key=g.get) if g else ""
+            dates = self.first_seen(found)
+            for t in tracks:
+                t["added"] = dates[t["id"]]
+            tdates = {t["id"]: t["added"] for t in tracks}
+            for a in albums.values():
+                a["added"] = max([tdates[i] for i in a["tracks"]] or [0])
             with self.lock:
                 self.files, self.covers, self.keys = files, covers, keys
                 Handler.cover_cache.clear()
