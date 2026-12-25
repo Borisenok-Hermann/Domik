@@ -141,6 +141,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .sheet.spoken .ctrls .small svg{opacity:.85}
 .who{min-height:80vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center}
 .who .grid2{display:grid;grid-template-columns:repeat(2,minmax(120px,150px));gap:22px;margin-top:20px}
+.whob{display:flex;flex-direction:column;gap:10px;margin-top:26px;width:min(300px,82vw)}.whob .btn{flex:0 0 auto;width:100%;white-space:nowrap}
+@media (min-width:700px){.who .grid2{display:flex;flex-wrap:wrap;justify-content:center;gap:28px;max-width:760px}.who .grid2 .pf{width:150px}}
 .who .pf{display:flex;flex-direction:column;align-items:center;gap:10px;font-size:17px;font-weight:650}
 .who .pf .avatar{width:110px;height:110px;font-size:54px;border-radius:28px}
 .badge-s{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;padding:2px 7px;border-radius:8px;background:rgba(255,255,255,.12);color:var(--dim);margin-left:6px;vertical-align:1px}
@@ -1201,7 +1203,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const COFFEE = "https://buymeacoffee.com/borisenok";
-const VERSION = "2.72";
+const VERSION = "2.73";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1468,6 +1470,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.73", ["Neues Profil lässt sich jetzt direkt bei „Wer hört?“ anlegen, die Profilauswahl passt auch aufs iPad", "Новый профиль можно создать прямо на экране выбора, и этот экран теперь подходит для iPad"]],
   ["2.72", ["„Weiterempfehlen“ gibt es jetzt auch in den Einstellungen", "Кнопка «Рекомендовать» теперь есть и в настройках"]],
   ["2.71", ["„Kaffee spendieren“ zeigt jetzt zuerst, wer hinter Domik steckt", "Кнопка «Угостить кофе» теперь сначала рассказывает, кто создал Domik"]],
   ["2.70", ["„Kaffee spendieren“ führt jetzt zu Buy Me a Coffee", "Кнопка «Угостить кофе» теперь ведёт на Buy Me a Coffee"]],
@@ -2656,7 +2659,7 @@ function editProfile(p) {
 function vWho() {
   return `<div class="who fade"><h1 style="margin:0">Wer hört?</h1><div class="sub">Jedes Profil hat eigene Lieblingssongs, Playlists und Vorschläge.</div>
     <div class="grid2">${(S.user.profiles || []).map(p => `<button class="pf" data-pick="${p.id}"><span class="avatar" style="--h:${p.color}">${p.emoji}</span>${esc(p.name)}${p.locked ? " 🔒" : ""}</button>`).join("")}</div>
-    <button class="btn" data-act="hiddenProfile" style="margin-top:16px">🔐 Verstecktes Profil …</button></div>`;
+    <div class="whob"><button class="btn solid" data-act="newProfile">${I.plus}Neues Profil …</button><button class="btn" data-act="hiddenProfile">🔐 Verstecktes Profil …</button></div></div>`;
 }
 
 /* ================= Großschrift ================= */
@@ -3863,6 +3866,7 @@ document.addEventListener("click", async ev => {
     case "changelog": showChangelog(null); break;
     case "likeWave": S.waveCfg = {char:"like", mood:"", act:""}; store("wave", S.waveCfg); startWave(); break;
     case "likeRow": { const on = !FAV.has(el.dataset.id); toggleFavQuiet(el.dataset.id); el.classList.toggle("on", on); el.innerHTML = on ? I.heartF : I.heart; break; }
+    case "newProfile": editProfile(null); break;
     case "hiddenProfile": openHiddenProfile(); break;
     case "tacc": taccMenu(); break;
     case "toggleKzWave": store("kzwave", !load("kzwave")); WAVE.cur = null; render(); break;
