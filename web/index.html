@@ -1023,6 +1023,101 @@ html.terminal input[type=range]::-moz-range-track{border-radius:0;background:var
 .tacc button.on{border-color:var(--k);color:var(--text);box-shadow:0 0 0 1px var(--k)}
 /* Punktmatrix-Equalizer im Tempo des Titels */
 html.terminal .teq{display:block;width:100%;height:48px;margin-top:14px;flex:none}
+
+/* ================= Breite Bildschirme: iPad und Computer (Klassen wide/side setzt das Skript) ================= */
+.hell:not(.terminal) .mood,.hell:not(.terminal) .mix,.hell:not(.terminal) .suggest,.hell:not(.terminal) .mtile,.hell:not(.terminal) .gtile{color:#fff}
+.mix svg{flex:none}html.wide.t-domik .topduo .wsub,html.wide.terminal .topduo .wsub{white-space:normal;overflow:visible}
+#queue.queue{position:absolute;transform:none!important;translate:0 0;transition:translate .35s cubic-bezier(.2,.9,.25,1),visibility .35s!important}#queue.queue:not(.open){translate:0 108%;visibility:hidden}#sheet .queue{background:rgba(28,22,20,.97)!important;border:0!important;color:#fff}   /* .glass setzt sonst relative und schiebt die Liste aus dem Bild */
+#side,#miniPrev,#miniQ{display:none}
+html.wide main{padding-left:28px;padding-right:28px}
+html.wide .row,html.wide .mixes{margin:0 -28px;padding-left:28px;padding-right:28px;scroll-padding:0 28px}
+html.wide .moodrow{flex-wrap:wrap;overflow:visible;margin:0;padding:2px 0 8px}
+html.wide .row>.tile{flex-basis:164px}
+html.wide .mixes{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));overflow:visible;margin:0;padding:4px 0 8px}
+html.wide .mix{flex:none;width:100%;aspect-ratio:1.45}
+html.wide .cols2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:22px}
+html.wide .cols2 .li:nth-child(2)::before{display:none}
+html.wide .cols2>*{min-width:0}
+html.wide .pair{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:20px}
+html.wide .pair>div{min-width:0}html.wide .pair>div:first-child:has(.tile:only-child){min-width:230px}
+html.wide .pair .row{margin:0;padding-left:0;padding-right:0;scroll-padding:0}
+html.wide .pair>div:first-child .row{overflow:visible}
+html.wide .topduo{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:18px;align-items:stretch;margin-bottom:6px}
+html.wide .topduo>*{min-width:0}
+html.wide .topduo .wavehero{margin:0;height:auto;min-height:264px;border-radius:32px}
+html.wide:not(.t-domik):not(.terminal) .topduo .wavehero{min-height:312px}
+html.terminal.wide .topduo .wavehero{border-radius:3px;min-height:318px}
+.fy{display:flex;flex-direction:column;gap:8px;justify-content:space-between}
+.fyr{flex:1;display:flex;align-items:center;gap:14px;width:100%;padding:8px 14px 8px 8px;border-radius:22px;background:rgba(128,128,128,.14);text-align:left;min-height:72px}
+.hell .fyr{background:rgba(255,255,255,.72)}
+html.t-domik .fyr{background:rgba(255,252,245,.75);box-shadow:0 6px 18px rgba(42,26,18,.07)}
+html.terminal .fyr{background:none;border:1px solid var(--edge);border-radius:4px}
+.fyr .gcover{width:64px;flex:0 0 64px;padding:0;border-radius:15px!important;box-shadow:none!important}
+html.terminal .fyr .gcover{border-radius:3px!important}
+.fyr .gcover b,.fyr .gcover small,.fyr .gcover::after{display:none!important}
+.fyr .meta{flex:1;min-width:0}
+.fyr .a{font-size:17px;font-weight:750;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fyr .b{font-size:13px;color:var(--dim);line-height:1.3;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.fyr>svg,.fyr .chev svg{width:16px;height:16px;color:var(--dim2);flex:0 0 16px}
+html.wide.t-domik .dtitle br{display:none}
+html.wide.t-domik .dtitle{font-size:48px}
+html.wide .mgrid{grid-template-columns:repeat(auto-fill,minmax(205px,1fr))}html.wide .mtile,html.wide .gtile{height:138px}
+html.wide .hero .art,html.wide .hero .gcover.big{width:280px;flex:0 0 280px}
+
+/* Querformat: Seitenleiste links, Player-Leiste unten */
+html.side body:has(#dock:not(.hidden)) main{margin:0 0 0 244px;max-width:1500px;padding-bottom:calc(var(--safe-b) + 124px)}
+html.side #tabs{display:none!important}
+html.side .dock:not(.hidden) #side{display:flex}
+html.side .dock{position:static;padding:0}
+html.side .dock::before{left:244px;height:calc(var(--safe-b) + 120px);z-index:19}
+#side{position:fixed;left:0;top:0;bottom:0;width:244px;z-index:21;flex-direction:column;gap:2px;overflow-y:auto;scrollbar-width:none;
+  padding:calc(var(--safe-t) + 20px) 14px calc(var(--safe-b) + 16px);background:color-mix(in srgb,var(--bg) 90%,#808080);border-right:1px solid var(--line)}
+#side::-webkit-scrollbar{display:none}
+html.t-domik #side{background:#eadcc6;border-right-color:rgba(42,26,18,.08)}
+html.terminal #side{background:var(--bg);border-right-color:var(--edge)}
+#side .brand{font-size:26px;font-weight:900;letter-spacing:-.045em;padding:2px 12px 14px;flex:none}
+html.terminal #side .brand{font-family:var(--dot);font-weight:400;letter-spacing:0;color:var(--accent)}
+#side .sh{font-size:12px;font-weight:700;color:var(--dim);padding:18px 12px 6px;flex:none}
+#side .sn{flex:none;display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:8px 12px;border-radius:14px;text-align:left;font-size:16px;font-weight:600;color:var(--text)}
+#side .sn svg{width:21px;height:21px;flex:0 0 21px;color:var(--accent)}
+#side .sn span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#side .sn.on{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
+html.terminal #side .sn{border-radius:4px;font-family:var(--mono);font-size:14px}
+html.hell.terminal #side .sn.on,html.hell.terminal #side .sn svg{color:var(--ainkt)}
+html.side .dock #mini.mini{position:fixed;left:264px;right:20px;bottom:calc(var(--safe-b) + 14px);z-index:20;width:auto!important;max-width:1100px;margin:0 auto;padding:10px 18px 12px 10px;border-radius:24px!important;gap:16px;
+  box-shadow:0 14px 34px rgba(0,0,0,.2)!important}
+html.terminal.side .dock #mini.mini{border-radius:6px!important}
+html.side .mini .art{width:56px;flex:0 0 56px}
+html.side .mini .a{font-size:17px}html.side .mini .b{font-size:14px}
+html.side .mini .iconbtn{width:46px;height:46px}html.side .mini .iconbtn svg{width:27px;height:27px}
+html.side #miniPrev,html.side #miniQ{display:grid;place-items:center}
+html.side #miniQ svg{width:23px;height:23px}
+html.side.t-domik .dgreet{margin-top:0}
+html.ponly,html.ponly body{background:#0a0a0f!important}html.ponly.t-domik,html.ponly.t-domik body{background:#2a1a12!important}
+
+/* Player im Querformat: links Platte und Knöpfe, rechts die Warteschlange */
+html.side #sheet .inner{max-width:none;margin:0;width:calc(100% - 430px);padding-left:max(40px,calc(50% - 215px - 290px));padding-right:max(40px,calc(50% - 215px - 290px))}
+html.side #sheet .big .art{max-width:min(100%,46vh)}
+html.side.t-domik #sheet .big .art{width:52%;max-width:min(52%,30vh)}
+html.side.terminal #sheet .big .art{max-width:min(88%,40vh)}
+html.side #pQueueBtn,html.side #queue [data-q=close]{display:none}
+html.side #sheet #queue.queue{translate:0 0;visibility:inherit;transition:none!important}
+html.side #sheet .queue{inset:calc(var(--safe-t) + 20px) 20px calc(var(--safe-b) + 20px) auto;width:400px;max-height:none;border-radius:28px;padding:16px;scrollbar-width:none;color:#fff;
+  background:rgba(255,255,255,.09)!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.side #sheet .queue::before,html.side #sheet .queue::after{display:none}
+html #sheet .queue .qrow,html #sheet .queue h3,html #sheet .queue .meta .a{color:#fff;background:none}
+html #sheet .queue .meta .a{font-size:15px;font-weight:600;letter-spacing:-.01em;line-height:1.3}
+html #sheet .queue .meta .b{font-size:13px;font-weight:500;line-height:1.3;letter-spacing:0;color:rgba(255,255,255,.62);margin:0}
+html #sheet .queue .mtitle,html #sheet .queue .x,html #sheet .queue .handle,html #sheet .queue .empty{color:rgba(255,255,255,.55)}
+html #sheet .queue .chip{background:rgba(255,255,255,.14);color:#fff;box-shadow:none}
+html #sheet .queue .qnow .a{color:var(--accent)!important}
+html.t-volna #sheet .queue .meta{display:block}
+html.terminal #sheet .queue{border-radius:6px;border:1px solid var(--edge)!important;background:var(--bg)!important}
+html.terminal #sheet .queue .qrow,html.terminal #sheet .queue h3,html.terminal #sheet .queue .meta .a,html.terminal #sheet .queue .chip{color:var(--text)}
+html.terminal #sheet .queue .meta .b,html.terminal #sheet .queue .mtitle,html.terminal #sheet .queue .x,html.terminal #sheet .queue .handle,html.terminal #sheet .queue .empty{color:var(--dim)}
+html.t-volna #sheet .queue .qnow .a,html.t-steklo #sheet .queue .qnow .a,html.t-classic #sheet .queue .qnow .a{color:#fff!important;font-weight:800!important}
+html.side.t-volna #sheet .queue,html.side.t-steklo #sheet .queue,html.side.t-classic #sheet .queue{background:rgba(0,0,0,.3)!important}
+html.side .lyrics{padding-left:max(24px,calc(50vw - 400px));padding-right:max(24px,calc(50vw - 400px))}
 </style>
 </head>
 <body>
@@ -1030,11 +1125,14 @@ html.terminal .teq{display:block;width:100%;height:48px;margin-top:14px;flex:non
 <main id="app"><div class="spin"></div></main>
 
 <div class="dock" id="dock">
+  <nav id="side" aria-label="Navigation"></nav>
   <div class="mini glass hidden" id="mini" role="button">
     <div class="art" id="miniArt"></div>
     <div class="meta" translate="no"><div class="a" id="miniT"></div><div class="b" id="miniA"></div></div>
+    <button class="iconbtn" data-act="prev" id="miniPrev" aria-label="Zurück"></button>
     <button class="iconbtn" data-act="toggle" id="miniPlay" aria-label="Abspielen/Pause"></button>
     <button class="iconbtn" data-act="next" id="miniNext" aria-label="Nächster Titel"></button>
+    <button class="iconbtn" id="miniQ" aria-label="Als Nächstes"></button>
     <div class="prog"><i id="miniProg"></i></div>
   </div>
   <nav class="tabs glass" id="tabs"></nav>
@@ -1217,7 +1315,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const COFFEE = "https://buymeacoffee.com/borisenok";
-const VERSION = "2.75";
+const VERSION = "2.76";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1309,6 +1407,7 @@ const RU = {
   "Hinzufügen zu":"Добавить в", "Neue Familien-Playlist":"Новый семейный плейлист", "Erstellen":"Создать", "Speichern":"Сохранить", "Playlist umbenennen":"Переименовать плейлист",
   "Stimmung für diesen Titel":"Настроение этого трека", "Stimmung fürs ganze Album":"Настроение всего альбома", "Wer hört?":"Кто слушает?",
   "Neues Profil …":"Новый профиль …", "Dieses Profil bearbeiten …":"Изменить этот профиль …", "Neues Profil":"Новый профиль", "Profil bearbeiten":"Изменить профиль",
+  "Übersicht":"Обзор", "Alle Playlists":"Все плейлисты", "Heute entdecken":"Открытия дня", "Mehr vom Interpreten":"Ещё от исполнителя", "Ähnliche Titel":"Похожие треки", "Passt dazu":"Подходит к этому",
   "Name":"Имя", "Bild":"Картинка", "Eigenes Foto …":"Своё фото …", "Foto entfernen":"Убрать фото", "Foto mit dem Finger verschieben":"Двигайте фото пальцем", "Dieses Bild lässt sich nicht öffnen":"Не удалось открыть это изображение", "Das Foto konnte nicht gespeichert werden":"Не удалось сохранить фото", "Per WhatsApp, Telegram, Nachricht …":"В WhatsApp, Telegram, сообщением …", "Falscher Code":"Неверный код", "Es gibt schon einen Admin":"Администратор уже есть", "Das darf nur der Admin":"Это может только администратор", "Das Admin-Profil braucht eine PIN":"Профилю администратора нужен PIN", "Gib deinem Profil zuerst eine PIN":"Сначала задайте PIN для своего профиля", "Der Titel läuft gerade – bitte erst einen anderen abspielen":"Этот трек сейчас играет – сначала включите другой", "Domik liest gerade die Musik ein – bitte gleich noch einmal":"Domik сейчас читает музыку – попробуйте чуть позже", "Dort liegt schon eine Datei":"Там уже есть файл", "kein anderer Titel übrig":"другого трека не осталось", "Festplatte nicht angeschlossen":"Диск не подключён", "liegt nur in iCloud":"только в iCloud", "Vibrieren beim Tippen":"Вибрация при нажатии", "Kurzes Tippen spüren":"Лёгкий отклик при касании", "Das hat nicht geklappt – bitte noch einmal":"Не получилось – попробуйте ещё раз", "Alles":"Всё", "Bester Treffer":"Лучшее совпадение", "Letzte Suchen":"Недавние запросы", "Lied":"Песня", "Interpret":"Исполнитель", "Mit diesem Filter gibt es keine Musik.":"С этим фильтром музыки нет.", "Favoriten":"Любимые", "Musikdateien":"Музыкальные файлы", "Tags & Cover in Dateien":"Теги и обложки в файлы", "Deine Korrekturen und Cover stehen dann fest in MP3, M4A und FLAC – auch für andere Programme. Der Ton wird nicht verändert.":"Ваши исправления и обложки сохраняются прямо в MP3, M4A и FLAC – их увидят и другие программы. Звук не меняется.", "Die Änderung speichert Domik auf dem Mac.":"Domik сохраняет изменения на Mac.", "Wie deine Lieblinge":"Похоже на любимое", "Lernt aus deinen Herzen und schlägt Ähnliches vor":"Учится на ваших сердечках и предлагает похожее", "Das könnte dir gefallen":"Вам может понравиться", "Endlos weiterhören":"Слушать без остановки", "♥ Gemerkt – die Vorschläge lernen dazu":"♥ Запомнили – подборка учится", "Ähnlich wie Lieblinge":"Похоже на любимое", "Akzentfarbe":"Цвет акцента", "Blau":"Синий", "Grün":"Зелёный", "Bernstein":"Янтарный", "Orange":"Оранжевый", "Rot":"Красный", "Pink":"Розовый", "Violett":"Фиолетовый", "Türkis":"Бирюзовый", "Titel, Interpret … oder „ruhige Musik zum Kochen“":"Трек, исполнитель … или «спокойное»", "Keine doppelten Titel":"Дубликатов нет", "Terminal dunkel":"Терминал тёмный", "Terminal hell":"Терминал светлый", "Terminal – wie Fixora, dunkel":"Терминал – как Fixora, тёмное", "Terminal – wie Fixora, hell":"Терминал – как Fixora, светлое", "Domik (neu)":"Домик (новое)", "Welle":"Волна", "Glas":"Стекло", "Nacht":"Ночь", "Domik – warm wie Papier, mit Schallplatte":"Домик – тёплое, как бумага, с пластинкой", "Welle – dunkel und knallig":"Волна – тёмное и яркое", "Glas – hell und edel":"Стекло – светлое и элегантное", "Nacht – schwarz mit Neon-Akzent":"Ночь – чёрное с неоновым акцентом", "Name des Titels":"Название", "Was ist neu":"Что нового", "Änderungen der letzten Updates":"Изменения последних обновлений", "Schließen":"Закрыть", "Super!":"Отлично!", "z. B. Papa":"напр. Папа", "PIN (4–8 Ziffern)":"PIN (4–8 цифр)", "Ohne PIN":"Без PIN", "•••• – leer lassen = unverändert":"•••• – оставьте пустым, чтобы не менять", "PIN entfernen":"Убрать PIN", "Versteckt":"Скрытый", "Nicht in der Profil-Liste – öffnen über „Verstecktes Profil …“":"Не виден в списке – открыть через «Скрытый профиль …»", "Verstecktes Profil …":"Скрытый профиль …", "🔐 Verstecktes Profil …":"🔐 Скрытый профиль …", "Verstecktes Profil öffnen":"Открыть скрытый профиль", "Name des Profils":"Имя профиля", "PIN":"PIN", "Öffnen":"Открыть", "Falsche PIN":"Неверный PIN", "Name oder PIN falsch":"Неверное имя или PIN", "Zu viele Versuche – bitte eine Minute warten":"Слишком много попыток – подождите минуту", "Die PIN muss aus 4 bis 8 Ziffern bestehen":"PIN должен состоять из 4–8 цифр", "Ein verstecktes Profil braucht eine PIN":"Скрытому профилю нужен PIN", "Mindestens ein Profil muss ohne PIN bleiben":"Хотя бы один профиль должен остаться без PIN", "Für dieses Profil ist die PIN nötig":"Для этого профиля нужен PIN", "Versteckt – öffnen über „Verstecktes Profil …“":"Скрыт – открыть через «Скрытый профиль …»", "Kasachstan":"Казахстан", "Kasachstan – Himmelblau und Gold, Sonne und Adler":"Казахстан – небесно-голубой и золото, солнце и орёл", "Meine Welle in Blau-Gold":"Моя волна в сине-золотом", "Farben der kasachischen Flagge":"Цвета флага Казахстана", "Design: Kasachstan":"Оформление: Казахстан", "Eigenes Emoji":"Свой эмодзи", "Emoji eintippen":"Введите эмодзи", "Farbe":"Цвет", "Anlegen":"Создать", "Löschen":"Удалить",
   "Jedes Profil hat eigene Lieblingssongs, Playlists und Vorschläge.":"У каждого профиля свои любимые песни, плейлисты и рекомендации.",
   "Schlaf-Timer":"Таймер сна", "Timer ausschalten":"Выключить таймер", "Am Ende des Titels":"В конце трека", "Titelende":"Конец трека",
@@ -1484,6 +1583,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.76", ["Eigenes Layout fürs iPad: Seitenleiste, volle Startseite, ähnliche Titel unter Alben und Warteschlange neben dem Player. „Als Nächstes“ öffnet sich wieder", "Отдельный вид для iPad: боковое меню, насыщенная главная, похожие треки под альбомом и очередь рядом с плеером. Кнопка «Далее» снова работает"]],
   ["2.75", ["Zoom-Regler beim Profilfoto sitzt richtig, Regler im Wecker sind besser zu sehen", "Ползунок масштаба фото профиля стоит ровно, ползунки в будильнике лучше видны"]],
   ["2.74", ["Eigenes Foto fürs Profil und eine schönere Profilauswahl", "Своё фото для профиля и более красивый экран выбора профиля"]],
   ["2.73", ["Neues Profil lässt sich jetzt direkt bei „Wer hört?“ anlegen, die Profilauswahl passt auch aufs iPad", "Новый профиль можно создать прямо на экране выбора, и этот экран теперь подходит для iPad"]],
@@ -1609,6 +1709,22 @@ function showLogin() {
 
 /* ---------------- Navigation ---------------- */
 const TABS = [["home","Jetzt hören",I.home],["library","Mediathek",I.library],["playlists","Playlists",I.playlist],["search","Suche",I.search]];
+/* Breite Bildschirme: „wide“ = iPad und Computer, „side“ = dort im Querformat mit Seitenleiste */
+const WQ = {wide:matchMedia("(min-width:760px) and (min-height:560px)"), side:matchMedia("(min-width:1000px) and (min-height:560px)")};
+const isWide = () => WQ.wide.matches, isSide = () => WQ.side.matches;
+function setWide() { const c = document.documentElement.classList; c.toggle("wide", isWide()); c.toggle("side", isSide()); }
+setWide();
+Object.values(WQ).forEach(m => m.addEventListener("change", () => { setWide(); if (S.lib) { render(); renderQueue(); requestAnimationFrame(placePill); } }));
+function renderSide() {
+  const el = $("#side"); if (!isSide()) { el.innerHTML = ""; return; }
+  const v = cur(), st = S.stacks[S.tab], here = st.length > 1 ? (st[1].v === "playlist" ? "pl:" + st[1].id : st[1].v) : S.tab, y = el.scrollTop;
+  const b = (side, tab, ic, label, pid) => `<button class="sn ${here === (pid ? "pl:" + pid : side) ? "on" : ""}" data-side="${side}" data-stab="${tab}" ${pid ? `data-pid="${pid}" translate="no"` : ""}>${ic}<span>${label}</span></button>`;
+  const pls = S.user.playlists || [];
+  el.innerHTML = `<div class="brand" translate="no">${isRu() ? "Домик" : "Domik"}</div>` + b("home", "home", I.home, "Jetzt hören") + b("search", "search", I.search, "Suche")
+    + `<div class="sh">Mediathek</div>` + b("library", "library", I.library, "Übersicht") + b("favorites", "library", I.heartF, "Lieblingssongs") + b("artists", "library", I.mic, "Interpreten") + b("albums", "library", I.disc, "Alben") + b("tracks", "library", I.music, "Titel") + b("genres", "library", I.tag, "Genres") + b("moods", "library", I.spark, "Nach Laune")
+    + `<div class="sh">Playlists</div>` + b("playlists", "playlists", I.playlist, "Alle Playlists") + pls.slice(0, 30).map(p => b("playlist", "playlists", I.queue, esc(p.name), p.id)).join("");
+  el.scrollTop = y;
+}
 function renderTabs() { $("#tabs").innerHTML = `<span class="tabpill"></span>` + TABS.map(([k,l,ic]) => `<button class="tab ${S.tab===k?"on":""}" data-tab="${k}">${ic}<span>${l}</span></button>`).join(""); requestAnimationFrame(placePill); }
 function cur() { const st = S.stacks[S.tab]; return st[st.length - 1]; }
 function push(view) { cur().y = scrollY; S.stacks[S.tab].push(view); render(); scrollTo(0,0); }
@@ -1635,6 +1751,7 @@ function render() {
   const views = {genmix:vGenMix, remoteAccess:vRemote, enrich:vEnrich, offline:vOffline, cleanup:vCleanup, trash:vTrash, alarm:vAlarm, home:vHome, library:vLibrary, playlists:vPlaylists, search:vSearch, albums:vAlbums, artists:vArtists, tracks:vTracks,
     genres:vGenres, genre:vGenre, moods:vMoods, mood:vMood, favorites:vFavorites, album:vAlbum, artist:vArtist, playlist:vPlaylist, recent:vRecent,
     settings:vSettings, browse:vBrowse};
+  renderSide();
   S.lz = {};
   app.innerHTML = `<div class="fade">${(views[v.v] || vHome)(v)}</div>`;
   setupLazy();
@@ -1890,6 +2007,7 @@ function sortedTracks() {
 const plById = id => S.user.playlists.find(p => p.id === id);
 const favTracks = () => S.user.favorites.filter(id => T[id]);
 function ctxIds(ctx, id) {
+  if (ctx.startsWith("sim:")) return similarTo(ctx.slice(4));
   if (ctx.startsWith("album:")) return A[ctx.slice(6)].tracks;
   if (ctx.startsWith("pl:")) return (plById(ctx.slice(3)) || {tracks:[]}).tracks.filter(i => T[i]);
   if (ctx.startsWith("genre:")) { const g = genreKey(ctx.slice(6)); return S.lib.music.tracks.filter(t => t.genre && genreKey(t.genre) === g).map(t => t.id); }
@@ -1940,21 +2058,28 @@ function vHome() {
   let h = `<div class="topbar"><button class="avatar" data-act="profiles" style="--h:${me.color}" aria-label="Profil wechseln">${avaIn(me)}</button><div class="tools"><button class="iconbtn glass" data-act="rescan" aria-label="Aktualisieren">${I.refresh}</button><button class="iconbtn glass" data-act="settings" aria-label="Einstellungen">${I.gear}</button></div></div>`;
   if (theme() === "domik" || isTerm()) { const hr = new Date().getHours(), ru = isRu(), nm = esc(me.name || "");
     const g = ru ? (hr < 5 ? "Доброй ночи" : hr < 12 ? "Доброе утро" : hr < 18 ? "Добрый день" : "Добрый вечер") : (hr < 5 ? "Gute Nacht" : hr < 12 ? "Guten Morgen" : hr < 18 ? "Guten Tag" : "Guten Abend");
-    h += isTerm() ? `<div class="dgreet" translate="no"><div class="dtitle">${g}</div><small>${new Date().toLocaleDateString(ru ? "ru-RU" : "de-DE", {weekday:"long", day:"numeric", month:"long"})}${nm ? " · " + nm : ""}</small></div>` : `<div class="dgreet" translate="no"><small>${g}${nm ? ", " + nm : ""}</small><div class="dtitle">${ru ? "Что <em>сегодня</em><br>слушаем?" : "Was hören<br>wir <em>heute</em>?"}</div></div>`; }
-  h += waveHero();
+    h += isTerm() ? `<div class="dgreet" translate="no"><div class="dtitle">${g}</div><small>${new Date().toLocaleDateString(ru ? "ru-RU" : "de-DE", {weekday:"long", day:"numeric", month:"long"})}${nm ? " · " + nm : ""}</small></div>` : `<div class="dgreet" translate="no"><small>${g}${nm ? ", " + nm : ""}</small><div class="dtitle">${ru ? "Что <em>сегодня</em> <br>слушаем?" : "Was hören <br>wir <em>heute</em>?"}</div></div>`; }
+  const gk = Object.keys(S.gen || {}), wide = isWide();
+  if (wide && gk.length) h += `<div class="topduo">${waveHero()}<div class="fy">${gk.slice(0, 4).map(k => `<button class="fyr" data-gm="${k}">${genCover(S.gen[k])}<div class="meta"><div class="a">${esc(S.gen[k].n)}</div><div class="b">${esc(S.gen[k].d)}</div></div>${I.chev}</button>`).join("")}</div></div>`;
+  else h += waveHero();
   if (S.lib.analysis && S.lib.analysis.pending) h += `<div class="listen">${I.wave}<span>Domik hört deine Musik an</span><span class="barx"><i style="width:${Math.round(S.lib.analysis.done / Math.max(1, S.lib.analysis.total) * 100)}%"></i></span><span>${Math.round(S.lib.analysis.done / Math.max(1, S.lib.analysis.total) * 100)} %</span></div>`;
-  const gk = Object.keys(S.gen || {});
-  if (gk.length) h += `<h2 style="margin-top:18px">Für dich</h2><div class="row">${gk.map(k => `<button class="tile gm" data-gm="${k}">${genCover(S.gen[k])}<div class="t2" style="margin-top:6px;white-space:normal;line-height:1.3">${esc(S.gen[k].d)}</div></button>`).join("")}</div>`;
-  if (S.gen && S.gen.like) h += `<h2>Das könnte dir gefallen<button class="link" data-gm="like">Alle</button></h2><div class="list">${S.gen.like.ids.slice(0, 5).map((id, i) => trackRow(T[id], i, {ctx:"gm:like", why:true})).join("")}</div>`;
+  if (gk.length && !wide) h += `<h2 style="margin-top:18px">Für dich</h2><div class="row">${gk.map(k => `<button class="tile gm" data-gm="${k}">${genCover(S.gen[k])}<div class="t2" style="margin-top:6px;white-space:normal;line-height:1.3">${esc(S.gen[k].d)}</div></button>`).join("")}</div>`;
+  if (S.gen && S.gen.like) h += `<h2>Das könnte dir gefallen<button class="link" data-gm="like">Alle</button></h2><div class="list cols2">${S.gen.like.ids.slice(0, wide ? 6 : 5).map((id, i) => trackRow(T[id], i, {ctx:"gm:like", why:true})).join("")}</div>`;
   h += `<h2>Nach Laune<button class="link" data-act="open" data-v="moods">Alle</button></h2>
     <div class="moodrow">${MOODS.map(m => `<button class="mood ${MOODIX[m.k].length ? "" : "off"}" style="--h:${m.h}" data-act="playMood" data-mood="${m.k}"><i>${m.e}</i>${m.n}</button>`).join("")}</div>`;
   const rs = resumeItems();
   if (rs.length) h += `<h2>Weiterhören</h2><div class="row">${rs.map(([id, r]) => { const t = T[id]; return `<button class="tile" data-act="resumePlay" data-id="${id}">${albumArt(t.albumId)}<div class="t1">${esc(t.title)}</div><div class="t2">noch ${fmt((r.dur || 0) - r.pos)}</div><div class="resume-bar"><i style="width:${r.dur ? Math.round(r.pos / r.dur * 100) : 0}%"></i></div></button>`; }).join("")}</div>`;
-  if (rec.length) h += `<h2>Zuletzt gespielt</h2><div class="row">${rec.map(a => albumTile(a)).join("")}</div>`;
+  const recH = `<h2>Zuletzt gespielt</h2><div class="row">${rec.map(a => albumTile(a)).join("")}</div>`;
+  const newH = `<h2>Zuletzt hinzugefügt<button class="link" data-act="open" data-v="recent">Alle</button></h2><div class="row">${newestAlbums().map(a => albumTile(a)).join("")}</div>`;
+  const pair = wide && rec.length && rec.length <= (isSide() ? 3 : 2);   // erst wenig gehört: beide Reihen nebeneinander
+  if (pair) h += `<div class="pair"><div>${recH}</div><div>${newH}</div></div>`; else if (rec.length) h += recH;
   h += `<h2>Mixe</h2><div class="mixes">${mixes}</div>`;
   if (S.user.historyCount >= 5) h += `<button class="suggest" style="--h:265;margin-top:22px" data-act="review"><span class="em">🏆</span><div class="meta"><small>Rückblick</small><b>Dein Jahr ${new Date().getFullYear()}</b><span>Top-Songs, Minuten und mehr</span></div><span class="pl">${I.play}</span></button>`;
-  h += `<h2>Zuletzt hinzugefügt<button class="link" data-act="open" data-v="recent">Alle</button></h2><div class="row">${newestAlbums().map(a => albumTile(a)).join("")}</div>`;
-  if (top.length) h += `<h2>Meistgespielt</h2><div class="list">${top.map((t,i) => trackRow(t, i, {ctx:"top"})).join("")}</div>`;
+  if (!pair) h += newH;
+  if (wide) { const r = dayRng("entdecken" + new Date().toDateString() + (S.user.profile || "")), seen = new Set([...rec, ...newestAlbums()].map(a => a.id));
+    const pick = S.lib.music.albums.filter(a => a.cover && !seen.has(a.id)).map(a => [r(), a]).sort((x, y) => x[0] - y[0]).slice(0, 15).map(x => x[1]);
+    if (pick.length >= 4) h += `<h2>Heute entdecken</h2><div class="row">${pick.map(a => albumTile(a)).join("")}</div>`; }
+  if (top.length) h += `<h2>Meistgespielt</h2><div class="list cols2">${top.map((t,i) => trackRow(t, i, {ctx:"top"})).join("")}</div>`;
   h += `<div class="support"><b>Gefällt dir Domik?</b><div class="sub">Kostenlos, werbefrei und mit Liebe gebaut.</div>
     <div class="btns"><button class="chip" data-act="share">${I.share}Weiterempfehlen</button><button class="chip" data-act="donate">${I.coffee}Kaffee spendieren</button></div></div>`;
   return h;
@@ -1962,7 +2087,7 @@ function vHome() {
 function vLibrary() {
   const e = emptyState(); if (e) return headTitle("Mediathek") + e;
   const m = S.lib.music;
-  return headTitle("Mediathek") + `<div class="list nav">
+  return headTitle("Mediathek") + `<div class="list nav cols2">
     ${navRow("open", I.playlist, 20, "Playlists", S.user.playlists.length, 'data-tabgo="playlists"')}
     ${navRow("open", I.heartF, 340, "Lieblingssongs", favTracks().length, 'data-v="favorites"')}
     ${navRow("open", I.spark, 45, "Nach Laune", MOODS.length, 'data-v="moods"')}
@@ -1971,10 +2096,10 @@ function vLibrary() {
     ${navRow("open", I.music, 150, "Titel", m.tracks.length, 'data-v="tracks"')}
     ${navRow("open", I.tag, 40, "Genres", genres().length, 'data-v="genres"')}
     ${navRow("open", I.download, 140, "Heruntergeladen", [...OFF].filter(id => T[id]).length, 'data-v="offline"')}</div>
-    <div class="list nav" style="margin-top:14px">
+    <div class="list nav cols2" style="margin-top:14px">
     ${navRow("review", I.trophy, 265, "Jahresrückblick " + new Date().getFullYear(), "")}
     ${boss() ? navRow("openAlarm", I.alarm, 30, "Wecker", "") : ""}</div>
-    <h2>Zuletzt hinzugefügt</h2><div class="grid">${newestAlbums(6).map(a => albumTile(a)).join("")}</div>`;
+    <h2>Zuletzt hinzugefügt</h2><div class="grid">${newestAlbums(isWide() ? 18 : 6).map(a => albumTile(a)).join("")}</div>`;
 }
 function vMoods() {
   return backBtn() + `<h1>Nach Laune</h1><div class="sub" style="margin:-10px 0 16px">Tippen zum Abspielen · Domik ordnet nach Genre zu, du kannst über ⋯ → „Stimmung zuordnen“ nachhelfen.</div>
@@ -2032,7 +2157,20 @@ function vAlbum(v) {
     <div class="sub" style="margin-top:4px">${[a.genre, a.year, plural(ts.length, "Titel", "Titel")].filter(Boolean).map(esc).join(" · ")}</div>
     ${(() => { const rid = a.tracks.find(i => S.user.resume[i]); return rid ? `<div class="btns" style="margin-bottom:0"><button class="btn solid" data-act="resumePlay" data-id="${rid}">${I.play}Weiterhören · ${esc(T[rid].title)}</button></div>` : ""; })()}
     ${playButtons("playCtx", `data-ctx="album:${a.id}"`)}</div></div>
-    <div class="list" style="margin-top:14px">${ts.map((t,i) => trackRow(t, i, {num:true, ctx:"album:" + a.id})).join("")}</div>`;
+    <div class="list" style="margin-top:14px">${ts.map((t,i) => trackRow(t, i, {num:true, ctx:"album:" + a.id})).join("")}</div>${isWide() ? albumMore(a) : ""}`;
+}
+/* Auf breiten Bildschirmen unter dem Album: ähnliche Titel und mehr vom Interpreten */
+const SIM = {};
+function similarTo(aid) {
+  const a = A[aid]; if (!a || !a.tracks.length) return [];
+  return (SIM[aid] = SIM[aid] || radioFor(a.tracks[0], 60).filter(i => T[i].albumId !== aid && !DIS.has(i)).slice(0, 10)).filter(i => T[i]);
+}
+function albumMore(a) {
+  const sim = similarTo(a.id), more = S.lib.music.albums.filter(x => x.artist === a.artist && x.id !== a.id).slice(0, 15);
+  const list = (n, two) => `<h2>Ähnliche Titel</h2><div class="list ${two ? "cols2" : ""}">${sim.slice(0, n).map((id, i) => trackRow(T[id], i, {ctx:"sim:" + a.id})).join("")}</div>`;
+  if (sim.length && more.length && more.length <= 2) return `<div class="pair"><div><h2>Mehr vom Interpreten</h2><div class="row">${more.map(x => albumTile(x, x.year || "")).join("")}</div></div><div>${list(6)}</div></div>`;
+  return (more.length ? `<h2>Mehr vom Interpreten</h2><div class="row">${more.map(x => albumTile(x, x.year || "")).join("")}</div>` : "")
+    + (sim.length ? list(10, true) : "");
 }
 function vArtist(v) {
   const ar = artists().find(x => x.name === v.artist); if (!ar) return backBtn();
@@ -2047,7 +2185,7 @@ function vPlaylists() {
   const e = emptyState(); if (e) return headTitle("Playlists") + e;
   const pls = S.user.playlists, favN = favTracks().length;
   return headTitle("Playlists") + `<div class="btns" style="margin-top:0"><button class="btn solid" data-act="newPlaylist">${I.plus}Neue Playlist</button><button class="btn" data-act="newPlaylist" data-shared="1">${I.family}Für die Familie</button></div>
-    <div class="list" style="margin-top:10px">
+    <div class="list cols2" style="margin-top:10px">
       <button class="li" data-act="open" data-v="favorites">${favArt()}<div class="meta"><div class="a">Lieblingssongs</div><div class="b">${plural(favN, "Titel", "Titel")}</div></div><span class="chev">${I.chev}</span></button>
       ${pls.map(p => `<button class="li" data-pl="${p.id}">${listArt(p.tracks, I.playlist, hue(p.name))}<div class="meta"><div class="a" translate="no">${esc(p.name)}${p.shared ? `<span class="badge-s">${I.family}Familie</span>` : ""}</div><div class="b">${plural(p.tracks.filter(i => T[i]).length, "Titel", "Titel")}</div></div><span class="chev">${I.chev}</span></button>`).join("")}
     </div>${pls.length ? "" : `<div class="sub" style="margin:16px 4px;text-align:center">Lege eine Playlist an und füge Titel über ⋯ → „Zur Playlist hinzufügen“ hinzu.</div>`}`;
@@ -3491,7 +3629,7 @@ function updatePlayerUI() {
   const playing = isPlaying(), spoken = isSpoken(t);
   $("#miniArt").outerHTML = smallAlbumArt(t.albumId).replace('class="art', 'id="miniArt" class="art');
   marquee($("#miniT"), t.title); marquee($("#miniA"), t.artist);
-  $("#miniPlay").innerHTML = playing ? I.pause : I.play; $("#miniNext").innerHTML = I.next;
+  $("#miniPlay").innerHTML = playing ? I.pause : I.play; $("#miniNext").innerHTML = I.next; $("#miniPrev").innerHTML = I.prev; $("#miniQ").innerHTML = I.queue;
   if (S._pArt !== t.albumId) {
     S._pArt = t.albumId;
     $("#pArt").outerHTML = albumArt(t.albumId, 640).replace('class="art', 'id="pArt" class="art');
@@ -3635,21 +3773,42 @@ new MutationObserver(eqKick).observe($("#sheet"), {attributes:true, attributeFil
 /* ---- Warteschlange ---- */
 function renderQueue() {
   const q = $("#queue");
-  if (!q.classList.contains("open")) return;
+  const side = isSide() && $("#sheet").classList.contains("open");   // im Querformat steht sie immer neben dem Player
+  if (!q.classList.contains("open") && !side) return;
   const t = T[S.queue[S.qi]];
   const up = S.queue.slice(S.qi + 1, S.qi + 151);
+  const sim = side && t && up.length < 6 && !isSpoken(t) ? simQueue(t.id) : [];
   q.innerHTML = `<div class="qhead"><h3>Als Nächstes</h3><div style="display:flex;gap:8px">${up.length ? `<button class="chip" data-q="clear">${I.trash}Leeren</button>` : ""}<button class="chip" data-q="close">Fertig</button></div></div>
-    ${t ? `<div class="mtitle" style="padding:0 4px 4px">Läuft gerade</div><div class="qrow">${smallAlbumArt(t.albumId)}<div class="meta"><div class="a" style="color:var(--accent);font-weight:600">${esc(t.title)}</div><div class="b">${esc(t.artist)}</div></div></div>` : ""}
-    <div class="mtitle" style="padding:10px 4px 4px">${S.shuffle ? "Zufällig · " : ""}${S.repeat === "all" ? "Wiederholen · " : ""}${plural(S.queue.length - S.qi - 1, "Titel", "Titel")}</div>
+    ${t ? `<div class="mtitle" style="padding:0 4px 4px">Läuft gerade</div><div class="qrow qnow">${smallAlbumArt(t.albumId)}<div class="meta"><div class="a" style="color:var(--accent);font-weight:600">${esc(t.title)}</div><div class="b">${esc(t.artist)}</div></div></div>` : ""}
+    <div class="mtitle ${up.length || !sim.length ? "" : "hidden"}" style="padding:10px 4px 4px">${S.shuffle ? "Zufällig · " : ""}${S.repeat === "all" ? "Wiederholen · " : ""}${plural(S.queue.length - S.qi - 1, "Titel", "Titel")}</div>
     <div id="qlist">${up.map((id, i) => { const x = T[id]; return x ? `<div class="qrow" data-qi="${S.qi + 1 + i}">${smallAlbumArt(x.albumId)}
       <div class="meta" data-q="jump" translate="no"><div class="a">${esc(x.title)}</div><div class="b">${esc(x.artist)}</div></div>
       <button class="x" data-q="rm" aria-label="Entfernen">${I.close}</button><span class="handle" aria-label="Verschieben">${I.grip}</span></div>` : ""; }).join("")}
-    ${up.length ? "" : `<div class="empty" style="padding:24px">Keine weiteren Titel</div>`}</div>`;
+    ${up.length || sim.length ? "" : `<div class="empty" style="padding:24px">Keine weiteren Titel</div>`}</div>
+    ${sim.length ? `<div class="mtitle" style="padding:14px 4px 4px">Passt dazu</div>${sim.map(id => `<div class="qrow">${smallAlbumArt(T[id].albumId)}<div class="meta" data-q="sim" data-id="${id}" translate="no"><div class="a">${esc(T[id].title)}</div><div class="b">${esc(T[id].artist)}</div></div><button class="x" data-q="simadd" data-id="${id}" aria-label="Hinzufügen">${I.plus}</button></div>`).join("")}` : ""}`;
 }
+let simQ = {id:null, ids:[]};
+function simQueue(id) {
+  if (simQ.id !== id) simQ = {shown:simQ.shown, id, ids:radioFor(id, 30).filter(i => !DIS.has(i)).slice(0, 12)};
+  const ahead = new Set(S.queue.slice(S.qi)); return simQ.ids.filter(i => T[i] && !ahead.has(i));
+}
+/* Rand oben (Statusleiste) passend zum dunklen Player färben, sonst bleibt dort ein heller Streifen */
+let edgeT = 0;
+function edgeTint(on) {
+  clearTimeout(edgeT); const c = document.documentElement.classList;
+  if (!on) { if (c.contains("ponly")) { c.remove("ponly"); applyTheme(); } return; }
+  if (theme() === "termhell") return;
+  edgeT = setTimeout(() => { c.add("ponly"); const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = theme() === "domik" ? "#2a1a12" : "#0a0a0f"; }, 480);
+}
+new MutationObserver(() => { const on = $("#sheet").classList.contains("open"); if (on !== simQ.shown) { simQ.shown = on; if (on) renderQueue(); edgeTint(on); } }).observe($("#sheet"), {attributes:true, attributeFilter:["class"]});
+$("#miniQ").onclick = () => $("#sheet").classList.add("open");
 $("#queue").addEventListener("click", ev => {
   const b = ev.target.closest("[data-q]"); if (!b) return;
   if (b.dataset.q === "close") { $("#queue").classList.remove("open"); return; }
   if (b.dataset.q === "clear") { const removed = S.queue.splice(S.qi + 1); S.origin = S.origin.filter(x => !removed.includes(x) || x === S.queue[S.qi]); renderQueue(); savePlayer(); return; }
+  if (b.dataset.q === "sim" || b.dataset.q === "simadd") { const id = b.dataset.id; if (b.dataset.q === "simadd") { S.queue.push(id); S.origin.push(id); }
+    else { S.queue.splice(S.qi + 1, 0, id); S.origin.splice(S.origin.indexOf(S.queue[S.qi]) + 1, 0, id); S.qi++; loadTrack(true); }
+    renderQueue(); savePlayer(); return; }
   const qi = +b.closest(".qrow").dataset.qi;
   if (b.dataset.q === "jump") { S.qi = qi; loadTrack(true); }
   if (b.dataset.q === "rm") { const [id] = S.queue.splice(qi, 1); const oi = S.origin.lastIndexOf(id); if (oi >= 0) S.origin.splice(oi, 1); renderQueue(); savePlayer(); }
@@ -3820,13 +3979,15 @@ document.addEventListener("click", async ev => {
     if (k === "track") trackMenu(id, more.dataset.ctx); else if (k === "album") albumMenu(id); else if (k === "playlist") playlistMenu(id);
     return;
   }
-  const el = ev.target.closest("[data-tab],[data-act],[data-album],[data-artist],[data-play],[data-pl],[data-genre],[data-gm]");
+  const el = ev.target.closest("[data-tab],[data-side],[data-act],[data-album],[data-artist],[data-play],[data-pl],[data-genre],[data-gm]");
   if (!el) return;
   const d = el.dataset;
   if (d.tab) { if (S.tab === d.tab) { S.stacks[d.tab].length = 1; } else cur().y = scrollY; S.tab = d.tab;
     document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.tab === d.tab)); placePill(); render(); scrollTo(0, S.stacks[S.tab].length === 1 ? (cur().y || 0) : 0); return; }
   if (d.act === "toggle") { ev.stopPropagation(); return toggle(); }
   if (d.act === "next") { ev.stopPropagation(); return next(false); }
+  if (d.act === "prev") { ev.stopPropagation(); return $("#pPrev").click(); }
+  if (d.side) { cur().y = scrollY; S.tab = d.stab; S.stacks[S.tab].length = 1; if (d.side !== d.stab) S.stacks[S.tab].push(d.pid ? {v:"playlist", id:d.pid} : {v:d.side}); renderTabs(); render(); scrollTo(0, 0); return; }
   if (d.album) return push({v:"album", id:d.album});
   if (d.artist) return push({v:"artist", artist:d.artist});
   if (d.pl) return push({v:"playlist", id:d.pl});
