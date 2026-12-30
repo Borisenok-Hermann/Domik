@@ -1326,7 +1326,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const COFFEE = "https://buymeacoffee.com/borisenok";
-const VERSION = "2.79";
+const VERSION = "2.80";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1421,6 +1421,7 @@ const RU = {
   "Stimmung für diesen Titel":"Настроение этого трека", "Stimmung fürs ganze Album":"Настроение всего альбома", "Wer hört?":"Кто слушает?",
   "Neues Profil …":"Новый профиль …", "Dieses Profil bearbeiten …":"Изменить этот профиль …", "Neues Profil":"Новый профиль", "Profil bearbeiten":"Изменить профиль",
   "Übersicht":"Обзор", "Alle Playlists":"Все плейлисты", "Heute entdecken":"Открытия дня", "Mehr vom Interpreten":"Ещё от исполнителя", "Ähnliche Titel":"Похожие треки", "Passt dazu":"Подходит к этому",
+  "Einen Moment, das Letzte läuft noch …":"Секунду, ещё выполняется предыдущее …", "Domik schreibt gerade Dateien – bitte gleich noch einmal":"Domik сейчас записывает файлы – попробуйте чуть позже",
   "Name":"Имя", "Bild":"Картинка", "Eigenes Foto …":"Своё фото …", "Foto entfernen":"Убрать фото", "Foto mit dem Finger verschieben":"Двигайте фото пальцем", "Dieses Bild lässt sich nicht öffnen":"Не удалось открыть это изображение", "Das Foto konnte nicht gespeichert werden":"Не удалось сохранить фото", "Per WhatsApp, Telegram, Nachricht …":"В WhatsApp, Telegram, сообщением …", "Falscher Code":"Неверный код", "Es gibt schon einen Admin":"Администратор уже есть", "Das darf nur der Admin":"Это может только администратор", "Das Admin-Profil braucht eine PIN":"Профилю администратора нужен PIN", "Gib deinem Profil zuerst eine PIN":"Сначала задайте PIN для своего профиля", "Der Titel läuft gerade – bitte erst einen anderen abspielen":"Этот трек сейчас играет – сначала включите другой", "Domik liest gerade die Musik ein – bitte gleich noch einmal":"Domik сейчас читает музыку – попробуйте чуть позже", "Dort liegt schon eine Datei":"Там уже есть файл", "kein anderer Titel übrig":"другого трека не осталось", "Festplatte nicht angeschlossen":"Диск не подключён", "liegt nur in iCloud":"только в iCloud", "Vibrieren beim Tippen":"Вибрация при нажатии", "Kurzes Tippen spüren":"Лёгкий отклик при касании", "Das hat nicht geklappt – bitte noch einmal":"Не получилось – попробуйте ещё раз", "Alles":"Всё", "Bester Treffer":"Лучшее совпадение", "Letzte Suchen":"Недавние запросы", "Lied":"Песня", "Interpret":"Исполнитель", "Mit diesem Filter gibt es keine Musik.":"С этим фильтром музыки нет.", "Favoriten":"Любимые", "Musikdateien":"Музыкальные файлы", "Tags & Cover in Dateien":"Теги и обложки в файлы", "Deine Korrekturen und Cover stehen dann fest in MP3, M4A und FLAC – auch für andere Programme. Der Ton wird nicht verändert.":"Ваши исправления и обложки сохраняются прямо в MP3, M4A и FLAC – их увидят и другие программы. Звук не меняется.", "Die Änderung speichert Domik auf dem Mac.":"Domik сохраняет изменения на Mac.", "Wie deine Lieblinge":"Похоже на любимое", "Lernt aus deinen Herzen und schlägt Ähnliches vor":"Учится на ваших сердечках и предлагает похожее", "Das könnte dir gefallen":"Вам может понравиться", "Endlos weiterhören":"Слушать без остановки", "♥ Gemerkt – die Vorschläge lernen dazu":"♥ Запомнили – подборка учится", "Ähnlich wie Lieblinge":"Похоже на любимое", "Akzentfarbe":"Цвет акцента", "Blau":"Синий", "Grün":"Зелёный", "Bernstein":"Янтарный", "Orange":"Оранжевый", "Rot":"Красный", "Pink":"Розовый", "Violett":"Фиолетовый", "Türkis":"Бирюзовый", "Titel, Interpret … oder „ruhige Musik zum Kochen“":"Трек, исполнитель … или «спокойное»", "Keine doppelten Titel":"Дубликатов нет", "Terminal dunkel":"Терминал тёмный", "Terminal hell":"Терминал светлый", "Terminal – wie Fixora, dunkel":"Терминал – как Fixora, тёмное", "Terminal – wie Fixora, hell":"Терминал – как Fixora, светлое", "Domik (neu)":"Домик (новое)", "Welle":"Волна", "Glas":"Стекло", "Nacht":"Ночь", "Domik – warm wie Papier, mit Schallplatte":"Домик – тёплое, как бумага, с пластинкой", "Welle – dunkel und knallig":"Волна – тёмное и яркое", "Glas – hell und edel":"Стекло – светлое и элегантное", "Nacht – schwarz mit Neon-Akzent":"Ночь – чёрное с неоновым акцентом", "Name des Titels":"Название", "Was ist neu":"Что нового", "Änderungen der letzten Updates":"Изменения последних обновлений", "Schließen":"Закрыть", "Super!":"Отлично!", "z. B. Papa":"напр. Папа", "PIN (4–8 Ziffern)":"PIN (4–8 цифр)", "Ohne PIN":"Без PIN", "•••• – leer lassen = unverändert":"•••• – оставьте пустым, чтобы не менять", "PIN entfernen":"Убрать PIN", "Versteckt":"Скрытый", "Nicht in der Profil-Liste – öffnen über „Verstecktes Profil …“":"Не виден в списке – открыть через «Скрытый профиль …»", "Verstecktes Profil …":"Скрытый профиль …", "🔐 Verstecktes Profil …":"🔐 Скрытый профиль …", "Verstecktes Profil öffnen":"Открыть скрытый профиль", "Name des Profils":"Имя профиля", "PIN":"PIN", "Öffnen":"Открыть", "Falsche PIN":"Неверный PIN", "Name oder PIN falsch":"Неверное имя или PIN", "Zu viele Versuche – bitte eine Minute warten":"Слишком много попыток – подождите минуту", "Die PIN muss aus 4 bis 8 Ziffern bestehen":"PIN должен состоять из 4–8 цифр", "Ein verstecktes Profil braucht eine PIN":"Скрытому профилю нужен PIN", "Mindestens ein Profil muss ohne PIN bleiben":"Хотя бы один профиль должен остаться без PIN", "Für dieses Profil ist die PIN nötig":"Для этого профиля нужен PIN", "Versteckt – öffnen über „Verstecktes Profil …“":"Скрыт – открыть через «Скрытый профиль …»", "Kasachstan":"Казахстан", "Kasachstan – Himmelblau und Gold, Sonne und Adler":"Казахстан – небесно-голубой и золото, солнце и орёл", "Meine Welle in Blau-Gold":"Моя волна в сине-золотом", "Farben der kasachischen Flagge":"Цвета флага Казахстана", "Design: Kasachstan":"Оформление: Казахстан", "Eigenes Emoji":"Свой эмодзи", "Emoji eintippen":"Введите эмодзи", "Farbe":"Цвет", "Anlegen":"Создать", "Löschen":"Удалить",
   "Jedes Profil hat eigene Lieblingssongs, Playlists und Vorschläge.":"У каждого профиля свои любимые песни, плейлисты и рекомендации.",
   "Schlaf-Timer":"Таймер сна", "Timer ausschalten":"Выключить таймер", "Am Ende des Titels":"В конце трека", "Titelende":"Конец трека",
@@ -1596,6 +1597,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.80", ["Duplikate lassen sich direkt nacheinander löschen, ohne Wartezeit", "Дубликаты можно удалять один за другим, без ожидания"]],
   ["2.79", ["Kein Hinweis mehr über der Platte bei Daumen runter und Herz, andere Hinweise im Player sind klein", "Больше нет уведомления над пластинкой при «не нравится» и сердечке, остальные уведомления в плеере маленькие"]],
   ["2.78", ["Beim Schreiben steht der Cursor wieder im Textfeld, Fenster mit Eingabe öffnen sich jetzt oben", "Курсор при вводе снова стоит в поле, окна с вводом теперь открываются сверху"]],
   ["2.77", ["Hinweis auf der Startseite, wie viele Titel wann dazugekommen sind; „Zuletzt hinzugefügt“ zeigt alle Titel nach Tagen", "На главной видно, сколько треков и когда добавлено; «Недавно добавлено» показывает треки по дням"]],
@@ -1673,14 +1675,14 @@ async function boot() {
   restorePlayer();
   checkChangelog();
 }
-async function loadLib() {
+async function loadLib(quiet) {
   const [lib, user] = await Promise.all([api("/api/library"), api("/api/user")]);
   S.lib = lib; GENRE_CACHE = null; setUser(user); S._pArt = null;
   T = {}; A = {};
   lib.music.tracks.forEach(t => T[t.id] = t);
   lib.music.albums.forEach(a => A[a.id] = a);
   computeMoods();
-  renderTabs(); render();
+  if (!quiet) { renderTabs(); render(); }
   clearTimeout(S.coverTimer);
   if (lib.fetching > 0 || (lib.analysis && lib.analysis.pending > 0)) S.coverTimer = setTimeout(quietRefresh, 25000);
 }
@@ -2992,7 +2994,7 @@ function pickCover(aid) {
 /* ================= Aufräumen: doppelte Titel ================= */
 function duplicates() {
   const g = {};
-  S.lib.music.tracks.forEach(t => { const k = norm2(t.title) + "|" + norm2(t.artist); (g[k] = g[k] || []).push(t); });
+  S.lib.music.tracks.forEach(t => { if (DEL.ids.has(t.id)) return; const k = norm2(t.title) + "|" + norm2(t.artist); (g[k] = g[k] || []).push(t); });
   return Object.values(g).filter(x => x.length > 1).sort((a, b) => cmp(a[0].title, b[0].title));
 }
 const norm2 = s => String(s).toLowerCase().replace(/\(.*?\)|\[.*?\]|remaster(ed)?|\d{4} version|live|- single/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
@@ -3021,19 +3023,30 @@ async function loadDup() {
   if (i.error || tr.error) { toast(i.error || tr.error); return; }
   DUP = i; S.trash = tr; if (cur().v === "cleanup" && !S.busy) renderStay();
 }
+/* Löschen läuft im Hintergrund der Reihe nach: Die Zeile verschwindet sofort und der nächste Titel lässt sich gleich löschen */
+const DEL = {ids:new Set(), run:Promise.resolve(), open:0, ok:0, bad:[]};
 async function delDups(el, pairs) {
-  if (S.queue.length && pairs.some(p => p.id === S.queue[S.qi]) && !audio.paused) return toast("Der Titel läuft gerade – bitte erst einen anderen abspielen", 3000);
-  let r = {};
-  const ok = await withBusy(el, el.classList.contains("more") ? "" : isRu() ? "Удаляю …" : "Lösche …", async () => {
-    r = await api("/api/trash/delete", {pairs}); if (r.error) { toast(r.error, 3000); throw new Error(r.error); }
-    if (el.classList.contains("more") && r.done.length) await rowOut(el.closest(".li"));
-    const to = {}; pairs.forEach(p => { if (r.done.includes(p.id)) to[p.id] = p.keep; });
-    S.queue = S.queue.map(x => to[x] || x);
-    await waitScan();
+  pairs = pairs.filter(p => !DEL.ids.has(p.id)); if (!pairs.length) return;
+  const row = el.classList.contains("more") ? el.closest(".li") : null, to = {};
+  pairs.forEach(p => { DEL.ids.add(p.id); to[p.id] = p.keep; });
+  const now = S.queue[S.qi], swap = x => to[x] || x;
+  S.queue = S.queue.map(swap); S.origin = S.origin.map(swap);
+  if (to[now]) loadTrack(!audio.paused);   // der gelöschte Titel lief gerade: mit dem weitermachen, der bleibt
+  DEL.open++; haptic("ok");
+  const job = DEL.run.then(async () => {
+    let r; try { r = await api("/api/trash/delete", {pairs}); } catch (e) { r = {error:"Das hat nicht geklappt – bitte noch einmal"}; }
+    const done = r.done || [];
+    DEL.ok += done.length;
+    pairs.forEach(p => { if (!done.includes(p.id)) { DEL.ids.delete(p.id); DEL.bad.push(((r.failed || []).find(f => f.id === p.id) || {}).why || r.error || ""); } });
   });
-  if (!ok) return;
-  await loadDup();
-  toast(r.failed.length ? (isRu() ? `Удалено: ${r.done.length}, не удалось: ${r.failed.length} (${window.tr(r.failed[0].why)})` : `${r.done.length} gelöscht, ${r.failed.length} nicht (${r.failed[0].why})`) : (isRu() ? `✓ В корзине: ${r.done.length}` : `✓ ${r.done.length} in den Papierkorb gelegt`), 3000);
+  DEL.run = job.catch(() => {});
+  if (row) { await rowOut(row); if (cur().v === "cleanup") renderStay(); await job; } else await withBusy(el, isRu() ? "Удаляю …" : "Lösche …", () => job);
+  if (--DEL.open) return;                  // es kommt noch einer – erst am Ende auffrischen
+  const ok = DEL.ok, bad = DEL.bad; DEL.ok = 0; DEL.bad = [];
+  try { await loadLib(true); await loadDup(); } catch (e) {}
+  if (cur().v === "cleanup") renderStay();
+  const why = bad.length ? window.tr(bad[0]) : "";
+  toast(bad.length ? (isRu() ? `Удалено: ${ok}, не удалось: ${bad.length} (${why})` : `${ok} gelöscht, ${bad.length} nicht (${why})`) : (isRu() ? `✓ В корзине: ${ok}` : `✓ ${ok} in den Papierkorb gelegt`), 2600);
 }
 function confirmBox(title, text, okLabel, fn) {
   const o = openMenu("", [{html:`<div class="eqp form"><div class="eqh"><b>${esc(title)}</b></div><div class="sub" style="margin:10px 4px;line-height:1.45">${esc(text)}</div>
@@ -3066,6 +3079,7 @@ function vTrash() {
 }
 async function trashOp(el, op, ids) {
   let r = {}; const ok = await withBusy(el, op === "purge" ? (isRu() ? "Очищаю …" : "Leere …") : (isRu() ? "Возвращаю …" : "Hole zurück …"), async () => {
+    if (op === "restore") DEL.ids.clear();
     r = await api("/api/trash/" + op, {ids}); if (r.error && !r.n) { toast(r.error, 3000); throw new Error(r.error); }
     if (op === "restore") await waitScan(); });
   if (!ok) return;
@@ -3150,7 +3164,7 @@ function haptic(kind = "tap") {        // tap = kurz, ok = geschafft, no = Fehle
 })();
 /* Knopf zeigt, dass gearbeitet wird; die Nachbarknöpfe sind so lange gesperrt */
 async function withBusy(el, label, job) {
-  if (S.busy) return;
+  if (S.busy) return toast("Einen Moment, das Letzte läuft noch …", 1600);
   S.busy = true;
   const box = el.closest(".btns"), old = el.innerHTML;
   el.classList.add("busy"); if (box) box.classList.add("wait");

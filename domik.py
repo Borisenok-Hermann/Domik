@@ -43,7 +43,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "Domik"
-VERSION = "2.79"
+VERSION = "2.80"
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = os.path.join(HERE, "web")
 
@@ -464,7 +464,33 @@ class Library:
             self.tag_cache = {}
         self.scanning = False
         self.write_lock = threading.Lock()   # nie gleichzeitig einlesen und Dateien schreiben
+        self.file_lock = threading.Lock()    # nie gleichzeitig dieselbe Datei ändern und verschieben
+        self.dropped = {}    # gerade gelöschte Titel: id -> Pfad
         self.keys = {}       # Titel-ID -> Schlüssel (Pfad|Größe|Datum) für die Klanganalyse
+
+    def drop(self, ids):
+        """Gelöschte Titel sofort aus der Liste nehmen – ohne die ganze Musik neu einzulesen."""
+        ids = set(ids)
+        with self.lock:
+            for tid in ids:
+                self.dropped[tid] = self.files.get(tid) or self.dropped.get(tid)
+            files = {k: v for k, v in self.files.items() if k not in ids}
+            covers, albums = dict(self.covers), []
+            for a in self.data["music"]["albums"]:
+                if ids.intersection(a["tracks"]):
+                    a = dict(a, tracks=[i for i in a["tracks"] if i not in ids])
+                    if not a["tracks"]:
+                        covers.pop(a["id"], None)
+                        continue
+                    src = covers.get(a["id"])
+                    if src and src[0] == "tag" and not os.path.exists(src[1]):   # Cover steckte in der gelöschten Datei
+                        covers[a["id"]] = ("tag", files[a["tracks"][0]])
+                albums.append(a)
+            self.files, self.covers = files, covers
+            self.keys = {k: v for k, v in self.keys.items() if k not in ids}
+            self.data = dict(self.data, music=dict(self.data["music"], albums=albums,
+                                                   tracks=[t for t in self.data["music"]["tracks"] if t["id"] not in ids]),
+                             hiddenTracks=[t for t in self.data.get("hiddenTracks") or [] if t["id"] not in ids])
 
     def resolve(self, rel):
         p = rel if os.path.isabs(rel) else os.path.join(self.root, rel)
@@ -658,6 +684,11 @@ class Library:
                     "scannedAt": int(time.time()), "hiddenTracks": hidden_tracks,
                     "folders": status, "names": self.folders,
                 }
+            # Während des Einlesens gelöscht? Dann nicht wieder auftauchen lassen
+            stale = [t for t, p in list(self.dropped.items()) if t in files and not os.path.exists(files[t])]
+            self.dropped = {}
+            if stale:
+                self.drop(stale)
             self.tag_cache = new_cache
             try:
                 with open(self.tag_cache_file, "w", encoding="utf-8") as fh:
@@ -2796,7 +2827,7 @@ class TagWriter:
         return img
 
     def _one(self, lib, tid, fields, pic, sig):
-        with lib.write_lock:
+        with lib.write_lock, lib.file_lock:
             path, ck = lib.files.get(tid), lib.keys.get(tid)
             st = os.stat(path)
             rel = os.path.relpath(path, lib.root)
@@ -2939,8 +2970,8 @@ class Trash:
         """pairs = [{id, keep}] – keep ist der Titel, der bleibt."""
         done, failed = [], []
         gone = {str(p.get("id")) for p in pairs}
-        if not lib.write_lock.acquire(timeout=25):
-            return {"error": "Domik liest gerade die Musik ein – bitte gleich noch einmal"}
+        if not lib.file_lock.acquire(timeout=25):
+            return {"error": "Domik schreibt gerade Dateien – bitte gleich noch einmal"}
         try:
             with lib.lock:
                 info = {t["id"]: t for t in lib.data["music"]["tracks"]}
@@ -2983,10 +3014,10 @@ class Trash:
                 except (OSError, ValueError) as e:
                     failed.append({"id": tid, "why": getattr(e, "strerror", None) or str(e)})
         finally:
-            lib.write_lock.release()
+            lib.file_lock.release()
         if done:
+            lib.drop(done)
             log("Papierkorb: %d Titel verschoben." % len(done))
-            threading.Thread(target=lib.scan, daemon=True).start()
         return {"ok": True, "done": done, "failed": failed}
 
     def restore(self, lib, ids):
