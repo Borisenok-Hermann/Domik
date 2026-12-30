@@ -1335,7 +1335,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const COFFEE = "https://buymeacoffee.com/borisenok";
-const VERSION = "2.81";
+const VERSION = "2.82";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1606,6 +1606,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.82", ["Der Admin kann jedes Lied im ⋯-Menü löschen, der Papierkorb steht jetzt in den Einstellungen", "Админ может удалить любой трек в меню ⋯, корзина теперь в настройках"]],
   ["2.81", ["„Speichern“ verdeckt beim Schreiben kein Feld mehr, das Fenster bleibt über der Tastatur stehen", "«Сохранить» больше не закрывает поля при вводе, окно остаётся над клавиатурой"]],
   ["2.80", ["Duplikate lassen sich direkt nacheinander löschen, ohne Wartezeit", "Дубликаты можно удалять один за другим, без ожидания"]],
   ["2.79", ["Kein Hinweis mehr über der Platte bei Daumen runter und Herz, andere Hinweise im Player sind klein", "Больше нет уведомления над пластинкой при «не нравится» и сердечке, остальные уведомления в плеере маленькие"]],
@@ -2463,7 +2464,7 @@ function vSettings() {
   return backBtn() + `<h1>Einstellungen</h1>
     ${boss() ? `<h2>Bibliothek</h2><div class="list">
     <button class="li" data-act="openEnrich"><span class="ico" style="--h:210">${I.image}</span><div class="meta"><div class="a">Bibliothek verbessern</div><div class="b">Tags und Cover aus dem Netz abgleichen</div></div><span class="chev">${I.chev}</span></button>
-    <button class="li" data-act="open" data-v="cleanup"><span class="ico" style="--h:180">${I.broom}</span><div class="meta"><div class="a">Aufräumen (Doppelte)</div><div class="b">${duplicates().length ? plural(duplicates().length, "doppelter Titel", "doppelte Titel") : "Keine doppelten Titel"}</div></div><span class="chev">${I.chev}</span></button></div>
+    <button class="li" data-act="open" data-v="cleanup"><span class="ico" style="--h:180">${I.broom}</span><div class="meta"><div class="a">Aufräumen (Doppelte)</div><div class="b">${duplicates().length ? plural(duplicates().length, "doppelter Titel", "doppelte Titel") : "Keine doppelten Titel"}</div></div><span class="chev">${I.chev}</span></button>${S.user.admin ? `<button class="li" data-act="open" data-v="trash"><span class="ico" style="--h:0">${I.trash}</span><div class="meta"><div class="a">${isRu() ? "Корзина" : "Papierkorb"}</div><div class="b">${isRu() ? "Вернуть удалённые треки или очистить" : "Gelöschte Lieder zurückholen oder leeren"}</div></div><span class="chev">${I.chev}</span></button>` : ""}</div>
     <h2>Cover</h2><div class="list">
     <button class="li" data-act="toggleOnline"><div class="meta"><div class="a">Cover aus dem Internet laden</div><div class="b">Fehlende Album-Cover von Apple holen</div></div><span class="switch ${S.set.online ? "on" : ""}"></span></button>
     <button class="li" data-act="retryCovers" style="color:var(--accent)"><div class="meta"><div class="a">Fehlende Cover erneut suchen</div><div class="b">${S.lib.fetching ? "Suche läuft … noch " + plural(S.lib.fetching, "Album", "Alben") : plural(S.lib.music.albums.filter(a => !a.cover).length, "Album", "Alben") + " ohne Cover"}</div></div></button></div>
@@ -2603,6 +2604,7 @@ function trackMenu(id, ctx) {
     OFF.has(id) ? {icon:I.trash, label:"Vom Gerät entfernen", fn:() => removeDownloads([id])} : {icon:I.download, label:"Aufs Gerät laden", fn:() => downloadTracks([id])},
     boss() && {icon:I.pencil, label:"Infos bearbeiten …", fn:() => editTrack(id)},
   ].filter(Boolean);
+  if (S.user.admin && !DEL.ids.has(id)) items.push({icon:I.trash, label:isRu() ? "Удалить трек …" : "Lied löschen …", danger:true, fn:() => askDelTrack(id)});
   if (ctx && ctx.startsWith("pl:")) items.push({icon:I.trash, label:"Aus Playlist entfernen", danger:true, fn:() => removeFromPlaylist(ctx.slice(3), id)});
   openMenu(menuHead(smallAlbumArt(t.albumId), t.title, t.f ? t.artist + " · " + describeF(t.f) : t.artist + " · " + t.album), items);
 }
@@ -3074,6 +3076,33 @@ async function delDups(el, pairs) {
   const why = bad.length ? window.tr(bad[0]) : "";
   toast(bad.length ? (isRu() ? `Удалено: ${ok}, не удалось: ${bad.length} (${why})` : `${ok} gelöscht, ${bad.length} nicht (${why})`) : (isRu() ? `✓ В корзине: ${ok}` : `✓ ${ok} in den Papierkorb gelegt`), 2600);
 }
+/* Ein einzelnes Lied löschen (nur Admin): kommt in den Papierkorb auf dem Mac */
+function askDelTrack(id) {
+  const t = T[id], ru = isRu(); if (!t) return;
+  confirmBox(ru ? "Удалить трек?" : "Lied löschen?", ru ? `«${t.title}» – ${t.artist}. Трек исчезнет у всех профилей и попадёт в корзину. Вернуть его можно в Настройки → Корзина.` : `„${t.title}“ von ${t.artist}. Das Lied verschwindet bei allen Profilen und kommt in den Papierkorb. Zurückholen kannst du es unter Einstellungen → Papierkorb.`, ru ? "Удалить" : "Löschen", () => delTrack(id));
+}
+async function delTrack(id) {
+  if (DEL.ids.has(id)) return;
+  const now = S.queue[S.qi] === id;
+  if (now && S.remote) return toast(isRu() ? "Трек сейчас играет на Mac – сначала включите другой" : "Das Lied läuft gerade am Mac – bitte erst ein anderes abspielen", 3000);
+  DEL.ids.add(id);
+  const job = DEL.run.then(() => api("/api/trash/delete", {pairs:[{id, single:true}]})).catch(() => ({error:"Das hat nicht geklappt – bitte noch einmal"}));
+  DEL.run = job.catch(() => {});
+  const r = await job, ok = (r.done || []).includes(id);
+  if (!ok) { DEL.ids.delete(id); haptic("no"); return toast(window.tr(((r.failed || [])[0] || {}).why || r.error || "Das hat nicht geklappt – bitte noch einmal"), 3000); }
+  haptic("ok");
+  // aus der Warteschlange nehmen; lief es gerade, geht es mit dem nächsten Lied weiter
+  const before = S.queue.slice(0, S.qi).filter(x => x === id).length, playing = !audio.paused, here = S.queue[S.qi] === id;
+  S.queue = S.queue.filter(x => x !== id); S.origin = S.origin.filter(x => x !== id); S.qi -= before;
+  if (here) { if (S.queue.length) { if (S.qi >= S.queue.length) S.qi = 0; loadTrack(playing); } else { stopAudio(); audio.removeAttribute("src"); S.qi = -1; $("#pClose").click(); updatePlayerUI(); } }
+  if (OFF.has(id)) { try { await idbDel(id); } catch (e) {} OFF.delete(id); store("offline", [...OFF]); }
+  await Promise.all([...document.querySelectorAll(`#app .li[data-play="${id}"]`)].map(li => rowOut(li)));
+  try { await loadLib(true); } catch (e) {}
+  if (cur().v === "album" && !A[cur().id]) pop(); else renderStay();
+  renderQueue(); savePlayer();
+  toast(isRu() ? "✓ Трек в корзине" : "✓ Lied liegt im Papierkorb", 1800);
+}
+async function loadTrash() { const t = await api("/api/trash", {}); if (!t.error) { S.trash = t; if (cur().v === "trash" && !S.busy) renderStay(); } }
 function confirmBox(title, text, okLabel, fn) {
   const o = openMenu("", [{html:`<div class="eqp form"><div class="eqh"><b>${esc(title)}</b></div><div class="sub" style="margin:10px 4px;line-height:1.45">${esc(text)}</div>
     <div class="btns"><button class="btn" id="cbNo">Abbrechen</button><button class="btn solid" id="cbOk">${esc(okLabel)}</button></div></div>`}]);
@@ -4095,7 +4124,7 @@ document.addEventListener("click", async ev => {
     case "open":
       if (d.tabgo) { cur().y = scrollY; S.tab = d.tabgo; S.stacks[S.tab].length = 1; renderTabs(); render(); scrollTo(0, 0); }
       else push({v:d.v});
-      if (d.v === "cleanup") loadDup().catch(() => {}); break;
+      if (d.v === "cleanup") loadDup().catch(() => {}); if (d.v === "trash") loadTrash().catch(() => {}); break;
     case "sf": { const f = SF(), k = d.k; if (k === "kind") f.kind = d.val; else if (k === "fav") f.fav = !f.fav; else f.dec = f.dec === +d.val ? 0 : +d.val; searchRefresh(true); if (el.closest("#res")) scrollTo(0, 0); break; }
     case "recentQ": S.q = d.q; $("#q").value = d.q; saveRecent(d.q); searchRefresh(); break;
     case "recentClear": store(recKey(), []); searchRefresh(); break;

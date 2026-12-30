@@ -43,7 +43,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "Domik"
-VERSION = "2.81"
+VERSION = "2.82"
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = os.path.join(HERE, "web")
 
@@ -2967,7 +2967,8 @@ class Trash:
         return out
 
     def delete(self, lib, pairs):
-        """pairs = [{id, keep}] – keep ist der Titel, der bleibt."""
+        """pairs = [{id, keep}] – keep ist der Titel, der bleibt.
+        {id, single: true} löscht einen einzelnen Titel ohne Ersatz (nur nach ausdrücklicher Nachfrage in der App)."""
         done, failed = [], []
         gone = {str(p.get("id")) for p in pairs}
         if not lib.file_lock.acquire(timeout=25):
@@ -2984,9 +2985,10 @@ class Trash:
                 try:
                     if not fp or not t:
                         raise ValueError("unbekannter Titel")
+                    single = pr.get("single") is True and not keep
                     kp = files.get(keep)
                     # Der Titel, der bleibt, muss wirklich da sein und darf nicht selbst gelöscht werden
-                    if keep == tid or keep in gone or not kp or not os.path.isfile(kp) or os.path.samefile(kp, fp):
+                    if not single and (keep == tid or keep in gone or not kp or not os.path.isfile(kp) or os.path.samefile(kp, fp)):
                         raise ValueError("kein anderer Titel übrig")
                     root = next((r for r in roots if os.path.abspath(fp).startswith(r + os.sep)), None)
                     if not root:
@@ -3009,7 +3011,8 @@ class Trash:
                             self.items.remove(rec)
                             self._save()
                             raise
-                    USER.replace_track(tid, keep)
+                    if not single:            # einzeln gelöscht: Herzen bleiben gemerkt, falls er zurückgeholt wird
+                        USER.replace_track(tid, keep)
                     done.append(tid)
                 except (OSError, ValueError) as e:
                     failed.append({"id": tid, "why": getattr(e, "strerror", None) or str(e)})
