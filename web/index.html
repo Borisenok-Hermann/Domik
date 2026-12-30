@@ -425,6 +425,15 @@ input[type=range]::-moz-range-thumb{width:7px;height:7px;border:0;background:tra
 /* Fenster mit Textfeldern gehen oben auf: So muss iOS beim Öffnen der Tastatur nichts verschieben und der Cursor bleibt im Feld */
 .overlay.typing{align-items:flex-start}
 .overlay.typing .menu{transform:none!important;transition:none!important;margin:calc(var(--safe-t) + 10px) 8px 0;max-height:calc(var(--vvh,100dvh) - var(--safe-t) - 24px)}
+/* Felder scrollen für sich, die Knöpfe stehen darunter – so können sie nie ein Feld verdecken */
+.overlay.typing .menu.split{display:flex;flex-direction:column;overflow:hidden}
+.menu.split>.eqp.form{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+.menu.split>.eqp.form>*{flex:none}
+.menu.split>.eqp.form>.fscroll{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 -4px;padding:0 4px 8px}
+.fscroll::-webkit-scrollbar{display:none}
+.menu.split>.eqp.form>.btns{position:static;margin:0!important;padding:8px 0 0;background:none!important;border-top:1px solid var(--line)}
+.fscroll>label,.fscroll .tgrow label{margin:7px 4px 0}
+.fscroll>input:not([type=range]),.fscroll .tgrow input{margin:3px 0 3px;padding:10px 14px}
 .menu .mh{display:flex;align-items:center;gap:12px;padding:8px 10px 12px;border-bottom:1px solid var(--line);margin-bottom:4px}
 .menu .mh .art{width:48px;flex:0 0 48px;border-radius:8px;box-shadow:none}
 .menu .mh .art .ph{font-size:15px;padding:0;justify-content:center;align-items:center}
@@ -1326,7 +1335,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const COFFEE = "https://buymeacoffee.com/borisenok";
-const VERSION = "2.80";
+const VERSION = "2.81";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1597,6 +1606,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.81", ["„Speichern“ verdeckt beim Schreiben kein Feld mehr, das Fenster bleibt über der Tastatur stehen", "«Сохранить» больше не закрывает поля при вводе, окно остаётся над клавиатурой"]],
   ["2.80", ["Duplikate lassen sich direkt nacheinander löschen, ohne Wartezeit", "Дубликаты можно удалять один за другим, без ожидания"]],
   ["2.79", ["Kein Hinweis mehr über der Platte bei Daumen runter und Herz, andere Hinweise im Player sind klein", "Больше нет уведомления над пластинкой при «не нравится» и сердечке, остальные уведомления в плеере маленькие"]],
   ["2.78", ["Beim Schreiben steht der Cursor wieder im Textfeld, Fenster mit Eingabe öffnen sich jetzt oben", "Курсор при вводе снова стоит в поле, окна с вводом теперь открываются сверху"]],
@@ -2529,7 +2539,11 @@ function openMenu(head, items, title) {
     if (b) { const it = items[+b.dataset.mi]; closeMenu(); it.fn && it.fn(); return; }
     if (ev.target.isConnected && !ev.target.closest(".menu")) closeMenu();
   });
-  if (o.querySelector(TYPABLE)) o.classList.add("typing");
+  if (o.querySelector(TYPABLE)) {
+    o.classList.add("typing");
+    const f = o.querySelector(".menu>.eqp.form"), b = f && f.querySelector(":scope>.btns:last-child");
+    if (b) { const box = document.createElement("div"); box.className = "fscroll"; [...f.children].forEach(c => { if (c !== b && !c.classList.contains("eqh")) box.appendChild(c); }); f.insertBefore(box, b); f.parentNode.classList.add("split"); }
+  }
   document.body.appendChild(o);
   requestAnimationFrame(() => o.classList.add("show"));
   return o;
@@ -2537,19 +2551,31 @@ function openMenu(head, items, title) {
 /* Tastatur: sichtbare Höhe merken, das aktive Feld im Fenster sichtbar halten und den Cursor neu zeichnen lassen */
 const TYPABLE = 'input:not([type=range]):not([type=file]):not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=color]),textarea';
 let kbT = 0;
+const TOUCH = matchMedia("(pointer:coarse)").matches, kbKey = () => "kbh" + (innerWidth > innerHeight ? "q" : "h") + innerWidth;
+const typingField = () => { const el = document.activeElement; return el && el.matches(TYPABLE) && el.closest(".overlay.typing") ? el : null; };
+function fieldIntoView(el) {
+  const box = el.closest(".fscroll") || el.closest(".menu"), r = el.getBoundingClientRect(), m = box.getBoundingClientRect();
+  if (r.top - 26 < m.top || r.bottom + 8 > m.bottom) box.scrollTop += (r.top + r.bottom - 22) / 2 - (m.top + m.bottom) / 2;
+}
 function fitTyping() {
   const vv = window.visualViewport; if (!vv) return;
-  document.documentElement.style.setProperty("--vvh", Math.round(vv.height) + "px");
+  const el = typingField(), open = vv.height < innerHeight * .85, set = h => document.documentElement.style.setProperty("--vvh", Math.round(h) + "px");
+  if (open && el) store(kbKey(), Math.round(vv.height));
+  // Schon vor der Tastatur Platz machen: Dann liegt das Feld gleich darüber und iOS schiebt das Fenster nicht weg
+  set(el && TOUCH && !open ? Math.min(vv.height, load(kbKey()) || innerHeight * .51) : vv.height);
+  if (el) fieldIntoView(el);
   clearTimeout(kbT); kbT = setTimeout(() => {
-    const el = document.activeElement, menu = el && el.matches(TYPABLE) && el.closest(".overlay.typing .menu"); if (!menu) return;
-    const r = el.getBoundingClientRect(), m = menu.getBoundingClientRect();
-    if (r.bottom > m.bottom - 14) menu.scrollTop += r.bottom - m.bottom + 60; else if (r.top < m.top + 30) menu.scrollTop -= m.top + 40 - r.top;
+    const o = $(".overlay.typing:not(.closing)"), el = typingField(); if (!o) return;
+    o.style.paddingTop = vv.offsetTop > 1 ? Math.round(vv.offsetTop) + "px" : "";   // hat iOS doch geschoben: Fenster nachziehen
+    if (!el) return;
+    fieldIntoView(el);
     if (el.composing) return;
     try { const a = el.selectionStart, b = el.selectionEnd; if (a === null) return; const n = el.value.length; if (!n) return; el.setSelectionRange(a ? 0 : n, a ? 0 : n); requestAnimationFrame(() => el.setSelectionRange(a, b)); } catch (e) {}
-  }, 120);
+  }, 140);
 }
-if (window.visualViewport) { visualViewport.addEventListener("resize", fitTyping); fitTyping(); }
-document.addEventListener("focusin", e => { if (e.target.matches && e.target.matches(TYPABLE) && e.target.closest(".overlay.typing")) fitTyping(); });
+if (window.visualViewport) { visualViewport.addEventListener("resize", fitTyping); visualViewport.addEventListener("scroll", () => { if ($(".overlay.typing")) fitTyping(); }); fitTyping(); }
+document.addEventListener("focusin", e => { if (typingField()) fitTyping(); });
+document.addEventListener("focusout", () => setTimeout(() => { if (!typingField()) fitTyping(); }, 60));
 document.addEventListener("compositionstart", e => { e.target.composing = true; }); document.addEventListener("compositionend", e => { e.target.composing = false; });
 const menuHead = (art, a, b) => `<div class="mh">${art}<div class="meta" translate="no"><div class="a">${esc(a)}</div><div class="b">${esc(b)}</div></div></div>`;
 function askText(title, value, cb, okLabel = "Speichern") {
