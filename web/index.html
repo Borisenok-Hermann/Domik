@@ -1305,7 +1305,10 @@ function taccMenu() {
   o.querySelector("#taOk").onclick = () => { closeMenu(); render(); };
 }
 const isTerm = () => { const t = theme(); return t === "term" || t === "termhell"; };
-const theme = () => { if (!load("theme2")) { store("theme2", 1); if (!isLite()) store("theme", "domik"); }   // einmalig: neues Standard-Design „Domik“
+/* Nur „Klassisch“ ist sichtbar. Die anderen Designs sind versteckt, nicht gelöscht: ONLY_THEME = "" holt Auswahl und alte Einstellung zurück. */
+const ONLY_THEME = "classic";
+const theme = () => { if (ONLY_THEME) return ONLY_THEME;
+  if (!load("theme2")) { store("theme2", 1); if (!isLite()) store("theme", "domik"); }   // einmalig: neues Standard-Design „Domik“
   let t = load("theme"); t = THEME_MAP[t] || t; return THEMES.includes(t) ? t : (isLite() ? "classic" : "domik"); };
 function applyTheme() { const t = theme(), c = document.documentElement.classList;
   c.toggle("aurora", false); c.toggle("kz", false);
@@ -1338,7 +1341,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const COFFEE = "https://buymeacoffee.com/borisenok";
-const VERSION = "2.85";
+const VERSION = "2.86";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1609,6 +1612,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.86", ["Domik gibt es nur noch im klassischen Design, „Meine Welle in Blau-Gold“ ist entfernt", "Теперь только классическое оформление, «Моя волна в сине-золотом» убрана"]],
   ["2.85", ["Der Player verrutscht nicht mehr, und die Seite dahinter scheint nicht mehr durch. „Als Nächstes“ lässt sich wieder scrollen", "Плеер больше не съезжает, страница под ним не просвечивает. Список «Далее» снова прокручивается"]],
   ["2.84", ["Sperrbildschirm: Zeit und Länge stimmen sofort nach jedem Liedwechsel, Play klappt auch nach langer Pause", "Экран блокировки: время и длина сразу верны после смены трека, Play работает и после долгой паузы"]],
   ["2.83", ["Domik startet viel schneller: Die Musik ist sofort da, neue Lieder sucht er danach im Hintergrund", "Domik запускается намного быстрее: музыка доступна сразу, новые треки он ищет потом в фоне"]],
@@ -2503,9 +2507,8 @@ function vSettings() {
     <button class="li" data-act="toggleHaptic"><span class="ico" style="--h:20">${I.phone}</span><div class="meta"><div class="a">Vibrieren beim Tippen</div><div class="b">Kurzes Tippen spüren</div></div><span class="switch ${hapOn() ? "on" : ""}"></span></button>
     <button class="li" data-act="toggleBig"><span class="ico" style="--h:100">${I.text}</span><div class="meta"><div class="a">Großschrift</div><div class="b">Größere Schrift und Knöpfe</div></div><span class="switch ${isBig() ? "on" : ""}"></span></button>
     <button class="li" data-act="xfade"><span class="ico" style="--h:320">${I.wave}</span><div class="meta"><div class="a">Übergang zwischen Titeln</div><div class="b">${S.xfade ? S.xfade + " s ein-/ausblenden" : "Aus"} · nächster Titel wird vorgeladen${IS_IOS ? " (Blenden nur am Mac/PC)" : ""}</div></div><span class="chev">${I.chev}</span></button>
-    <button class="li" data-act="themeMenu"><span class="ico" style="--h:300">${I.spark}</span><div class="meta"><div class="a">Design</div><div class="b">${{domik:"Domik – warm wie Papier, mit Schallplatte", volna:"Welle – dunkel und knallig", steklo:"Glas – hell und edel", noch:"Nacht – schwarz mit Neon-Akzent", term:"Terminal – wie Fixora, dunkel", termhell:"Terminal – wie Fixora, hell", classic:"Klassisch – schlicht und sparsam"}[theme()]}</div></div><span class="chev">${I.chev}</span></button>
+    ${ONLY_THEME ? "" : `<button class="li" data-act="themeMenu"><span class="ico" style="--h:300">${I.spark}</span><div class="meta"><div class="a">Design</div><div class="b">${{domik:"Domik – warm wie Papier, mit Schallplatte", volna:"Welle – dunkel und knallig", steklo:"Glas – hell und edel", noch:"Nacht – schwarz mit Neon-Akzent", term:"Terminal – wie Fixora, dunkel", termhell:"Terminal – wie Fixora, hell", classic:"Klassisch – schlicht und sparsam"}[theme()]}</div></div><span class="chev">${I.chev}</span></button>`}
     ${isTerm() ? `<button class="li" data-act="tacc"><span class="ico" style="background:var(--accent)!important;border-color:var(--accent)!important"></span><div class="meta"><div class="a">Akzentfarbe</div><div class="b">${tacc().name}</div></div><span class="chev">${I.chev}</span></button>` : ""}
-    ${!isTerm() ? `<button class="li" data-act="toggleKzWave"><span class="ico" style="--h:190">${I.wave}</span><div class="meta"><div class="a">Meine Welle in Blau-Gold</div><div class="b">Farben der kasachischen Flagge</div></div><span class="switch ${load("kzwave") ? "on" : ""}"></span></button>` : ""}
     <button class="li" data-act="toggleLite"><span class="ico" style="--h:150">${I.phone}</span><div class="meta"><div class="a">Sparmodus für ältere iPhones</div><div class="b">${liteAuto() ? "Auf diesem iPhone empfohlen" : "Weniger Effekte, läuft flüssiger"}</div></div><span class="switch ${isLite() ? "on" : ""}"></span></button></div>
     <div class="sub" style="margin:10px 4px 0">Die Einstellungen hier gelten nur für dieses Gerät.</div>
     <h2>Über Domik</h2><div class="list">
@@ -3428,7 +3431,7 @@ function personalColors() {
   return ks.map(k => MOODCOL[k]);
 }
 const KZCOL = ["#00AFCA", "#FEC50C", "#38D4F0"];
-const kzWave = () => theme() === "kz" || !!load("kzwave");
+const kzWave = () => theme() === "kz";
 function waveColors() {
   if (isTerm()) { const c = tacc().c; return [c, mixHex(c, "#000000", .25), mixHex(c, "#ffffff", .4)]; }
   if (kzWave()) return KZCOL;
@@ -4255,7 +4258,6 @@ document.addEventListener("click", async ev => {
     case "newProfile": editProfile(null); break;
     case "hiddenProfile": openHiddenProfile(); break;
     case "tacc": taccMenu(); break;
-    case "toggleKzWave": store("kzwave", !load("kzwave")); WAVE.cur = null; render(); break;
     case "toggleLite": store("lite", !isLite()); applyLite(); applyTheme(); render(); toast(isLite() ? "Sparmodus an" : "Sparmodus aus", 1500); break;
     case "share": shareApp(); break;
     case "donate": aboutMe(); break;
