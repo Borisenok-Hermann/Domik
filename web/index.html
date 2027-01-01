@@ -1341,7 +1341,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const COFFEE = "https://buymeacoffee.com/borisenok";
-const VERSION = "2.86";
+const VERSION = "2.87";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1612,6 +1612,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.87", ["Beim Zurückholen aus dem Hintergrund läuft die Musik fast ohne Lücke weiter", "При возвращении из фона музыка продолжается почти без паузы"]],
   ["2.86", ["Domik gibt es nur noch im klassischen Design, „Meine Welle in Blau-Gold“ ist entfernt", "Теперь только классическое оформление, «Моя волна в сине-золотом» убрана"]],
   ["2.85", ["Der Player verrutscht nicht mehr, und die Seite dahinter scheint nicht mehr durch. „Als Nächstes“ lässt sich wieder scrollen", "Плеер больше не съезжает, страница под ним не просвечивает. Список «Далее» снова прокручивается"]],
   ["2.84", ["Sperrbildschirm: Zeit und Länge stimmen sofort nach jedem Liedwechsel, Play klappt auch nach langer Pause", "Экран блокировки: время и длина сразу верны после смены трека, Play работает и после долгой паузы"]],
@@ -4043,12 +4044,18 @@ audio.addEventListener("timeupdate", () => { const n = Date.now(); if (!audio.pa
 audio.addEventListener("pause", () => { if (BG.user || audio.ended) return; BG.cut = Date.now(); if (!document.hidden && BG.cut - BG.vis < 5000) resumeAfterBg(); });
 async function resumeAfterBg() {
   if (BG.busy || BG.user || S.remote) return; BG.busy = true;
+  const t0 = Date.now(), nap = ms => new Promise(r => setTimeout(r, ms)), id = S.queue[S.qi];
+  const stop = () => BG.user || document.hidden || id !== S.queue[S.qi];
   try {
-    for (const wait of [250, 700, 1500]) {
-      await new Promise(r => setTimeout(r, wait));
-      if (BG.user || document.hidden) return;
-      if (!audio.paused) { const p = audio.currentTime; await new Promise(r => setTimeout(r, 900)); if (audio.paused || audio.currentTime !== p) { if (!audio.paused) return; } }
-      try { await audio.play(); diag("Ton war beim Zurückholen unterbrochen – läuft weiter"); return; } catch (e) {}
+    // sofort versuchen, dann in kurzen Abständen: So ist die Lücke kaum zu hören
+    for (const wait of [0, 40, 60, 80, 120, 200, 300, 500, 800, 1200]) {
+      if (wait) await nap(wait);
+      if (stop()) return;
+      if (audio.paused) try { await Promise.race([audio.play(), nap(500)]); } catch (e) { continue; }
+      const after = Date.now() - t0;
+      for (let k = 0; k < 12 && !audio.paused; k++) await nap(30);      // hält iOS gleich noch einmal an? Dann sofort weiter versuchen
+      if (stop()) return;
+      if (!audio.paused) { diag("Ton war beim Zurückholen unterbrochen – läuft nach " + after + " ms weiter"); return; }
     }
     diag("Ton war beim Zurückholen unterbrochen – Fortsetzen nicht möglich");
   } finally { BG.busy = false; }
