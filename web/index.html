@@ -1141,6 +1141,24 @@ html.terminal #sheet .queue .meta .b,html.terminal #sheet .queue .mtitle,html.te
 html.t-volna #sheet .queue .qnow .a,html.t-steklo #sheet .queue .qnow .a,html.t-classic #sheet .queue .qnow .a{color:#fff!important;font-weight:800!important}
 html.side.t-volna #sheet .queue,html.side.t-steklo #sheet .queue,html.side.t-classic #sheet .queue{background:rgba(0,0,0,.3)!important}
 html.side .lyrics{padding-left:max(24px,calc(50vw - 400px));padding-right:max(24px,calc(50vw - 400px))}
+
+/* ================= Klassisch, flott: feste Farbverläufe statt ständig neu berechneter Unschärfe ================= */
+html.flott *,html.flott *::before,html.flott *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.flott .glass{background:rgba(30,30,39,.96)}
+html.flott .menu{background:#24242d}html.flott:not(.side) #sheet .queue{background:#1c1c24!important}
+html.flott .lyrics{background:rgba(14,14,20,.97)}
+html.flott .aura{filter:none}
+html.flott #bgfx i,html.flott .wavehero::before,html.flott .sheet .bgimg::before,html.flott .lfx i{display:none!important}
+html.flott:not(.lite) #bgfx{display:block;will-change:transform;background:
+  radial-gradient(110% 60% at 0% 0%,color-mix(in srgb,var(--c1,#ff3d77) 62%,transparent),transparent 72%),
+  radial-gradient(100% 62% at 105% 22%,color-mix(in srgb,var(--c2,#7a5cff) 50%,transparent),transparent 74%),
+  radial-gradient(120% 55% at 20% 108%,color-mix(in srgb,var(--c3,#00b7ff) 40%,transparent),transparent 74%),#0a0a0f}
+html.flott #wave{filter:none}
+html.flott:not(.lite) .sheet .bgimg{filter:none;transform:none;inset:0;animation:none!important;background:
+  radial-gradient(120% 62% at 0% 0%,var(--c1,#8b5cf6),transparent 78%),
+  radial-gradient(110% 60% at 108% 42%,var(--c2,#c084fc),transparent 78%),
+  radial-gradient(130% 62% at 20% 112%,var(--c3,#6366f1),transparent 80%),color-mix(in srgb,var(--c1,#8b5cf6) 45%,#14141c)!important}
+html.flott:not(.lite) .lfx b{width:150vmax;height:150vmax;margin:-75vmax 0 0 -75vmax;mix-blend-mode:normal;opacity:.55;animation:none!important}
 </style>
 </head>
 <body>
@@ -1313,6 +1331,7 @@ const theme = () => { if (ONLY_THEME) return ONLY_THEME;
 function applyTheme() { const t = theme(), c = document.documentElement.classList;
   c.toggle("aurora", false); c.toggle("kz", false);
   c.toggle("welle", t !== "classic"); c.toggle("hell", t === "domik" || t === "steklo" || t === "termhell"); c.toggle("terminal", t === "term" || t === "termhell");
+  c.toggle("flott", t === "classic");
   THEMES.forEach(x => c.toggle("t-" + x, x === t)); applyTacc();
   const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = {domik:"#f3ead9", steklo:"#f5f5f7", noch:"#000000", volna:"#07060c", term:"#0a0a0a", termhell:"#ecebe4"}[t] || "#0a0a0f"; }
 function placePill() {
@@ -1341,7 +1360,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const COFFEE = "https://buymeacoffee.com/borisenok";
-const VERSION = "2.87";
+const VERSION = "2.88";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1612,6 +1631,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.88", ["Domik läuft viel flüssiger: Hintergründe brauchen kaum noch Rechenleistung", "Domik работает намного плавнее: фон почти не нагружает телефон"]],
   ["2.87", ["Beim Zurückholen aus dem Hintergrund läuft die Musik fast ohne Lücke weiter", "При возвращении из фона музыка продолжается почти без паузы"]],
   ["2.86", ["Domik gibt es nur noch im klassischen Design, „Meine Welle in Blau-Gold“ ist entfernt", "Теперь только классическое оформление, «Моя волна в сине-золотом» убрана"]],
   ["2.85", ["Der Player verrutscht nicht mehr, und die Seite dahinter scheint nicht mehr durch. „Als Nächstes“ lässt sich wieder scrollen", "Плеер больше не съезжает, страница под ним не просвечивает. Список «Далее» снова прокручивается"]],
@@ -1707,7 +1727,7 @@ async function loadLib(quiet) {
   if (!quiet) { renderTabs(); render(); }
   clearTimeout(S.coverTimer);
   if (lib.scanning) watchScan(); else
-  if (lib.fetching > 0 || (lib.analysis && lib.analysis.pending > 0)) S.coverTimer = setTimeout(quietRefresh, 25000);
+  if (lib.fetching > 0 || (lib.analysis && lib.analysis.pending > 0)) S.coverTimer = setTimeout(quietRefresh, refreshGap());
 }
 /* Domik liest gerade noch ein: still warten und danach auffrischen */
 let scanT = 0;
@@ -1718,7 +1738,9 @@ function watchScan() {
   }, 2000);
 }
 /* Hintergrund-Aktualisierung (Cover, Klanganalyse) ohne die Ansicht zu stören */
+const refreshGap = () => S.lib && S.lib.music.tracks.length > 1000 ? 180000 : 25000;   // große Sammlung: nicht ständig alles neu laden
 async function quietRefresh() {
+  if (document.hidden || $("#sheet").classList.contains("open") || $(".overlay")) { clearTimeout(S.coverTimer); S.coverTimer = setTimeout(quietRefresh, 30000); return; }
   try {
     const lib = await api("/api/library");
     S.lib = lib; GENRE_CACHE = null; T = {}; A = {};
@@ -1727,7 +1749,7 @@ async function quietRefresh() {
     computeMoods();
     const v = cur().v;
     if (!document.hidden && !$(".overlay:not(.closing)") && ["home","moods","settings"].includes(v)) { const y = scrollY; render(); scrollTo(0, y); }
-    if (lib.fetching > 0 || (lib.analysis && lib.analysis.pending > 0)) S.coverTimer = setTimeout(quietRefresh, 25000);
+    if (lib.fetching > 0 || (lib.analysis && lib.analysis.pending > 0)) S.coverTimer = setTimeout(quietRefresh, refreshGap());
   } catch (e) { S.coverTimer = setTimeout(quietRefresh, 60000); }
 }
 function setUser(u) {
@@ -2373,6 +2395,7 @@ function saveRecent(x) {
   const k = foldWords(x).join(" "); store(recKey(), [x, ...(load(recKey()) || []).filter(y => foldWords(y).join(" ") !== k)].slice(0, 8));
 }
 function vSearch() {
+  setTimeout(() => { if (cur().v === "search") searchIndex(); }, 60);   // schon vorbereiten, dann reagiert der erste Buchstabe sofort
   return headTitle("Suche") + `<label class="search">${I.search}<input id="q" type="search" placeholder="Titel, Interpret … oder „ruhige Musik zum Kochen“" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label>
     ${S.lib.music.tracks.length ? `<div class="qf" id="qf">${searchFilters()}</div>` : ""}<div id="res">${searchResults()}</div>`;
 }
@@ -3459,9 +3482,10 @@ function drawWave(now) {
   if (now - WAVE.last < (isLite() ? 66 : 28)) { WAVE.raf = requestAnimationFrame(drawWave); return; }
   WAVE.last = now;
   const dpr = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight;
-  [cv, WAVE.lv].forEach(c => { if (c && (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr))) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); } });
+  const soft = document.documentElement.classList.contains("flott") ? .12 : dpr;      // klein zeichnen: wird beim Vergrößern von selbst weich
+  [[cv, soft], [WAVE.lv, dpr]].forEach(([c, k]) => { if (c && (c.width !== Math.round(w * k) || c.height !== Math.round(h * k))) { c.width = Math.round(w * k); c.height = Math.round(h * k); } });
   const ctx = cv.getContext("2d"), lx = WAVE.lv && WAVE.lv.getContext("2d");
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  ctx.setTransform(soft, 0, 0, soft, 0, 0); ctx.clearRect(0, 0, w, h);
   if (lx) { lx.setTransform(dpr, 0, 0, dpr, 0, 0); lx.clearRect(0, 0, w, h); }
   const want = waveColors().map(hexRgb);
   WAVE.cur = (WAVE.cur || want).map((c, i) => c.map((v, j) => v + (want[i][j] - v) * .05));
