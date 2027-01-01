@@ -43,7 +43,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "Domik"
-VERSION = "2.82"
+VERSION = "2.83"
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = os.path.join(HERE, "web")
 
@@ -467,6 +467,34 @@ class Library:
         self.file_lock = threading.Lock()    # nie gleichzeitig dieselbe Datei ändern und verschieben
         self.dropped = {}    # gerade gelöschte Titel: id -> Pfad
         self.keys = {}       # Titel-ID -> Schlüssel (Pfad|Größe|Datum) für die Klanganalyse
+        self.snap_file = os.path.join(DATA_DIR, "bibliothek.json")
+        self.load_snapshot()
+
+    def load_snapshot(self):
+        """Stand vom letzten Mal: So ist die Musik beim Start sofort da, eingelesen wird im Hintergrund."""
+        try:
+            with open(self.snap_file, encoding="utf-8") as fh:
+                d = json.load(fh)
+            if d["format"] != 1 or d["root"] != self.root or d["folders"] != self.folders:
+                return
+            d["data"]["music"]["tracks"], d["data"]["music"]["albums"]   # vollständig?
+            self.files, self.keys = d["files"], d["keys"]
+            self.covers = {k: tuple(v) for k, v in d["covers"].items()}
+            self.data = d["data"]
+        except Exception:
+            pass
+
+    def save_snapshot(self):
+        with self.lock:
+            d = {"format": 1, "root": self.root, "folders": self.folders, "data": self.data,
+                 "files": self.files, "covers": self.covers, "keys": self.keys}
+        tmp = "%s.%d.tmp" % (self.snap_file, threading.get_ident())
+        try:
+            with open(tmp, "w", encoding="utf-8") as fh:
+                json.dump(d, fh, ensure_ascii=False)
+            os.replace(tmp, self.snap_file)
+        except OSError:
+            pass
 
     def drop(self, ids):
         """Gelöschte Titel sofort aus der Liste nehmen – ohne die ganze Musik neu einzulesen."""
@@ -587,6 +615,7 @@ class Library:
             albums = {}
             new_cache = {}
             found = {}
+            folder_img = {}      # Ordner -> Bild: jeden Ordner nur einmal durchsehen
             for mroot in mroots:
                 for full, fn, stub in self._walk(mroot, AUDIO_EXT):
                     rel = os.path.relpath(full, self.root)
@@ -648,7 +677,10 @@ class Library:
                         covers[aid] = ("file", os.path.join(own_dir, aid + ".jpg"))
                         albums[aid]["hd"] = True
                     if aid not in covers:
-                        img = find_folder_image(os.path.dirname(full))
+                        fdir = os.path.dirname(full)
+                        if fdir not in folder_img:
+                            folder_img[fdir] = find_folder_image(fdir)
+                        img = folder_img[fdir]
                         if img:
                             covers[aid] = ("file", img)
                         elif tags.get("hascover"):
@@ -689,6 +721,8 @@ class Library:
             self.dropped = {}
             if stale:
                 self.drop(stale)
+            if tracks:
+                self.save_snapshot()
             self.tag_cache = new_cache
             try:
                 with open(self.tag_cache_file, "w", encoding="utf-8") as fh:
@@ -3020,6 +3054,7 @@ class Trash:
             lib.file_lock.release()
         if done:
             lib.drop(done)
+            lib.save_snapshot()
             log("Papierkorb: %d Titel verschoben." % len(done))
         return {"ok": True, "done": done, "failed": failed}
 
@@ -3764,7 +3799,8 @@ def main():
             print("   %-7s %s %s" % (label, "✓" if os.path.isdir(p) else "✗ fehlt:", p))
     print("  Passwort:", "an" if Handler.password else "aus")
     print("  Cover aus dem Internet:", "an" if ONLINE.enabled else "aus")
-    lib.scan()
+    n = len(lib.data["music"]["tracks"])
+    print("  Musik: %s" % ("%d Titel vom letzten Mal, neue werden gleich gesucht" % n if n else "wird zum ersten Mal eingelesen …"))
 
     Handler.port = args.port
     server = ThreadingHTTPServer(("0.0.0.0", args.port), Handler)
@@ -3780,6 +3816,7 @@ def main():
         while True:
             time.sleep(15 * 60)
             lib.scan()
+    threading.Thread(target=lib.scan, daemon=True).start()
     threading.Thread(target=rescan_loop, daemon=True).start()
 
     try:
