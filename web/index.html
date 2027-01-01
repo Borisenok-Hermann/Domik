@@ -1113,6 +1113,9 @@ html.side .mini .iconbtn{width:46px;height:46px}html.side .mini .iconbtn svg{wid
 html.side #miniPrev,html.side #miniQ{display:grid;place-items:center}
 html.side #miniQ svg{width:23px;height:23px}
 html.side.t-domik .dgreet{margin-top:0}
+/* Player offen: Seite dahinter ausblenden, dann kann nie etwas durchscheinen */
+html.pcover #app,html.pcover #dock{visibility:hidden}
+#sheet.sheet{overflow:clip}#sheet input[type=range]{touch-action:pan-x}#queue.queue{overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch}#sheet .queue,#sheet .lyrics{overscroll-behavior:contain}
 html.ponly,html.ponly body{background:#0a0a0f!important}html.ponly.t-domik,html.ponly.t-domik body{background:#2a1a12!important}
 
 /* Player im Querformat: links Platte und Knöpfe, rechts die Warteschlange */
@@ -1335,7 +1338,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const COFFEE = "https://buymeacoffee.com/borisenok";
-const VERSION = "2.84";
+const VERSION = "2.85";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1606,6 +1609,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.85", ["Der Player verrutscht nicht mehr, und die Seite dahinter scheint nicht mehr durch. „Als Nächstes“ lässt sich wieder scrollen", "Плеер больше не съезжает, страница под ним не просвечивает. Список «Далее» снова прокручивается"]],
   ["2.84", ["Sperrbildschirm: Zeit und Länge stimmen sofort nach jedem Liedwechsel, Play klappt auch nach langer Pause", "Экран блокировки: время и длина сразу верны после смены трека, Play работает и после долгой паузы"]],
   ["2.83", ["Domik startet viel schneller: Die Musik ist sofort da, neue Lieder sucht er danach im Hintergrund", "Domik запускается намного быстрее: музыка доступна сразу, новые треки он ищет потом в фоне"]],
   ["2.82", ["Der Admin kann jedes Lied im ⋯-Menü löschen, der Papierkorb steht jetzt in den Einstellungen", "Админ может удалить любой трек в меню ⋯, корзина теперь в настройках"]],
@@ -3931,9 +3935,28 @@ function simQueue(id) {
 }
 /* Rand oben (Statusleiste) passend zum dunklen Player färben, sonst bleibt dort ein heller Streifen */
 let edgeT = 0;
+let coverT = 0;
+function coverPage(on) {
+  clearTimeout(coverT); const c = document.documentElement.classList;
+  if (!on) return c.remove("pcover", "ponly");
+  coverT = setTimeout(() => { if ($("#sheet").classList.contains("open")) { c.add("pcover"); if (theme() !== "termhell") c.add("ponly"); } }, 500);
+}
+/* Nach der Tastatur lässt iOS feste Flächen manchmal verrutscht stehen: Seite kurz anstoßen, notfalls den Player nachrücken */
+let healT = 0;
+function healView() {
+  clearTimeout(healT); healT = setTimeout(() => {
+    const vv = window.visualViewport, sh = $("#sheet"); if (!vv || vv.height < innerHeight * .85 || vv.scale > 1.01 || typingField()) return;
+    const fix = () => { const off = Math.round(vv.offsetTop); sh.style.top = off > 1 ? off + "px" : ""; sh.style.bottom = off > 1 ? -off + "px" : ""; };
+    if (vv.offsetTop > 1) { const y = scrollY; scrollTo(0, y + 1); scrollTo(0, y); setTimeout(fix, 120); } else fix();
+  }, 250);
+}
+if (window.visualViewport) ["resize", "scroll"].forEach(k => visualViewport.addEventListener(k, healView));
+document.addEventListener("focusout", () => setTimeout(healView, 350)); document.addEventListener("visibilitychange", healView);
 function edgeTint(on) {
+  healView();
   clearTimeout(edgeT); const c = document.documentElement.classList;
-  if (!on) { if (c.contains("ponly")) { c.remove("ponly"); applyTheme(); } return; }
+  coverPage(on);
+  if (!on) { applyTheme(); return; }
   if (theme() === "termhell") return;
   edgeT = setTimeout(() => { c.add("ponly"); const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = theme() === "domik" ? "#2a1a12" : "#0a0a0f"; }, 480);
 }
@@ -4323,9 +4346,21 @@ $("#pDis").onclick = () => { const id = S.queue[S.qi]; if (id) dislike(id); };
 $("#pTimer").onclick = sleepMenu;
 $("#pQueueBtn").onclick = () => { $("#queue").classList.toggle("open"); renderQueue(); };
 // Player nach unten wischen zum Schließen
-(() => { const sh = $("#sheet"); let y0 = null, dy = 0;
+(() => { const sh = $("#sheet"); let y0 = null, dy = 0, t0 = [0, 0];
   sh.addEventListener("touchstart", e => { if (e.target.closest("input,.queue,.overlay")) return; y0 = e.touches[0].clientY; dy = 0; sh.style.transition = "none"; }, {passive:true});
-  sh.addEventListener("touchmove", e => { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); sh.style.transform = `translateY(${dy}px)`; }, {passive:true});
+  // nicht „passive“: sonst scrollt die Seite hinter dem Player mit und schiebt ihn aus dem Bild
+  document.addEventListener("touchstart", e => { t0 = [e.touches[0].clientX, e.touches[0].clientY]; }, {passive:true, capture:true});
+  document.addEventListener("touchmove", e => {
+    if (!sh.classList.contains("open") || !e.cancelable || e.touches.length > 1 || !e.target.closest || e.target.closest(".overlay")) return;
+    const bar = e.target.closest("input"), list = e.target.closest(".queue,.lyrics"), t = e.touches[0];
+    // am Zeitbalken: seitlich spulen ja, hoch und runter scrollen nein
+    if (bar ? Math.abs(t.clientY - t0[1]) > Math.abs(t.clientX - t0[0]) : list ? list.scrollHeight <= list.clientHeight : true) e.preventDefault();
+  }, {passive:false, capture:true});
+  sh.addEventListener("touchmove", e => {
+    if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0);
+    if (dy > 4) coverPage(false); sh.style.transform = `translateY(${dy}px)`; }, {passive:true});
+  sh.addEventListener("touchcancel", () => { y0 = null; sh.style.transition = ""; sh.style.transform = ""; });
+  ["touchend", "touchcancel"].forEach(k => sh.addEventListener(k, () => setTimeout(() => coverPage(sh.classList.contains("open")), 0)));
   sh.addEventListener("touchend", () => { if (y0 === null) return; sh.style.transition = ""; sh.style.transform = ""; if (dy > 120) { sh.classList.remove("open"); $("#queue").classList.remove("open"); } y0 = null; });
 })();
 document.addEventListener("keydown", e => { if (e.target.tagName === "INPUT") return; if (e.code === "Space") { e.preventDefault(); toggle(); } if (e.key === "Escape") { if ($(".overlay")) closeMenu(); else $("#pClose").click(); } });
