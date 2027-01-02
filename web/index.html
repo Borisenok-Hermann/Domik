@@ -1150,7 +1150,7 @@ html.side .lyrics{padding-left:max(24px,calc(50vw - 400px));padding-right:max(24
 /* ================= Klassisch, flott: feste Farbverläufe statt ständig neu berechneter Unschärfe ================= */
 html.flott *,html.flott *::before,html.flott *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html.flott .glass{background:rgba(30,30,39,.96)}
-html.flott .menu{background:#24242d}html.flott:not(.side) #sheet .queue{background:#1c1c24!important}
+html.flott .menu{background:#24242d}html.flott .menu .eqp.form>.btns{background:#24242d}html.flott:not(.side) #sheet .queue{background:#1c1c24!important}
 html.flott .lyrics{background:rgba(14,14,20,.97)}
 html.flott .aura{filter:none}
 html.flott #bgfx i,html.flott .wavehero::before,html.flott .sheet .bgimg::before,html.flott .lfx i{display:none!important}
@@ -1365,14 +1365,18 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const COFFEE = "https://buymeacoffee.com/borisenok";
-const VERSION = "2.89";
+const VERSION = "2.90";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
 const fmt = t => { if (!isFinite(t) || t < 0) t = 0; t = Math.floor(t); const h = Math.floor(t/3600), m = Math.floor(t%3600/60), s = t%60;
   return (h ? h + ":" + String(m).padStart(2,"0") : m) + ":" + String(s).padStart(2,"0"); };
 const initials = s => (String(s).trim().split(/\s+/).slice(0,2).map(w => w[0] || "").join("") || "♪").toUpperCase();
-const cmp = (a, b) => String(a).localeCompare(String(b), "de", {sensitivity:"base"});
+const COLL = new Intl.Collator("de", {sensitivity:"base"});      // viel schneller als localeCompare
+const cmp = (a, b) => COLL.compare(a, b);
+/* Ergebnis merken, solange die Musikliste dieselbe ist */
+const MEMO = {};
+function memo(key, fn) { const m = MEMO[key]; if (m && m.lib === S.lib) return m.v; const v = fn(); MEMO[key] = {lib:S.lib, v}; return v; }
 function toast(msg, ms = 2600) { const t = $("#toast"); t.textContent = tr(msg); t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), ms); }
 /* Steht der Titel gerade groß im Player? Dann zeigen Daumen und Herz selbst, was passiert ist – kein Hinweis nötig */
 const onStage = id => $("#sheet").classList.contains("open") && S.queue[S.qi] === id;
@@ -1636,6 +1640,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.90", ["Für sehr große Sammlungen gemacht: Start, Herzen, Titelliste und Startseite sind viel schneller", "Сделано для очень больших коллекций: запуск, сердечки, список треков и главная намного быстрее"]],
   ["2.89", ["Tempo-Check in den Einstellungen zeigt, was Domik bremst; Cover und Listen kommen schneller vom Mac", "Проверка скорости в настройках показывает, что тормозит Domik; обложки и списки быстрее приходят с Mac"]],
   ["2.88", ["Domik läuft viel flüssiger: Hintergründe brauchen kaum noch Rechenleistung", "Domik работает намного плавнее: фон почти не нагружает телефон"]],
   ["2.87", ["Beim Zurückholen aus dem Hintergrund läuft die Musik fast ohne Lücke weiter", "При возвращении из фона музыка продолжается почти без паузы"]],
@@ -1734,8 +1739,11 @@ async function loadLib(quiet) {
   T = {}; A = {};
   lib.music.tracks.forEach(t => T[t.id] = t);
   lib.music.albums.forEach(a => A[a.id] = a);
-  computeMoods();
-  if (!quiet) { renderTabs(); render(); }
+  if (!quiet && !BOOT.ready && lib.music.tracks.length > 3000) {
+    MOODIX = {}; MOODS.forEach(m => MOODIX[m.k] = []);
+    renderTabs(); render();
+    setTimeout(() => { computeMoods(); if (["home", "moods", "mood"].includes(cur().v)) renderStay(); }, 80);
+  } else { computeMoods(); if (!quiet) { renderTabs(); render(); } }
   clearTimeout(S.coverTimer);
   if (lib.scanning) watchScan(); else
   if (lib.fetching > 0 || (lib.analysis && lib.analysis.pending > 0)) S.coverTimer = setTimeout(quietRefresh, refreshGap());
@@ -1749,7 +1757,7 @@ function watchScan() {
   }, 2000);
 }
 /* Hintergrund-Aktualisierung (Cover, Klanganalyse) ohne die Ansicht zu stören */
-const refreshGap = () => S.lib && S.lib.music.tracks.length > 1000 ? 180000 : 25000;   // große Sammlung: nicht ständig alles neu laden
+const refreshGap = () => S.lib && S.lib.music.tracks.length > 10000 ? 900000 : S.lib.music.tracks.length > 1000 ? 180000 : 25000;   // große Sammlung: nicht ständig alles neu laden
 async function quietRefresh() {
   if (document.hidden || $("#sheet").classList.contains("open") || $(".overlay")) { clearTimeout(S.coverTimer); S.coverTimer = setTimeout(quietRefresh, 30000); return; }
   try {
@@ -1865,19 +1873,22 @@ function emptyState() {
 
 /* Lange Listen stückweise aufbauen – schont ältere iPhones */
 let lzN = 0; S.lz = {};
+/* lmap(liste, fn) ist wie liste.map(fn), baut aber nur die Zeilen, die wirklich gebraucht werden */
+const lmap = (arr, fn) => ({length:arr.length, part:(a, b) => { let h = ""; for (let i = a; i < Math.min(b, arr.length); i++) h += fn(arr[i], i); return h; }});
 function lazy(rows, step = 100) {
-  if (rows.length <= step) return rows.join("");
-  const id = "lz" + (++lzN); S.lz[id] = rows.slice(step);
-  return rows.slice(0, step).join("") + `<div class="lzs" data-lz="${id}"></div>`;
+  const L = Array.isArray(rows) ? {length:rows.length, part:(a, b) => rows.slice(a, b).join("")} : rows;
+  if (L.length <= step) return L.part(0, L.length);
+  const id = "lz" + (++lzN); S.lz[id] = {L, pos:step};
+  return L.part(0, step) + `<div class="lzs" data-lz="${id}"></div>`;
 }
 let lzObs = null;
 function setupLazy() {
-  if (!("IntersectionObserver" in window)) { document.querySelectorAll(".lzs").forEach(el => { el.insertAdjacentHTML("beforebegin", (S.lz[el.dataset.lz] || []).join("")); el.remove(); }); return; }
+  if (!("IntersectionObserver" in window)) { document.querySelectorAll(".lzs").forEach(el => { const z = S.lz[el.dataset.lz]; if (z) el.insertAdjacentHTML("beforebegin", z.L.part(z.pos, z.L.length)); el.remove(); }); return; }
   if (!lzObs) lzObs = new IntersectionObserver(es => es.forEach(e => {
     if (!e.isIntersecting) return;
-    const el = e.target, rest = S.lz[el.dataset.lz] || [];
-    el.insertAdjacentHTML("beforebegin", rest.splice(0, 100).join(""));
-    if (!rest.length) { lzObs.unobserve(el); el.remove(); delete S.lz[el.dataset.lz]; }
+    const el = e.target, z = S.lz[el.dataset.lz]; if (!z) { lzObs.unobserve(el); el.remove(); return; }
+    el.insertAdjacentHTML("beforebegin", z.L.part(z.pos, z.pos + 100)); z.pos += 100;
+    if (z.pos >= z.L.length) { lzObs.unobserve(el); el.remove(); delete S.lz[el.dataset.lz]; }
     else { lzObs.unobserve(el); lzObs.observe(el); }
     markPlaying();
   }), {rootMargin:"900px 0px"});
@@ -1885,7 +1896,8 @@ function setupLazy() {
 }
 
 /* ---------------- Daten-Helfer ---------------- */
-function artists() {
+const artists = () => memo("artists", artistsNew);
+function artistsNew() {
   const m = {};
   S.lib.music.albums.forEach(a => { (m[a.artist] = m[a.artist] || []).push(a); });
   return Object.keys(m).sort(cmp).map(n => ({name:n, albums:m[n].sort((x,y) => (x.year || "9999").localeCompare(y.year || "9999") || cmp(x.title, y.title))}));
@@ -1921,7 +1933,9 @@ const MOODS = [
 ];
 const SPOKEN = ["hörspiel","hörbuch","audiobook","spoken","podcast","comedy","kabarett","аудиокниг"];
 const moodBy = k => MOODS.find(m => m.k === k);
-function genreMoods(genre) {
+const GM = new Map();
+function genreMoods(genre) { let m = GM.get(genre); if (!m) GM.set(genre, m = genreMoodsNew(genre)); return new Set(m); }
+function genreMoodsNew(genre) {
   const g = String(genre || "").toLowerCase(), out = new Set();
   if (!g || SPOKEN.some(x => g.includes(x))) return out;
   MOODS.forEach(m => { if (m.g.some(x => g.includes(x))) out.add(m.k); });
@@ -1929,8 +1943,9 @@ function genreMoods(genre) {
 }
 function applyMoodEdits(set, id) { (S.user.moods[id] || []).forEach(m => m[0] === "-" ? set.delete(m.slice(1)) : set.add(m)); return set; }
 function albumMoods(a) { return applyMoodEdits(genreMoods(a.genre), a.id); }
+const SPK = new Map();
 const isSpoken = t => { const m = S.user.moods[t.albumId] || []; if (m.includes("spoken")) return true; if (m.includes("-spoken")) return false;
-  const g = String(t.genre || (A[t.albumId] || {}).genre || "").toLowerCase(); return SPOKEN.some(x => g.includes(x)); };
+  const g = t.genre || (A[t.albumId] || {}).genre || ""; let s = SPK.get(g); if (s === undefined) SPK.set(g, s = SPOKEN.some(x => String(g).toLowerCase().includes(x))); return s; };
 /* Stimmung aus der Klanganalyse: f = [BPM, Energie, Helligkeit, Rhythmus].
    Energie, Helligkeit und Rhythmus werden mit der eigenen Sammlung verglichen (Rang 0–1),
    weil fertig abgemischte Musik fast immer „laut“ ist – feste Grenzen würden kaum greifen. */
@@ -2036,9 +2051,11 @@ function understand(q) {
   }
   c.ids = ids; return c;
 }
-function trackMoods(t) { return applyMoodEdits(trackBaseMoods(t), t.id); }
+let TM = new Map();
+function trackMoods(t) { let m = TM.get(t.id); if (!m) TM.set(t.id, m = applyMoodEdits(trackBaseMoods(t), t.id)); return m; }
 let MOODIX = {};
 function computeMoods() {
+  TM = new Map(); PCOL = {at:0};
   computeRanks();
   MOODIX = {}; MOODS.forEach(m => MOODIX[m.k] = []);
   S.lib.music.tracks.forEach(t => trackMoods(t).forEach(k => MOODIX[k] && MOODIX[k].push(t.id)));
@@ -2071,7 +2088,8 @@ function moodPicker(id, isAlbum) {
   }})), "");
 }
 
-function sortedAlbums() {
+const sortedAlbums = () => memo("albums:" + S.sort.albums, sortAlbumsNew);
+function sortAlbumsNew() {
   const al = [...S.lib.music.albums], k = S.sort.albums;
   if (k === "title") al.sort((a,b) => cmp(a.title, b.title));
   else if (k === "year") al.sort((a,b) => (b.year || "0").localeCompare(a.year || "0") || cmp(a.title, b.title));
@@ -2079,7 +2097,8 @@ function sortedAlbums() {
   else al.sort((a,b) => cmp(a.artist, b.artist) || (a.year || "").localeCompare(b.year || "") || cmp(a.title, b.title));
   return al;
 }
-function sortedTracks() {
+const sortedTracks = () => memo("tracks:" + S.sort.tracks, sortTracksNew);
+function sortTracksNew() {
   const ts = [...S.lib.music.tracks], k = S.sort.tracks;
   if (k === "artist") ts.sort((a,b) => cmp(a.artist, b.artist) || cmp(a.album, b.album) || a.disc - b.disc || a.track - b.track);
   else if (k === "album") ts.sort((a,b) => cmp(a.album, b.album) || a.disc - b.disc || a.track - b.track);
@@ -2114,7 +2133,7 @@ function recentAlbums(n = 15) {
   Object.entries(S.user.plays).forEach(([id, p]) => { const t = T[id]; if (t) last[t.albumId] = Math.max(last[t.albumId] || 0, p.t); });
   return Object.keys(last).sort((a,b) => last[b] - last[a]).slice(0, n).map(id => A[id]).filter(Boolean);
 }
-const newestAlbums = (n = 15) => [...S.lib.music.albums].sort((a,b) => b.added - a.added).slice(0, n);
+const newestAlbums = (n = 15) => memo("newAlb", () => [...S.lib.music.albums].sort((a,b) => b.added - a.added).slice(0, 100)).slice(0, n);
 
 /* ---------------- Bausteine ---------------- */
 function trackRow(t, i, o = {}) {
@@ -2193,7 +2212,7 @@ function vMoods() {
 function vMood(v) {
   const m = moodBy(v.mood), ids = MOODIX[m.k] || [];
   return backBtn() + `<div class="suggest" style="--h:${m.h};cursor:default"><span class="em">${m.e}</span><div class="meta"><small>Stimmung</small><b>${m.n}</b><span>${plural(ids.length, "Titel", "Titel")}</span></div></div>
-    ${ids.length ? playButtons("playCtx", `data-ctx="mood:${m.k}"`) + `<div class="list">${lazy(ids.map((id, i) => trackRow(T[id], i, {ctx:"mood:" + m.k})))}</div>`
+    ${ids.length ? playButtons("playCtx", `data-ctx="mood:${m.k}"`) + `<div class="list">${lazy(lmap(ids, (id, i) => trackRow(T[id], i, {ctx:"mood:" + m.k})))}</div>`
       : `<div class="empty"><b>Noch keine Titel</b>Öffne bei einem Album oder Titel das Menü ⋯ und wähle „Stimmung zuordnen“.</div>`}`;
 }
 /* Neue Titel nach Tagen: [{key, d, ids}], neuester Tag zuerst */
@@ -2217,7 +2236,7 @@ function addedHint() {
 }
 function vRecent() {
   const days = addedDays().slice(0, 40), cap = s => s[0].toUpperCase() + s.slice(1);
-  return backBtn() + `<h1>Zuletzt hinzugefügt</h1>` + days.map(x => `<h2 translate="no">${cap(dayName(x.d))}<span class="cnt">${plural(x.ids.length, "Titel", "Titel")}</span></h2><div class="list cols2">${lazy(x.ids.map((id, i) => trackRow(T[id], i, {ctx:"day:" + x.key})), 40)}</div>`).join("");
+  return backBtn() + `<h1>Zuletzt hinzugefügt</h1>` + days.map(x => `<h2 translate="no">${cap(dayName(x.d))}<span class="cnt">${plural(x.ids.length, "Titel", "Titel")}</span></h2><div class="list cols2">${lazy(lmap(x.ids, (id, i) => trackRow(T[id], i, {ctx:"day:" + x.key})), 40)}</div>`).join("");
 }
 const SORTS = {albums:[["artist","Interpret"],["title","Titel"],["year","Jahr"],["added","Zuletzt hinzugefügt"]],
                tracks:[["title","Titel"],["artist","Interpret"],["album","Album"],["added","Zuletzt hinzugefügt"]]};
@@ -2225,15 +2244,15 @@ const sortLabel = k => SORTS[k].find(s => s[0] === S.sort[k])[1];
 function vAlbums() {
   const al = sortedAlbums(), k = S.sort.albums;
   return backBtn(sortBtn("albums")) + `<h1>Alben</h1><div class="sub" style="margin:-10px 0 16px">${plural(al.length, "Album", "Alben")} · sortiert nach ${sortLabel("albums")}</div>
-    <div class="grid">${lazy(al.map(a => albumTile(a, k === "year" ? (a.year || "–") + " · " + a.artist : a.artist)), 40)}</div>`;
+    <div class="grid">${lazy(lmap(al, a => albumTile(a, k === "year" ? (a.year || "–") + " · " + a.artist : a.artist)), 40)}</div>`;
 }
 function vArtists() {
-  return backBtn() + `<h1>Interpreten</h1><div class="list">${lazy(artists().map(ar => `<button class="li" data-artist="${esc(ar.name)}">${smallAlbumArt(ar.albums[0].id, true)}
+  return backBtn() + `<h1>Interpreten</h1><div class="list">${lazy(lmap(artists(), ar => `<button class="li" data-artist="${esc(ar.name)}">${smallAlbumArt(ar.albums[0].id, true)}
     <div class="meta"><div class="a" translate="no">${esc(ar.name)}</div><div class="b">${plural(ar.albums.length, "Album", "Alben")}</div></div><span class="chev">${I.chev}</span></button>`))}</div>`;
 }
 function vTracks() {
   return backBtn(sortBtn("tracks")) + `<h1>Titel</h1><div class="sub" style="margin:-10px 0 4px">${plural(S.lib.music.tracks.length, "Titel", "Titel")} · sortiert nach ${sortLabel("tracks")}</div>
-    ${playButtons("playCtx", 'data-ctx="all"')}<div class="list">${lazy(sortedTracks().map((t,i) => trackRow(t, i, {ctx:"all"})))}</div>`;
+    ${playButtons("playCtx", 'data-ctx="all"')}<div class="list">${lazy(lmap(sortedTracks(), (t,i) => trackRow(t, i, {ctx:"all"})))}</div>`;
 }
 function vGenres() {
   const gs = genres();
@@ -2245,13 +2264,13 @@ function vGenre(v) {
   return backBtn() + `<h1>${esc(v.genre)}</h1><div class="sub" style="margin:-10px 0 0">${plural(ids.length, "Titel", "Titel")} · ${plural(al.length, "Album", "Alben")}</div>
     ${playButtons("playCtx", `data-ctx="genre:${esc(v.genre)}"`)}
     <h2>Alben</h2><div class="row">${al.slice(0, 30).map(a => albumTile(a)).join("")}</div>
-    <h2>Titel</h2><div class="list">${lazy(ids.map((id,i) => trackRow(T[id], i, {ctx:"genre:" + v.genre})))}</div>`;
+    <h2>Titel</h2><div class="list">${lazy(lmap(ids, (id,i) => trackRow(T[id], i, {ctx:"genre:" + v.genre})))}</div>`;
 }
 function vFavorites() {
   const ids = favTracks();
   return backBtn() + `<div class="hero">${favArt()}<div><div class="ttl">Lieblingssongs</div><div class="sub" style="margin-top:4px">${plural(ids.length, "Titel", "Titel")}</div>
     ${ids.length ? playButtons("playCtx", 'data-ctx="fav"') : ""}</div></div>` +
-    (ids.length ? `<div class="list" style="margin-top:14px">${lazy(ids.map((id,i) => trackRow(T[id], i, {ctx:"fav"})))}</div>`
+    (ids.length ? `<div class="list" style="margin-top:14px">${lazy(lmap(ids, (id,i) => trackRow(T[id], i, {ctx:"fav"})))}</div>`
       : `<div class="empty"><b>Noch keine Lieblingssongs</b>Tippe beim Abspielen auf das Herz oder im Menü ⋯ auf „Zu Lieblingssongs“.</div>`);
 }
 function vAlbum(v) {
@@ -2300,7 +2319,7 @@ function vPlaylist(v) {
   const ids = p.tracks.filter(i => T[i]);
   return backBtn(`<button class="iconbtn glass" data-more="playlist" data-id="${p.id}" aria-label="Mehr">${I.more}</button>`) + `<div class="hero">${listArt(ids, I.playlist, hue(p.name))}<div><div class="ttl" translate="no">${esc(p.name)}</div>
     <div class="sub" style="margin-top:4px">${p.shared ? "Familien-Playlist" : "Playlist"} · ${plural(ids.length, "Titel", "Titel")}</div>${ids.length ? playButtons("playCtx", `data-ctx="pl:${p.id}"`) : ""}</div></div>` +
-    (ids.length ? `<div class="list" style="margin-top:14px">${lazy(ids.map((id,i) => trackRow(T[id], i, {ctx:"pl:" + p.id})))}</div>`
+    (ids.length ? `<div class="list" style="margin-top:14px">${lazy(lmap(ids, (id,i) => trackRow(T[id], i, {ctx:"pl:" + p.id})))}</div>`
       : `<div class="empty"><b>Noch leer</b>Füge Titel oder ganze Alben über ⋯ → „Zur Playlist hinzufügen“ hinzu.</div>`);
 }
 
@@ -2338,6 +2357,15 @@ function typoDist(a, b, max) {
   return p1[b.length];
 }
 let SIX = null;
+let SIXT = 0;
+function searchIndexSoft() {   // in kleinen Häppchen, damit die Tastatur nicht stockt
+  if (SIX && SIX.lib === S.lib) return;
+  clearTimeout(SIXT); const lib = S.lib, ts = lib.music.tracks; let i = 0;
+  const go = () => { if (S.lib !== lib || (SIX && SIX.lib === lib)) return; const t0 = performance.now();
+    while (i < ts.length && performance.now() - t0 < 12) { foldWords(ts[i].title); foldWords(ts[i].artist); i++; }
+    if (i < ts.length) SIXT = setTimeout(go, 16); else if (cur().v === "search") searchIndex(); };
+  go();
+}
 function searchIndex() {
   if (SIX && SIX.lib === S.lib) return SIX;
   const voc = new Map(), ids = x => foldWords(x).map(w => { let i = voc.get(w); if (i == null) voc.set(w, i = voc.size); return i; }), memo = {};
@@ -2406,7 +2434,7 @@ function saveRecent(x) {
   const k = foldWords(x).join(" "); store(recKey(), [x, ...(load(recKey()) || []).filter(y => foldWords(y).join(" ") !== k)].slice(0, 8));
 }
 function vSearch() {
-  setTimeout(() => { if (cur().v === "search") searchIndex(); }, 60);   // schon vorbereiten, dann reagiert der erste Buchstabe sofort
+  setTimeout(() => { if (cur().v === "search") searchIndexSoft(); }, 60);   // schon vorbereiten, dann reagiert der erste Buchstabe sofort
   return headTitle("Suche") + `<label class="search">${I.search}<input id="q" type="search" placeholder="Titel, Interpret … oder „ruhige Musik zum Kochen“" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label>
     ${S.lib.music.tracks.length ? `<div class="qf" id="qf">${searchFilters()}</div>` : ""}<div id="res">${searchResults()}</div>`;
 }
@@ -2444,7 +2472,7 @@ function searchResults() {
       if (f.kind === "artists") return `<div class="list">${lazy(artists().filter(a => a.albums.some(x => aids.has(x.id))).map(artistRow))}</div>`;
       if (f.kind === "albums") return `<div class="grid">${lazy(S.lib.music.albums.filter(a => aids.has(a.id)).sort((a, b) => cmp(a.title, b.title)).map(a => albumTile(a)), 60)}</div>`;
       ts.sort((a, b) => n(b) - n(a) || cmp(a.title, b.title)); S.sIds = ts.map(t => t.id);
-      return `<h2 style="margin-top:8px">Titel<span class="cnt">${ts.length}</span></h2><div class="list">${lazy(ts.map((t, i) => trackRow(t, i, {ctx:"search"})))}</div>`;
+      return `<h2 style="margin-top:8px">Titel<span class="cnt">${ts.length}</span></h2><div class="list">${lazy(lmap(ts, (t, i) => trackRow(t, i, {ctx:"search"})))}</div>`;
     }
     const gs = genres(), rc = load(recKey()) || [];
     return (rc.length ? `<h2 style="margin-top:8px">Letzte Suchen<button class="link" data-act="recentClear">Löschen</button></h2><div class="recq" translate="no">${rc.map(x => `<button class="chip" data-act="recentQ" data-q="${esc(x)}">${esc(x)}</button>`).join("")}</div>` : "") +
@@ -2459,10 +2487,10 @@ function searchResults() {
   const gs = all && !lim ? genres().filter(g => nameHit(g.name) || nameHit(genreKey(g.name))).slice(0, 6) : [];
   const ms = all && !lim ? MOODS.filter(m => nameHit(m.n) || nameHit(window.tr(m.n))) : [];
   S.sIds = r.tracks.slice(0, 500).map(x => x[0].id);
-  const rows = (list, step) => lazy(list.map(([t], i) => trackRow(t, i, {ctx:"search"})), step);
+  const rows = (list, step) => lazy(lmap(list, ([t], i) => trackRow(t, i, {ctx:"search"})), step);
   if (f.kind === "tracks") return S.sIds.length ? `<h2 style="margin-top:8px">Titel<span class="cnt">${r.tracks.length}</span></h2><div class="list">${rows(r.tracks.slice(0, 500))}</div>` : none + `Keine Treffer für „${esc(S.q)}“.</div>`;
-  if (f.kind === "artists") return r.arts.length ? `<div class="list">${lazy(r.arts.map(x => artistRow(x[0])))}</div>` : none + `Keine Treffer für „${esc(S.q)}“.</div>`;
-  if (f.kind === "albums") return r.albs.length ? `<div class="grid">${lazy(r.albs.map(x => albumTile(x[0])), 60)}</div>` : none + `Keine Treffer für „${esc(S.q)}“.</div>`;
+  if (f.kind === "artists") return r.arts.length ? `<div class="list">${lazy(lmap(r.arts, x => artistRow(x[0])))}</div>` : none + `Keine Treffer für „${esc(S.q)}“.</div>`;
+  if (f.kind === "albums") return r.albs.length ? `<div class="grid">${lazy(lmap(r.albs, x => albumTile(x[0])), 60)}</div>` : none + `Keine Treffer für „${esc(S.q)}“.</div>`;
   const more = (n, max, k) => n > max ? `<button class="link" data-act="sf" data-k="kind" data-val="${k}">${ru ? "Все" : "Alle"} ${n}</button>` : "";
   let h = "", box = "";
   if (ai) box = `<div class="aibox"><div class="lbl">${I.spark}Domik versteht</div><div class="crit">${ai.chips.map(c => `<span class="chip">${esc(c)}</span>`).join("")}</div>
@@ -2722,12 +2750,22 @@ function toggleFavQuiet(id) {   // Herz direkt in der Vorschlagsliste: Liste ble
   api("/api/user/fav", {id, on}).catch(() => {}); updatePlayerUI();
   if (!onStage(id)) toast(on ? "♥ Gemerkt – die Vorschläge lernen dazu" : "Aus Lieblingssongs entfernt", 1600);
 }
+/* Herz in den sichtbaren Zeilen umschalten */
+function paintHeart(id, on) {
+  document.querySelectorAll(`#app .li[data-play="${id}"]`).forEach(li => {
+    const a = li.querySelector(".meta .a"), h = a && a.querySelector(".heart-s"), k = li.querySelector(".more.lk");
+    if (a && on && !h) a.insertAdjacentHTML("afterbegin", `<span class="heart-s">${I.heartF}</span>`); else if (h && !on) h.remove();
+    if (k) { k.classList.toggle("on", on); k.innerHTML = on ? I.heartF : I.heart; }
+  });
+}
 async function toggleFav(id) {
   const on = !FAV.has(id);
   if (on) { FAV.add(id); S.user.favorites.unshift(id); WAVE.pulse = 1; DIS.delete(id); } else { FAV.delete(id); S.user.favorites = S.user.favorites.filter(x => x !== id); }
   api("/api/user/fav", {id, on}).catch(() => {});
   if (!onStage(id)) toast(on ? "Zu Lieblingssongs hinzugefügt" : "Aus Lieblingssongs entfernt", 1600);
-  render(); updatePlayerUI();
+  const v = cur().v;
+  if (v === "favorites" || v === "library" || v === "playlists" || (v === "search" && SF().fav)) renderStay(); else paintHeart(id, on);
+  updatePlayerUI();
 }
 async function favMany(ids) {
   for (const id of [...ids].reverse()) if (!FAV.has(id)) { FAV.add(id); S.user.favorites.unshift(id); await api("/api/user/fav", {id, on:true}).catch(() => {}); }
@@ -2858,7 +2896,7 @@ function vOffline() {
   const ids = [...OFF].filter(id => T[id]);
   return backBtn(ids.length ? `<button class="iconbtn glass" data-act="rmAllDl" aria-label="Alle entfernen">${I.trash}</button>` : "") + `<h1>Heruntergeladen</h1>
     <div class="sub" style="margin:-10px 0 0">${plural(ids.length, "Titel", "Titel")} auf diesem Gerät · <span id="quota"></span></div>
-    ${ids.length ? playButtons("playCtx", 'data-ctx="offline"') + `<div class="list">${lazy(ids.map((id, i) => trackRow(T[id], i, {ctx:"offline"})))}</div>`
+    ${ids.length ? playButtons("playCtx", 'data-ctx="offline"') + `<div class="list">${lazy(lmap(ids, (id, i) => trackRow(T[id], i, {ctx:"offline"})))}</div>`
       : `<div class="empty"><b>Noch nichts geladen</b>Öffne bei einem Album oder einer Playlist das Menü ⋯ und wähle „Aufs Gerät laden“.${window.isSecureContext ? "" : "<br><br>Tipp: Damit Domik auch ohne Verbindung zum Mac startet, öffne es über die https-Adresse von Tailscale (siehe Anleitung)."}</div>`}`;
 }
 async function showQuota() {
@@ -3496,7 +3534,9 @@ async function dislike(id) {
 /* ---- Animation: Farbball im Takt ---- */
 const WAVE = {raf:0, pulse:0, last:0, cur:null};
 const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-function personalColors() {
+let PCOL = {at:0};
+function personalColors() { if (PCOL.lib !== S.lib || Date.now() - PCOL.at > 60000) PCOL = {lib:S.lib, at:Date.now(), v:personalColorsNew()}; return PCOL.v; }
+function personalColorsNew() {
   const c = {}; Object.entries(S.user.plays).forEach(([id, p]) => { const t = T[id]; if (t) trackMoods(t).forEach(k => c[k] = (c[k] || 0) + p.n); });
   let ks = Object.keys(c).sort((a, b) => c[b] - c[a]).slice(0, 3); if (!ks.length) ks = ["party", "focus", "happy"];
   while (ks.length < 3) ks.push(ks[ks.length - 1] === "focus" ? "love" : "focus");
@@ -3594,13 +3634,15 @@ let TASTE = null;
 /* Für jeden Titel: Abstand zu den drei ähnlichsten Lieblingen (so werden auch mehrere Geschmäcker erkannt) */
 function taste() {
   const fav = S.user.favorites, key = [S.user.profile, fav.length, fav[0], DIS.size, KL.v, S.lib.music.tracks.length, new Date().toDateString()].join("|");
-  if (TASTE && TASTE.key === key) return TASTE;
-  const pl = S.user.plays, sk = load(skKey()) || {}, all = S.lib.music.tracks.filter(t => !isSpoken(t));
+  if (TASTE && (TASTE.key === key || (TASTE.who === S.user.profile && Date.now() - TASTE.at < 600000))) return TASTE;
+  const pl = S.user.plays, sk = load(skKey()) || {}; let all = S.lib.music.tracks.filter(t => !isSpoken(t));
+  const big = all.length > 9000;      // sehr viele Titel: jeden Tag eine andere Auswahl vergleichen, sonst rechnet das Handy zu lange
+  if (big) { const q = dayRng(new Date().toDateString() + "auswahl"), k = 8000 / all.length; all = all.filter(t => q() < k || FAV.has(t.id) || DIS.has(t.id) || sk[t.id]); }
   const mk = (t, w) => ({t, w, z:KL.z[t.id], f:t.f ? feat(t.f) : null, g:genreKey(t.genre || ""), c:cyr(t)});
-  const pos = fav.map(id => T[id]).filter(t => t && !isSpoken(t)).slice(0, 220).map((t, i, a) => mk(t, 1 - .25 * i / a.length)), nF = pos.length;
-  if (nF < 3) return TASTE = {key, nF, s:{}, why:{}, list:[]};
-  all.filter(t => !FAV.has(t.id) && pl[t.id] && pl[t.id].n >= 4 && !DIS.has(t.id)).sort((a, b) => pl[b.id].n - pl[a.id].n).slice(0, 40).forEach(t => pos.push(mk(t, .6)));
-  const neg = all.filter(t => DIS.has(t.id) || sk[t.id] >= 2).slice(0, 80).map(t => mk(t, 1));
+  const pos = fav.map(id => T[id]).filter(t => t && !isSpoken(t)).slice(0, big ? 90 : 220).map((t, i, a) => mk(t, 1 - .25 * i / a.length)), nF = pos.length;
+  if (nF < 3) return TASTE = {key, who:S.user.profile, at:Date.now(), nF, s:{}, why:{}, list:[]};
+  all.filter(t => !FAV.has(t.id) && pl[t.id] && pl[t.id].n >= 4 && !DIS.has(t.id)).sort((a, b) => pl[b.id].n - pl[a.id].n).slice(0, big ? 20 : 40).forEach(t => pos.push(mk(t, .6)));
+  const neg = all.filter(t => DIS.has(t.id) || sk[t.id] >= 2).slice(0, big ? 30 : 80).map(t => mk(t, 1));
   const ar = {}, ge = {}; pos.slice(0, nF).forEach(p => { ar[p.t.artist] = (ar[p.t.artist] || 0) + 1; if (p.g) ge[p.g] = (ge[p.g] || 0) + 1 / nF; });
   const dist = (a, b) => {
     let ds = .95, df = .9;
@@ -3627,14 +3669,34 @@ function taste() {
   const r = dayRng(new Date().toDateString() + "like" + (S.user.profile || "")), per = {}, best = [];
   for (const [t, v] of list) { if ((per[t.artist] = (per[t.artist] || 0) + 1) > 3) continue; best.push([t.id, v + r() * .1]); if (best.length >= 90) break; }
   best.sort((a, b) => b[1] - a[1]);
-  return TASTE = {key, nF, s, why, list:best.slice(0, 40).map(x => x[0])};
+  return TASTE = {key, who:S.user.profile, at:Date.now(), nF, s, why, list:best.slice(0, 40).map(x => x[0])};
 }
-const whyText = id => { const w = T[taste().why[id]]; return w ? (isRu() ? `Похоже на «${w.title}»` : `Ähnlich wie „${w.title}“`) : ""; };
+const whyText = id => { const g = S.gen && S.gen.like, w = T[((g && g.why) || (TASTE && TASTE.why) || {})[id]]; return w ? (isRu() ? `Похоже на «${w.title}»` : `Ähnlich wie „${w.title}“`) : ""; };
 
 /* ================= Mixe für dich ================= */
 function dayRng(seed) { let h = 2166136261; for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
   return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 1e6) / 1e6; }; }
+const GEN = {at:0, who:null, day:"", t:0};
 function computeMixes() {
+  const who = S.user.profile || "", day = new Date().toDateString(), key = "gen:" + who;
+  if (GEN.who !== who || GEN.day !== day) {
+    const c = load(key); GEN.who = who; GEN.day = day; GEN.at = 0; GEN.v = -1;
+    S.gen = c && c.day === day ? c.gen : {};
+  }
+  // gelöschte und abgelehnte Titel sofort herausnehmen
+  Object.keys(S.gen || {}).forEach(k => { const g = S.gen[k], ok = g.ids.filter(id => T[id] && !DIS.has(id)); if (ok.length < 5) delete S.gen[k]; else if (ok.length !== g.ids.length) S.gen[k] = Object.assign({}, g, {ids:ok}); });
+  if (GEN.t || (GEN.at && Date.now() - GEN.at < 600000)) return;
+  const run = (again) => {
+    GEN.t = 0; if (!S.lib || (S.user.profile || "") !== who) return;
+    const empty = !Object.keys(S.gen || {}).length;
+    mixesNew(); GEN.at = Date.now();
+    const gen = {}; Object.keys(S.gen).forEach(k => { gen[k] = S.gen[k]; }); store(key, {day, gen});
+    if ((empty || again) && cur().v === "home" && S.tab === "home" && !$(".overlay:not(.closing)") && scrollY < 200) renderStay();
+    loadKlang().then(() => { if (KL.v && GEN.v !== KL.v) { const first = GEN.v === -1; GEN.v = KL.v; TASTE = null; GEN.t = setTimeout(() => run(first), 300); } });
+  };
+  GEN.t = setTimeout(run, Object.keys(S.gen || {}).length ? 2500 : 200);   // erst nach computeMoods()
+}
+function mixesNew() {
   const r = dayRng(new Date().toDateString() + (S.user.profile || ""));
   const sh = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const pl = S.user.plays, now = Date.now() / 1000;
@@ -3654,13 +3716,13 @@ function computeMixes() {
   if (hid.length < 10) hid = [...hid, ...sh(unknown).map(t => t.id).filter(id => !hid.includes(id))];
   const colsOf = ids => { const c = {}; ids.slice(0, 40).forEach(id => trackMoods(T[id]).forEach(k => c[k] = (c[k] || 0) + 1));
     const ks = Object.keys(c).sort((a, b) => c[b] - c[a]); return [MOODCOL[ks[0] || "party"], MOODCOL[ks[1] || "focus"]]; };
-  S.gen = {}; loadKlang().then(() => { if (KL.v && TASTE && !TASTE.key.includes("|" + KL.v + "|") && S.tab === "home" && !(document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName))) { TASTE = null; render(); } });
-  [["like", "Wie deine Lieblinge", "Lernt aus deinen Herzen und schlägt Ähnliches vor", taste().list],
+  S.gen = {}; const ta = taste();
+  [["like", "Wie deine Lieblinge", "Lernt aus deinen Herzen und schlägt Ähnliches vor", ta.list],
    ["daily", "Playlist des Tages", "Lieblinge und Neues, jeden Tag frisch", daily],
    ["deja", "Déjà-vu", "Lange nicht gehört – erinnerst du dich?", deja.slice(0, 40)],
    ["new", "Neu bei dir", "Frisch hinzugefügt, noch nicht gehört", neu],
    ["hidden", "Versteck", "Ungehörte Schätze deiner Lieblingskünstler", hid.slice(0, 40)]].forEach(([k, n, d, ids]) => {
-    if (ids.length >= 5) S.gen[k] = {k, n, d, ids, cols:colsOf(ids)};
+    if (ids.length >= 5) { S.gen[k] = {k, n, d, ids, cols:colsOf(ids)}; if (k === "like") { S.gen[k].why = {}; ids.forEach(id => S.gen[k].why[id] = ta.why[id]); } }
   });
 }
 function likeInfo() {

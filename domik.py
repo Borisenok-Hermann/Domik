@@ -43,7 +43,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "Domik"
-VERSION = "2.89"
+VERSION = "2.90"
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = os.path.join(HERE, "web")
 
@@ -939,6 +939,7 @@ class OnlineCovers:
             for a in lib.data["music"]["albums"]:
                 if a["id"] == ident:
                     a["cover"] = True
+            Handler.lib_rev += 1
         for k in [k for k in Handler.cover_cache if k[0] == ident]:
             Handler.cover_cache.pop(k, None)
 
@@ -1360,6 +1361,7 @@ class Analyzer:
                     log("Analyse fehlgeschlagen:", os.path.basename(path), e)
                 with self.lock:
                     self.features[key] = res
+                    Handler.lib_rev += 1
                     if self.jobs and self.jobs[0][0] == key:
                         self.jobs.pop(0)
                     left = len(self.jobs)
@@ -3158,14 +3160,17 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     # ---- Hilfen ----
-    def send_packed(self, body, ctype):
+    lib_cache = None
+    lib_rev = 0         # zählt hoch, wenn sich Cover oder Klangdaten ändern
+
+    def send_packed(self, body, ctype, ready=None):
         """Gepackt senden; hat das Gerät schon denselben Stand, nur kurz „unverändert“ antworten."""
-        tag = '"%s"' % hashlib.sha1(body).hexdigest()[:20]
+        tag = ready["tag"] if ready else '"%s"' % hashlib.sha1(body).hexdigest()[:20]
         same = self.headers.get("If-None-Match", "").replace("W/", "") == tag
         self.send_response(304 if same else 200)
         gz = not same and "gzip" in self.headers.get("Accept-Encoding", "")
         if gz:
-            body = gzip.compress(body, 5)
+            body = ready["gz"] if ready else gzip.compress(body, 5)
             self.send_header("Content-Encoding", "gzip")
         self.send_header("ETag", tag)
         self.send_header("Vary", "Accept-Encoding")
@@ -3273,12 +3278,19 @@ class Handler(BaseHTTPRequestHandler):
                 d = dict(self.lib.data)
             d["scanning"] = self.lib.scanning
             d["fetching"] = ONLINE.pending
-            feats = ANALYZER.features
-            keys = self.lib.keys
+            d["analysis"] = ANALYZER.status()
+            feats, keys = ANALYZER.features, self.lib.keys
+            # Fertige Antwort merken: bei vielen Titeln dauert das Zusammenbauen und Packen sonst jedes Mal
+            state = (d["music"], keys, Handler.lib_rev, len(feats), d["scanning"], d["fetching"], tuple(sorted(d["analysis"].items())))
+            last = Handler.lib_cache
+            if last and last[0][0] is state[0] and last[0][1] is keys and last[0][2:] == state[2:]:
+                return self.send_packed(last[1], "application/json; charset=utf-8", last[2])
             d["music"] = dict(d["music"])
             d["music"]["tracks"] = [dict(t, f=feats.get(keys.get(t["id"], ""))) for t in d["music"]["tracks"]]
-            d["analysis"] = ANALYZER.status()
-            return self.send_packed(json.dumps(d, ensure_ascii=False, separators=(",", ":")).encode("utf-8"), "application/json; charset=utf-8")
+            body = json.dumps(d, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+            ready = {"tag": '"%s"' % hashlib.sha1(body).hexdigest()[:20], "gz": gzip.compress(body, 5)}
+            Handler.lib_cache = (state, body, ready)
+            return self.send_packed(body, "application/json; charset=utf-8", ready)
         if path == "/api/settings":
             lib = self.lib
             return self.send_json({"root": lib.root, "online": ONLINE.enabled, "analysis": ANALYZER.enabled, "write": WRITER.status(lib), "folders": {
