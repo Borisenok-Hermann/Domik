@@ -1365,7 +1365,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const COFFEE = "https://buymeacoffee.com/borisenok";
-const VERSION = "2.91";
+const VERSION = "2.92";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1640,6 +1640,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.92", ["Duplikate: auch bei Tausenden flott, mit „Nur den besten behalten“ und Fortschritt beim Löschen", "Дубликаты: быстро даже при тысячах, кнопка «Оставить только лучший» и ход удаления"]],
   ["2.91", ["Domik merkt sich deine Liederliste auf dem Gerät und startet dadurch sofort; gerechnet wird nur noch nebenbei", "Domik хранит список песен на устройстве и запускается сразу; все расчёты идут в фоне"]],
   ["2.90", ["Für sehr große Sammlungen gemacht: Start, Herzen, Titelliste und Startseite sind viel schneller", "Сделано для очень больших коллекций: запуск, сердечки, список треков и главная намного быстрее"]],
   ["2.89", ["Tempo-Check in den Einstellungen zeigt, was Domik bremst; Cover und Listen kommen schneller vom Mac", "Проверка скорости в настройках показывает, что тормозит Domik; обложки и списки быстрее приходят с Mac"]],
@@ -1933,7 +1934,7 @@ const lmap = (arr, fn) => ({length:arr.length, part:(a, b) => { let h = ""; for 
 function lazy(rows, step = 100) {
   const L = Array.isArray(rows) ? {length:rows.length, part:(a, b) => rows.slice(a, b).join("")} : rows;
   if (L.length <= step) return L.part(0, L.length);
-  const id = "lz" + (++lzN); S.lz[id] = {L, pos:step};
+  const id = "lz" + (++lzN); S.lz[id] = {L, pos:step, step:Math.min(step, 100)};
   return L.part(0, step) + `<div class="lzs" data-lz="${id}"></div>`;
 }
 let lzObs = null;
@@ -1942,7 +1943,7 @@ function setupLazy() {
   if (!lzObs) lzObs = new IntersectionObserver(es => es.forEach(e => {
     if (!e.isIntersecting) return;
     const el = e.target, z = S.lz[el.dataset.lz]; if (!z) { lzObs.unobserve(el); el.remove(); return; }
-    el.insertAdjacentHTML("beforebegin", z.L.part(z.pos, z.pos + 100)); z.pos += 100;
+    el.insertAdjacentHTML("beforebegin", z.L.part(z.pos, z.pos + z.step)); z.pos += z.step;
     if (z.pos >= z.L.length) { lzObs.unobserve(el); el.remove(); delete S.lz[el.dataset.lz]; }
     else { lzObs.unobserve(el); lzObs.observe(el); }
     markPlaying();
@@ -3203,10 +3204,12 @@ function pickCover(aid) {
 }
 
 /* ================= Aufräumen: doppelte Titel ================= */
+/* Gruppen gleicher Titel: einmal je Musikliste ausrechnen, Gelöschtes nur noch herausnehmen */
 function duplicates() {
-  const g = {};
-  S.lib.music.tracks.forEach(t => { if (DEL.ids.has(t.id)) return; const k = norm2(t.title) + "|" + norm2(t.artist); (g[k] = g[k] || []).push(t); });
-  return Object.values(g).filter(x => x.length > 1).sort((a, b) => cmp(a[0].title, b[0].title));
+  const all = memo("dups", () => { const g = new Map();
+    S.lib.music.tracks.forEach(t => { const k = norm2(t.title) + "|" + norm2(t.artist), x = g.get(k); x ? x.push(t) : g.set(k, [t]); });
+    return [...g.values()].filter(x => x.length > 1).sort((a, b) => cmp(a[0].title, b[0].title)); });
+  return DEL.ids.size ? all.map(g => g.some(t => DEL.ids.has(t.id)) ? g.filter(t => !DEL.ids.has(t.id)) : g).filter(g => g.length > 1) : all;
 }
 const norm2 = s => String(s).toLowerCase().replace(/\(.*?\)|\[.*?\]|remaster(ed)?|\d{4} version|live|- single/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 const mb = n => n > 9.9e8 ? (n / 1e9).toFixed(1).replace(".", ",") + " GB" : Math.max(1, Math.round(n / 1e6)) + " MB";
@@ -3222,10 +3225,12 @@ const dupScore = t => (LOSSLESS[t.ext] ? 1e12 : 0) + ((DUP[t.id] || {}).size || 
 const dupBest = g => g.slice().sort((a, b) => dupScore(b) - dupScore(a))[0];
 const fullKey = t => (t.title + "|" + t.artist).toLowerCase().replace(/[^\p{L}\p{N}|]+/gu, " ").trim();
 /* Sicher doppelt: Name samt Klammern gleich UND gleicher Klang. Remix, Live usw. bleiben außen vor. */
+let SAFE = null;
 function safeDups() {
+  if (SAFE && SAFE.lib === S.lib && SAFE.dup === DUP && SAFE.n === DEL.ids.size) return SAFE.v;
   const out = [];
   duplicates().forEach(g => { const best = dupBest(g); g.forEach(t => { if (t !== best && fullKey(t) === fullKey(best) && sameSound(t.id, best.id)) out.push({id:t.id, keep:best.id}); }); });
-  return out;
+  SAFE = {lib:S.lib, dup:DUP, n:DEL.ids.size, v:out}; return out;
 }
 async function loadDup() {
   if (!S.user.admin) return;
@@ -3238,26 +3243,30 @@ async function loadDup() {
 const DEL = {ids:new Set(), run:Promise.resolve(), open:0, ok:0, bad:[]};
 async function delDups(el, pairs) {
   pairs = pairs.filter(p => !DEL.ids.has(p.id)); if (!pairs.length) return;
-  const row = el.classList.contains("more") ? el.closest(".li") : null, to = {};
+  const row = el.closest(".dupg") ? el : null, to = {};
   pairs.forEach(p => { DEL.ids.add(p.id); to[p.id] = p.keep; });
   const now = S.queue[S.qi], swap = x => to[x] || x;
   S.queue = S.queue.map(swap); S.origin = S.origin.map(swap);
   if (to[now]) loadTrack(!audio.paused);   // der gelöschte Titel lief gerade: mit dem weitermachen, der bleibt
-  DEL.open++; haptic("ok");
+  DEL.open++; haptic("ok"); clearTimeout(DEL.t);
+  const say = (n) => { const x = !row && pairs.length > 60 && el.querySelector("span"); if (x) x.textContent = `${isRu() ? "Удаляю" : "Lösche"} ${n} / ${pairs.length}`; };
   const job = DEL.run.then(async () => {
-    let r; try { r = await api("/api/trash/delete", {pairs}); } catch (e) { r = {error:"Das hat nicht geklappt – bitte noch einmal"}; }
-    const done = r.done || [];
-    DEL.ok += done.length;
-    pairs.forEach(p => { if (!done.includes(p.id)) { DEL.ids.delete(p.id); DEL.bad.push(((r.failed || []).find(f => f.id === p.id) || {}).why || r.error || ""); } });
+    for (let i = 0; i < pairs.length; i += 60) {      // in Paketen: so sieht man den Fortschritt und nichts läuft in eine Zeitgrenze
+      const part = pairs.slice(i, i + 60); say(i);
+      let r; try { r = await api("/api/trash/delete", {pairs:part}); } catch (e) { r = {error:"Das hat nicht geklappt – bitte noch einmal"}; }
+      const done = new Set(r.done || []); DEL.ok += done.size;
+      part.forEach(p => { if (!done.has(p.id)) { DEL.ids.delete(p.id); DEL.bad.push(((r.failed || []).find(f => f.id === p.id) || {}).why || r.error || ""); } });
+    }
   });
   DEL.run = job.catch(() => {});
-  if (row) { await rowOut(row); if (cur().v === "cleanup") renderStay(); await job; } else await withBusy(el, isRu() ? "Удаляю …" : "Lösche …", () => job);
+  if (row) { const box = row.closest(".dupg"); await Promise.all([...box.querySelectorAll(".li")].filter(li => DEL.ids.has(li.dataset.play)).map(li => rowOut(li))); paintDup(box); await job; if (DEL.bad.length) paintDup(box); }
+  else await withBusy(el, isRu() ? "Удаляю …" : "Lösche …", () => job);
   if (--DEL.open) return;                  // es kommt noch einer – erst am Ende auffrischen
   const ok = DEL.ok, bad = DEL.bad; DEL.ok = 0; DEL.bad = [];
-  try { await loadLib(true); await loadDup(); } catch (e) {}
-  if (cur().v === "cleanup") renderStay();
   const why = bad.length ? window.tr(bad[0]) : "";
   toast(bad.length ? (isRu() ? `Удалено: ${ok}, не удалось: ${bad.length} (${why})` : `${ok} gelöscht, ${bad.length} nicht (${why})`) : (isRu() ? `✓ В корзине: ${ok}` : `✓ ${ok} in den Papierkorb gelegt`), 2600);
+  const fresh = async () => { if (DEL.open) return; try { await loadLib(true); S.trash = await api("/api/trash", {}); } catch (e) {} if (cur().v === "cleanup") { if (!row || bad.length) renderStay(); else paintDupHead(); } };
+  if (row) DEL.t = setTimeout(fresh, 2500); else await fresh();   // beim Durchklicken nicht nach jedem Titel alles neu laden
 }
 /* Ein einzelnes Lied löschen (nur Admin): kommt in den Papierkorb auf dem Mac */
 function askDelTrack(id) {
@@ -3291,20 +3300,39 @@ function confirmBox(title, text, okLabel, fn) {
     <div class="btns"><button class="btn" id="cbNo">Abbrechen</button><button class="btn solid" id="cbOk">${esc(okLabel)}</button></div></div>`}]);
   o.querySelector("#cbNo").onclick = closeMenu; o.querySelector("#cbOk").onclick = () => { closeMenu(); fn(); };
 }
-function vCleanup() {
-  const ds = duplicates(), hid = S.lib.hiddenTracks || [], adm = S.user.admin, ru = isRu(), safe = adm ? safeDups() : [];
-  let h = backBtn() + `<h1>Aufräumen</h1><div class="sub" style="margin:-10px 0 4px">${adm ? (ru ? "Одинаковое название и исполнитель. Удалённые треки сначала попадают в корзину на диске, их можно вернуть. Сердечки и плейлисты переходят к оставшемуся треку." : "Gleicher Titel vom gleichen Interpreten. Gelöschtes kommt erst in einen Papierkorb auf der Festplatte und lässt sich zurückholen. Herzen und Playlists wandern zum Titel, der bleibt.")
-    : "Gleicher Titel vom gleichen Interpreten. „Ausblenden“ versteckt den Titel nur in Domik – es wird nichts gelöscht."}</div>`;
-  if (adm && S.trash && S.trash.items.length) h += `<div class="list" style="margin-top:12px"><button class="li" data-act="open" data-v="trash"><span class="ico" style="--h:0">${I.trash}</span><div class="meta"><div class="a">${ru ? "Корзина" : "Papierkorb"}</div><div class="b">${plural(S.trash.items.length, "Titel", "Titel")} · ${mb(S.trash.size)}</div></div><span class="chev">${I.chev}</span></button></div>`;
-  if (safe.length) h += `<div class="aibox" style="margin-top:14px"><div style="font-weight:700">${ru ? `Точных дубликатов: ${safe.length} · ${mb(safe.reduce((n, p) => n + (DUP[p.id] || {}).size, 0))}` : `${safe.length} sichere Duplikate · ${mb(safe.reduce((n, p) => n + (DUP[p.id] || {}).size, 0))}`}</div>
-    <div class="sub" style="margin:4px 0 10px">${ru ? "Название и звучание совпадают. Остаётся лучший файл." : "Name und Klang sind gleich. Die bessere Datei bleibt."}</div><div class="btns"><button class="btn solid" data-act="delSafe">${I.trash}${ru ? "Удалить все" : "Alle löschen"}</button></div></div>`;
-  if (!ds.length) h += `<div class="empty"><b>Alles sauber ✨</b>Keine doppelten Titel gefunden.</div>`;
-  ds.forEach(grp => { const best = adm ? dupBest(grp) : null;
-    h += `<h2 style="font-size:18px" translate="no">${esc(grp[0].title)} <span class="sub">${esc(grp[0].artist)}</span></h2><div class="list">${grp.map(t => {
+/* Eine Gruppe gleicher Titel */
+function dupGroup(grp) {
+  const adm = S.user.admin, ru = isRu(), best = adm ? dupBest(grp) : null;
+  return `<div class="dupg" data-g="${grp[0].id}"><h2 style="font-size:18px" translate="no">${esc(grp[0].title)} <span class="sub">${esc(grp[0].artist)}</span></h2><div class="list">${grp.map(t => {
       const i = DUP[t.id], same = best && t !== best ? sameSound(t.id, best.id) : null, other = fullKey(t) !== fullKey(best || grp[0]);
       const warn = best && t !== best && (other || same === false) ? `<div class="b" style="color:#e08a00">${ru ? "Возможно, другая версия" : "Vielleicht eine andere Version"}</div>` : "";
       return `<div class="li" data-play="${t.id}">${smallAlbumArt(t.albumId)}<div class="meta"><div class="a" translate="no">${esc(adm ? t.title : t.album)}</div><div class="b" translate="no">${adm ? esc(t.album) + " · " : ""}${esc((t.ext || "").toUpperCase())}${i ? " · " + mb(i.size) : ""}${t.year ? " · " + t.year : ""}${t.f && !adm ? " · " + t.f[0] + " BPM" : ""}</div>
-        ${best === t && i ? `<div class="b" style="color:#2fa84f">${ru ? "Лучшее качество" : "Beste Qualität"}</div>` : warn}</div>${adm ? `<button class="more" data-act="delDup" data-id="${t.id}" aria-label="Löschen" style="color:#e5484d">${I.trash}</button>` : `<button class="chip" data-act="hideT" data-id="${t.id}">Ausblenden</button>`}</div>`; }).join("")}</div>`; });
+        ${best === t && i ? `<div class="b" style="color:#2fa84f">${ru ? "Лучшее качество" : "Beste Qualität"}</div>` : warn}</div>${adm ? `<button class="more" data-act="delDup" data-id="${t.id}" aria-label="Löschen" style="color:#e5484d">${I.trash}</button>` : `<button class="chip" data-act="hideT" data-id="${t.id}">Ausblenden</button>`}</div>`; }).join("")}</div>${adm ? `<button class="chip" data-act="keepBest" data-id="${best.id}" style="margin-top:8px">${I.check}${ru ? "Оставить только лучший" : "Nur den besten behalten"}</button>` : ""}</div>`;
+}
+/* Nach dem Löschen nur diese eine Gruppe neu zeichnen */
+function paintDup(box) {
+  if (!box || !box.isConnected) return;
+  const old = new Set([...box.querySelectorAll(".li")].map(li => li.dataset.play).concat(box.dataset.g)), g = duplicates().find(x => x.some(t => old.has(t.id)));
+  if (g) box.outerHTML = dupGroup(g); else box.remove();
+  paintDupHead(); markPlaying();
+}
+function dupHead() {
+  const adm = S.user.admin, ru = isRu(), safe = adm ? safeDups() : []; let h = "";
+  if (adm && S.trash && S.trash.items.length) h += `<div class="list" style="margin-top:12px"><button class="li" data-act="open" data-v="trash"><span class="ico" style="--h:0">${I.trash}</span><div class="meta"><div class="a">${ru ? "Корзина" : "Papierkorb"}</div><div class="b">${plural(S.trash.items.length, "Titel", "Titel")} · ${mb(S.trash.size)}</div></div><span class="chev">${I.chev}</span></button></div>`;
+  if (safe.length) h += `<div class="aibox" style="margin-top:14px"><div style="font-weight:700">${ru ? `Точных дубликатов: ${safe.length} · ${mb(safe.reduce((n, p) => n + (DUP[p.id] || {}).size, 0))}` : `${safe.length} sichere Duplikate · ${mb(safe.reduce((n, p) => n + (DUP[p.id] || {}).size, 0))}`}</div>
+    <div class="sub" style="margin:4px 0 10px">${ru ? "Название и звучание совпадают. Остаётся лучший файл." : "Name und Klang sind gleich. Die bessere Datei bleibt."}</div><div class="btns"><button class="btn solid" data-act="delSafe">${I.trash}${ru ? "Удалить все" : "Alle löschen"}</button></div></div>`;
+  const n = duplicates().reduce((x, g) => x + g.length - 1, 0);
+  if (n) h += `<div class="sub" style="margin:14px 4px 0">${ru ? `Осталось лишних треков: ${n}` : `Noch ${n} überzählige Titel`}</div>`;
+  return h;
+}
+const paintDupHead = () => { const x = $("#dupHead"); if (x && !S.busy) x.innerHTML = dupHead(); };
+function vCleanup() {
+  const ds = duplicates(), hid = S.lib.hiddenTracks || [], adm = S.user.admin, ru = isRu();
+  let h = backBtn() + `<h1>Aufräumen</h1><div class="sub" style="margin:-10px 0 4px">${adm ? (ru ? "Одинаковое название и исполнитель. Удалённые треки сначала попадают в корзину на диске, их можно вернуть. Сердечки и плейлисты переходят к оставшемуся треку." : "Gleicher Titel vom gleichen Interpreten. Gelöschtes kommt erst in einen Papierkorb auf der Festplatte und lässt sich zurückholen. Herzen und Playlists wandern zum Titel, der bleibt.")
+    : "Gleicher Titel vom gleichen Interpreten. „Ausblenden“ versteckt den Titel nur in Domik – es wird nichts gelöscht."}</div>`;
+  h += `<div id="dupHead">${dupHead()}</div>`;
+  if (!ds.length) h += `<div class="empty"><b>Alles sauber ✨</b>Keine doppelten Titel gefunden.</div>`;
+  h += lazy(lmap(ds, dupGroup), 30);
   if (hid.length) h += `<h2>Ausgeblendet</h2><div class="list">${hid.map(t => `<div class="li"><div class="meta"><div class="a">${esc(t.title)}</div><div class="b">${esc(t.artist)} · ${esc(t.album)}</div></div><button class="chip" data-act="unhideT" data-id="${t.id}">Einblenden</button></div>`).join("")}</div>`;
   return h;
 }
@@ -4435,6 +4463,9 @@ document.addEventListener("click", async ev => {
     case "delDup": { const g = duplicates().find(x => x.some(t => t.id === d.id)); if (!g) break; const keep = dupBest(g.filter(t => t.id !== d.id)), me = T[d.id];
       const go = () => delDups(el, [{id:d.id, keep:keep.id}]), ru = isRu();
       if (fullKey(me) !== fullKey(keep) || sameSound(me.id, keep.id) === false) confirmBox(ru ? "Точно удалить?" : "Wirklich löschen?", ru ? `«${me.title}» может быть другой версией, чем «${keep.title}». Лучше сначала послушать обе.` : `„${me.title}“ ist vielleicht eine andere Version als „${keep.title}“. Hör am besten vorher in beide rein.`, ru ? "Удалить" : "Löschen", go); else await go(); break; }
+    case "keepBest": { const g = duplicates().find(x => x.some(t => t.id === d.id)); if (!g) break; const best = dupBest(g), rest = g.filter(t => t !== best), ru = isRu();
+      const go = () => delDups(el, rest.map(t => ({id:t.id, keep:best.id})));
+      if (rest.some(t => fullKey(t) !== fullKey(best) || sameSound(t.id, best.id) === false)) confirmBox(ru ? "Точно удалить?" : "Wirklich löschen?", ru ? `Среди них может быть другая версия «${best.title}». Лучше сначала послушать.` : `Darunter ist vielleicht eine andere Version von „${best.title}“. Hör am besten vorher rein.`, ru ? "Удалить" : "Löschen", go); else go(); break; }
     case "delSafe": { const ps = safeDups(), ru = isRu(); confirmBox(ru ? `Удалить дубликаты: ${ps.length}?` : `${ps.length} Duplikate löschen?`, ru ? "Файлы попадут в корзину на диске. От каждого трека останется лучший файл." : "Die Dateien kommen in den Papierkorb auf der Festplatte. Von jedem Titel bleibt die beste Datei.", ru ? "Удалить" : "Löschen", () => delDups(el, ps)); break; }
     case "trashOne": await trashOp(el, "restore", [d.id]); break;
     case "trashAll": { const ids = S.trash.items.map(i => i.id), ru = isRu(); if (d.op === "restore") await trashOp(el, "restore", ids); else confirmBox(ru ? "Очистить корзину?" : "Papierkorb leeren?", ru ? `Файлы (${ids.length}) будут удалены навсегда. Вернуть их будет нельзя.` : `${ids.length} Dateien werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.`, ru ? "Удалить навсегда" : "Endgültig löschen", () => trashOp(el, "purge", ids)); break; }

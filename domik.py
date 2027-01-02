@@ -43,7 +43,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "Domik"
-VERSION = "2.91"
+VERSION = "2.92"
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = os.path.join(HERE, "web")
 
@@ -491,10 +491,19 @@ class Library:
         tmp = "%s.%d.tmp" % (self.snap_file, threading.get_ident())
         try:
             with open(tmp, "w", encoding="utf-8") as fh:
-                json.dump(d, fh, ensure_ascii=False)
+                fh.write(json.dumps(d, ensure_ascii=False))
             os.replace(tmp, self.snap_file)
         except OSError:
             pass
+
+    def save_soon(self):
+        """Beim Löschen vieler Titel nicht nach jedem Paket alles neu auf die Platte schreiben."""
+        old = getattr(self, "snap_timer", None)
+        if old:
+            old.cancel()
+        self.snap_timer = threading.Timer(4, self.save_snapshot)
+        self.snap_timer.daemon = True
+        self.snap_timer.start()
 
     def drop(self, ids):
         """Gelöschte Titel sofort aus der Liste nehmen – ohne die ganze Musik neu einzulesen."""
@@ -1481,7 +1490,14 @@ class UserData:
         self.fails["admin"] = [f[0] + 1 if time.time() - f[1] < 60 else 1, time.time()]
         return {"error": "Falscher Code"}
 
-    def replace_track(self, old, new):
+    def replace_tracks(self, pairs):
+        """Viele auf einmal, gespeichert wird nur einmal."""
+        for old, new in pairs:
+            self.replace_track(old, new, False)
+        with self.lock:
+            self.save()
+
+    def replace_track(self, old, new, save=True):
         """Herzen, Playlists und Zähler vom gelöschten Duplikat auf den behaltenen Titel übertragen."""
         def swap(lst):
             out = []
@@ -1502,7 +1518,8 @@ class UserData:
             for pl in pls:
                 if old in pl.get("tracks", []):
                     pl["tracks"] = swap(pl["tracks"])
-            self.save()
+            if save:
+                self.save()
 
     def public_profiles(self, current):
         out = []
@@ -3016,6 +3033,7 @@ class Trash:
                 info.update({t["id"]: t for t in lib.data.get("hiddenTracks") or []})
                 files = dict(lib.files)
             roots = [os.path.abspath(r) for r in lib.roots("music")]
+            todo, moved = [], []
             for pr in pairs:
                 tid, keep = str(pr.get("id")), str(pr.get("keep") or "")
                 fp, t = files.get(tid), info.get(tid)
@@ -3039,25 +3057,31 @@ class Trash:
                     dst = os.path.join(bin_dir, iid + os.path.splitext(fp)[1])
                     rec = {"id": iid, "from": fp, "to": dst, "title": t.get("title", ""), "artist": t.get("artist", ""),
                            "album": t.get("album", ""), "size": st.st_size, "at": int(time.time())}
-                    with self.lock:
-                        self.items.append(rec)        # erst merken, dann verschieben – so geht nichts verloren
-                        self._save()
-                        try:
-                            os.rename(fp, dst)
-                        except OSError:
-                            self.items.remove(rec)
-                            self._save()
-                            raise
-                    if not single:            # einzeln gelöscht: Herzen bleiben gemerkt, falls er zurückgeholt wird
-                        USER.replace_track(tid, keep)
-                    done.append(tid)
+                    todo.append((tid, keep, fp, dst, rec, single))
                 except (OSError, ValueError) as e:
                     failed.append({"id": tid, "why": getattr(e, "strerror", None) or str(e)})
+            with self.lock:
+                self.items.extend(x[4] for x in todo)     # erst merken, dann verschieben – so geht nichts verloren
+                self._save()
+                for tid, keep, fp, dst, rec, single in todo:
+                    try:
+                        os.rename(fp, dst)
+                    except OSError as e:
+                        self.items.remove(rec)
+                        failed.append({"id": tid, "why": e.strerror or str(e)})
+                        continue
+                    done.append(tid)
+                    if not single:            # einzeln gelöscht: Herzen bleiben gemerkt, falls er zurückgeholt wird
+                        moved.append((tid, keep))
+                if len(done) < len(todo):
+                    self._save()
+            if moved:
+                USER.replace_tracks(moved)
         finally:
             lib.file_lock.release()
         if done:
             lib.drop(done)
-            lib.save_snapshot()
+            lib.save_soon()
             log("Papierkorb: %d Titel verschoben." % len(done))
         return {"ok": True, "done": done, "failed": failed}
 
