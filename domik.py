@@ -43,7 +43,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "Domik"
-VERSION = "2.92"
+VERSION = "2.93"
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = os.path.join(HERE, "web")
 
@@ -505,11 +505,39 @@ class Library:
         self.snap_timer.daemon = True
         self.snap_timer.start()
 
-    def drop(self, ids):
+    def hide(self, ids):
+        """Lieder sofort ausblenden. Die Dateien bleiben, wo sie sind."""
+        ids = set(ids)
+        with self.lock:
+            files, keys = self.files, self.keys
+            new = [{"id": t["id"], "title": t["title"], "artist": t["artist"], "album": t["album"]}
+                   for t in self.data["music"]["tracks"] if t["id"] in ids]
+        self.drop([t["id"] for t in new], hidden=True)
+        with self.lock:
+            for t in new:                     # Datei bleibt bekannt, damit man das Lied später noch löschen kann
+                self.files[t["id"]] = files[t["id"]]
+                if t["id"] in keys:
+                    self.keys[t["id"]] = keys[t["id"]]
+            self.data["hiddenTracks"] = (self.data.get("hiddenTracks") or []) + new
+        self.save_soon()
+
+    def unhide(self, ids):
+        ids = set(ids)
+        with self.lock:
+            self.data = dict(self.data, hiddenTracks=[t for t in self.data.get("hiddenTracks") or [] if t["id"] not in ids])
+        busy = self.scanning
+
+        def run():
+            while busy and self.scanning:     # läuft gerade ein Einlesen, kennt es die Änderung noch nicht
+                time.sleep(.5)
+            self.scan()
+        threading.Thread(target=run, daemon=True).start()
+
+    def drop(self, ids, hidden=False):
         """Gelöschte Titel sofort aus der Liste nehmen – ohne die ganze Musik neu einzulesen."""
         ids = set(ids)
         with self.lock:
-            for tid in ids:
+            for tid in ids if not hidden else ():
                 self.dropped[tid] = self.files.get(tid) or self.dropped.get(tid)
             files = {k: v for k, v in self.files.items() if k not in ids}
             covers, albums = dict(self.covers), []
@@ -730,6 +758,9 @@ class Library:
             self.dropped = {}
             if stale:
                 self.drop(stale)
+            late = (set(USER.data["hidden"]) if USER else set()) - hidden_set
+            if late:                          # während des Einlesens ausgeblendet
+                self.hide(late)
             if tracks:
                 self.save_snapshot()
             self.tag_cache = new_cache
@@ -3498,9 +3529,19 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({"ok": True})
         if path == "/api/hide":
             b = self.read_body()
-            USER.set_hidden([str(x) for x in (b.get("ids") or [])], bool(b.get("on")))
-            threading.Thread(target=self.lib.scan, daemon=True).start()
-            return self.send_json({"ok": True})
+            pairs = [x for x in (b.get("pairs") or []) if isinstance(x, dict)]
+            ids = [str(x) for x in (b.get("ids") or [])] + [str(x.get("id")) for x in pairs]
+            with self.lib.lock:
+                ids = [i for i in ids if i in self.lib.files]
+            USER.set_hidden(ids, bool(b.get("on")))
+            if b.get("on"):                   # Duplikate: Herzen und Playlists wandern zum Titel, der bleibt
+                swap = [(str(x["id"]), str(x["keep"])) for x in pairs if x.get("keep") in self.lib.files and x.get("id") != x.get("keep")]
+                if swap:
+                    USER.replace_tracks(swap)
+                self.lib.hide(ids)
+            else:
+                self.lib.unhide(ids)
+            return self.send_json({"ok": True, "done": ids})
         if path in ("/api/cover-upload", "/api/cover-reset"):
             q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             aid = (q.get("album") or [""])[0]
