@@ -1142,6 +1142,11 @@ html.t-volna #sheet .queue .qnow .a,html.t-steklo #sheet .queue .qnow .a,html.t-
 html.side.t-volna #sheet .queue,html.side.t-steklo #sheet .queue,html.side.t-classic #sheet .queue{background:rgba(0,0,0,.3)!important}
 html.side .lyrics{padding-left:max(24px,calc(50vw - 400px));padding-right:max(24px,calc(50vw - 400px))}
 
+.tpl{margin:4px 0}
+.tpr{display:flex;align-items:center;gap:9px;padding:6px 2px;font-size:14px;border-bottom:1px solid var(--line)}
+.tpr i{width:9px;height:9px;border-radius:50%;flex:none;background:#34c759}.tpr i.s1{background:#ffb020}.tpr i.s2{background:#ff3b30}
+.tpr span{flex:1;min-width:0;color:var(--dim)}.tpr b{font-weight:650;text-align:right}
+.tpe{margin:12px 0 4px;padding:11px 13px;border-radius:14px;background:rgba(128,128,128,.16);font-size:15px;font-weight:650}
 /* ================= Klassisch, flott: feste Farbverläufe statt ständig neu berechneter Unschärfe ================= */
 html.flott *,html.flott *::before,html.flott *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html.flott .glass{background:rgba(30,30,39,.96)}
@@ -1360,7 +1365,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const COFFEE = "https://buymeacoffee.com/borisenok";
-const VERSION = "2.88";
+const VERSION = "2.89";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1631,6 +1636,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.89", ["Tempo-Check in den Einstellungen zeigt, was Domik bremst; Cover und Listen kommen schneller vom Mac", "Проверка скорости в настройках показывает, что тормозит Domik; обложки и списки быстрее приходят с Mac"]],
   ["2.88", ["Domik läuft viel flüssiger: Hintergründe brauchen kaum noch Rechenleistung", "Domik работает намного плавнее: фон почти не нагружает телефон"]],
   ["2.87", ["Beim Zurückholen aus dem Hintergrund läuft die Musik fast ohne Lücke weiter", "При возвращении из фона музыка продолжается почти без паузы"]],
   ["2.86", ["Domik gibt es nur noch im klassischen Design, „Meine Welle in Blau-Gold“ ist entfernt", "Теперь только классическое оформление, «Моя волна в сине-золотом» убрана"]],
@@ -1709,16 +1715,21 @@ function checkChangelog() {
   store("seenVer", VERSION);
 }
 /* ---------------- Laden ---------------- */
+/* Wie lange dauert der Start? Für den Tempo-Check */
+const BOOT = {page:0, status:0, lib:0, ready:0};
 async function boot() {
-  let st;
+  let st; const nav = performance.getEntriesByType("navigation")[0]; BOOT.page = Math.round(nav ? nav.responseEnd : 0);
   try { st = await (await fetch("/api/status")).json(); } catch (e) { app.innerHTML = `<div class="empty"><b>Server nicht erreichbar</b>Läuft Domik auf dem Mac mini?</div>`; return; }
   if (st.auth && !st.ok) return showLogin();
+  BOOT.status = Math.round(performance.now());
   await loadLib();
+  BOOT.ready = Math.round(performance.now());
   restorePlayer();
   checkChangelog();
 }
 async function loadLib(quiet) {
   const [lib, user] = await Promise.all([api("/api/library"), api("/api/user")]);
+  if (!BOOT.lib) BOOT.lib = Math.round(performance.now());
   S.lib = lib; GENRE_CACHE = null; setUser(user); S._pArt = null;
   T = {}; A = {};
   lib.music.tracks.forEach(t => T[t.id] = t);
@@ -2537,6 +2548,7 @@ function vSettings() {
     <div class="sub" style="margin:10px 4px 0">Die Einstellungen hier gelten nur für dieses Gerät.</div>
     <h2>Über Domik</h2><div class="list">
     <button class="li" data-act="changelog"><span class="ico" style="--h:150">${I.spark}</span><div class="meta"><div class="a">Was ist neu</div><div class="b">Änderungen der letzten Updates</div></div><span class="chev">${I.chev}</span></button>
+    <button class="li" data-act="tempo"><span class="ico" style="--h:20">${I.spark}</span><div class="meta" translate="no"><div class="a">${isRu() ? "Проверка скорости" : "Tempo-Check"}</div><div class="b">${isRu() ? "Показывает, что тормозит Domik" : "Zeigt, was Domik bremst"}</div></div><span class="chev">${I.chev}</span></button>
     <button class="li" data-act="share"><span class="ico" style="--h:210">${I.share}</span><div class="meta"><div class="a">Weiterempfehlen</div><div class="b">Per WhatsApp, Telegram, Nachricht …</div></div><span class="chev">${I.chev}</span></button>
     <button class="li" data-act="donate"><span class="ico" style="--h:35">${I.coffee}</span><div class="meta"><div class="a">Einen Kaffee spendieren</div><div class="b">Über Buy Me a Coffee</div></div><span class="chev">${I.chev}</span></button></div>
     <div class="sub" style="margin:14px 4px 0;text-align:center">Domik ${VERSION} · kostenlos und werbefrei<br>Mit Liebe gebaut von Dennis Hermann<br><span translate="no">© 2026 Dennis Hermann · ${isRu() ? "Все права защищены" : "Alle Rechte vorbehalten"}</span></div>`;
@@ -2732,6 +2744,42 @@ function sortMenu(kind) {
 
 /* ---------------- Weiterempfehlen ---------------- */
 /* Über mich: erst kurz vorstellen, dann der Kaffee-Knopf */
+/* ---------------- Tempo-Check: jede Station einzeln messen ---------------- */
+async function tempoCheck() {
+  const ru = isRu(), L = (d, r) => ru ? r : d, rows = [], now = () => performance.now(), med = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
+  const o = openMenu("", [{html:`<div class="eqp form"><div class="eqh"><b translate="no">${L("Tempo-Check", "Проверка скорости")}</b></div><div id="tpo" translate="no"><div class="spin" style="margin:24px auto"></div></div><div class="btns"><button class="btn" id="tpX" translate="no">${L("Schließen", "Закрыть")}</button></div></div>`}]);
+  o.querySelector("#tpX").onclick = closeMenu;
+  const box = o.querySelector("#tpo"), sec = ms => ms < 1000 ? Math.round(ms) + " ms" : (ms / 1000).toFixed(1).replace(".", ",") + " s";
+  // stufe: 0 gut, 1 mittel, 2 langsam
+  const lv = (v, a, b) => v == null ? 1 : v <= a ? 0 : v <= b ? 1 : 2;
+  const add = (name, val, l, warum) => { rows.push({name, val, l, warum}); draw(false); };
+  const draw = done => {
+    const bad = rows.filter(r => r.l === 2), mid = rows.filter(r => r.l === 1);
+    box.innerHTML = `<div class="tpl">${rows.map(r => `<div class="tpr"><i class="s${r.l}"></i><span>${r.name}</span><b>${r.val}</b></div>`).join("")}</div>`
+      + (done ? `<div class="tpe">${bad.length ? L("Bremst: ", "Тормозит: ") + bad.map(r => r.warum || r.name).join(" · ") : mid.length ? L("Etwas langsam: ", "Немного медленно: ") + mid.map(r => r.warum || r.name).join(" · ") : L("Alles schnell 👍", "Всё быстро 👍")}</div>` : `<div class="spin" style="margin:14px auto"></div>`);
+  };
+  const get = async (u, opt) => { const t = now(), r = await fetch(u, Object.assign({cache:"no-store", headers:whoAmI()}, opt)); const b = await r.arrayBuffer(); return {ms:now() - t, b}; };
+  const step = async f => { try { await f(); } catch (e) { add(L("Messung", "Измерение"), L("fehlgeschlagen", "не удалось"), 2); } };
+  let f = {};
+  await step(async () => { f = await api("/api/tempo"); add("Domik", VERSION + (f.version !== VERSION ? " / Mac " + f.version : ""), f.version !== VERSION ? 2 : 0, L("App und Mac haben verschiedene Versionen", "разные версии в приложении и на Mac")); });
+  add(L("Letzter Start", "Последний запуск"), sec(BOOT.ready), lv(BOOT.ready, 2500, 5000), L("der Start", "запуск"));
+  add(L("· Seite / Liste / Aufbau", "· страница / список / показ"), [BOOT.page, BOOT.lib - BOOT.page, BOOT.ready - BOOT.lib].map(x => sec(Math.max(0, x))).join(" / "), 0);
+  await step(async () => { await get("/api/status"); const a = []; for (let i = 0; i < 8; i++) a.push((await get("/api/status")).ms); const m = med(a), w = Math.max(...a);
+    add(L("Antwort vom Mac", "Ответ от Mac"), sec(m) + " (max " + sec(w) + ")", lv(m, 80, 200), L("der Weg zum Mac", "связь с Mac")); });
+  add(L("Weg", "Путь"), {lan:L("WLAN direkt", "напрямую по Wi-Fi"), direkt:L("Tailscale direkt", "Tailscale напрямую"), umweg:L("Tailscale über Umweg", "Tailscale в обход") + (f.relay ? " (" + esc(f.relay) + ")" : ""), tailscale:"Tailscale"}[f.way] || "?", f.way === "umweg" ? 2 : 0, L("Tailscale läuft über einen Umweg", "Tailscale идёт в обход"));
+  await step(async () => { const r = await get("/api/tempo/data"), mb = r.b.byteLength * 8 / r.ms / 1000; add(L("Datenrate", "Скорость"), mb.toFixed(mb < 10 ? 1 : 0).replace(".", ",") + " Mbit/s", mb >= 15 ? 0 : mb >= 4 ? 1 : 2, L("zu wenig Datenrate", "низкая скорость сети")); });
+  await step(async () => { const r = await get("/api/library"), t = now(); JSON.parse(new TextDecoder().decode(r.b)); add(L("Liederliste", "Список треков") + " (" + f.tracks + ")", sec(r.ms) + " + " + sec(now() - t), lv(r.ms, 1200, 3000), L("die Liederliste", "список треков")); });
+  const ids = S.lib.music.tracks.map(t => t.id), pick = () => ids[Math.random() * ids.length | 0];
+  if (ids.length) await step(async () => { const a = []; for (let i = 0; i < 4; i++) a.push((await get("/api/file/" + pick(), {headers:{Range:"bytes=0-262143"}})).ms); add(L("Lied starten", "Запуск трека"), sec(med(a)) + " (max " + sec(Math.max(...a)) + ")", lv(med(a), 600, 1500), L("das Laden der Lieder", "загрузка треков")); });
+  const cov = S.lib.music.albums.filter(a => a.cover); if (cov.length) await step(async () => { const t = now(); await Promise.all(Array.from({length:8}, () => get(coverUrl(cov[Math.random() * cov.length | 0].id, 320)))); add(L("8 Cover", "8 обложек"), sec(now() - t), lv(now() - t, 800, 2000), L("die Cover", "обложки")); });
+  add(L("Festplatte", "Диск") + " (" + ({icloud:"iCloud", extern:L("extern", "внешний"), mac:"Mac"}[f.place] || "?") + ")", f.disk == null ? "?" : sec(f.disk) + " (max " + sec(f.diskMax) + ")", lv(f.diskMax, 150, 1000), L("die Festplatte mit der Musik", "диск с музыкой"));
+  add(L("Mac ausgelastet", "Загрузка Mac"), f.load == null ? "?" : Math.round(f.load * 100) + " %", lv(f.load, .8, 1.5), L("der Mac ist ausgelastet", "Mac перегружен"));
+  add(L("Einlesen / Analyse offen", "Чтение / анализ ждут"), (f.scanSecs == null ? "?" : sec(f.scanSecs * 1000)) + " / " + (f.analysis || 0), lv(f.scanSecs, 20, 120), L("das Einlesen der Musik", "чтение музыки"));
+  await step(async () => { const t0 = now(); let n = 0, l = t0, w = 0; await new Promise(r => { const s = () => { const t = now(); n++; w = Math.max(w, t - l); l = t; t - t0 < 1500 ? requestAnimationFrame(s) : r(); }; requestAnimationFrame(s); }); const fps = Math.round(n / 1.5);
+    add(L("Bild auf diesem Gerät", "Картинка на этом устройстве"), fps + L(" Bilder/s", " кадр/с"), fps >= 50 ? 0 : fps >= 28 ? 1 : 2, L("das Gerät selbst", "само устройство")); });
+  draw(true);
+  diag("Tempo-Check: " + rows.map(r => r.name + " " + r.val).join("; ").slice(0, 110));
+}
 function aboutMe() {
   const ru = isRu(), p = ru ? ["Владелец мастерской Hermann'S Repair в Бремене. Днём я ремонтирую телефоны, планшеты и другую технику, чтобы ваши устройства служили дольше, а не оказывались на свалке.", "По вечерам я создаю собственные приложения и небольшие игры — всё сам, ради удовольствия и из любви к мастерству.", "Чашкой кофе ты поддерживаешь именно это: новые инструменты и запчасти для мастерской и больше времени для моих проектов. Спасибо, что ты с нами!"]
     : ["Inhaber von Hermann'S Repair in Bremen. Tagsüber repariere ich Handys, Tablets und Co., damit eure Geräte länger leben statt im Müll zu landen.", "Abends baue ich eigene Apps und kleine Spiele – alles allein, aus Spaß und Leidenschaft fürs Tüfteln.", "Mit einem Kaffee unterstützt du genau das: neue Werkzeuge und Ersatzteile für die Werkstatt und mehr Zeit für meine Projekte. Danke, dass du dabei bist!"];
@@ -4284,6 +4332,7 @@ document.addEventListener("click", async ev => {
     case "themeMenu": openMenu("", [["domik", "Domik (neu)"], ["volna", "Welle"], ["steklo", "Glas"], ["noch", "Nacht"], ["term", "Terminal dunkel"], ["termhell", "Terminal hell"], ["classic", "Klassisch"]].map(([k, l]) => ({icon:I.spark, label:l, check:theme() === k,
       fn:() => { store("theme", k); applyTheme(); WAVE.cur = null; const ct = T[S.queue[S.qi]]; if (ct) setPlayerTint(ct); else setThemeColors(null, 340); render(); toast("Design: " + l, 1400); }})), "Design"); break;
     case "changelog": showChangelog(null); break;
+    case "tempo": tempoCheck(); break;
     case "likeWave": S.waveCfg = {char:"like", mood:"", act:""}; store("wave", S.waveCfg); startWave(); break;
     case "likeRow": { const on = !FAV.has(el.dataset.id); toggleFavQuiet(el.dataset.id); el.classList.toggle("on", on); el.innerHTML = on ? I.heartF : I.heart; break; }
     case "newProfile": editProfile(null); break;

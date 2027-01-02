@@ -43,7 +43,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "Domik"
-VERSION = "2.88"
+VERSION = "2.89"
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = os.path.join(HERE, "web")
 
@@ -729,6 +729,7 @@ class Library:
                     json.dump(new_cache, fh)
             except OSError:
                 pass
+            self.scan_secs = round(time.time() - t0, 1)
             log("Bibliothek: %d Titel, %d Alben (%.1fs)" % (len(tracks), len(albums), time.time() - t0))
             ONLINE.plan(self)
             ANALYZER.plan(self)
@@ -3146,6 +3147,7 @@ class CoverWarmer:
 class Handler(BaseHTTPRequestHandler):
     server_version = "Domik/" + VERSION
     protocol_version = "HTTP/1.1"
+    disable_nagle_algorithm = True     # kleine Antworten sofort schicken, nicht erst auf eine Bestätigung warten
     lib = None
     port = 8642
     password = None
@@ -3260,6 +3262,10 @@ class Handler(BaseHTTPRequestHandler):
                                    "musicOk": bool(self.lib.data.get("folders", {}).get("music")) and not self.lib.data.get("folders", {}).get("denied")})
         if not self.authed():
             return self.send_json({"error": "Passwort nötig"}, 401)
+        if path == "/api/tempo":
+            return self.send_json(tempo_facts(self.lib, self.client_address[0].replace("::ffff:", "")))
+        if path == "/api/tempo/data":
+            return self.send_bytes(os.urandom(1500000), "application/octet-stream", cache="no-store")
         if path in self.ADMIN_GET and not self.may_manage():
             return self.no_admin()
         if path == "/api/library":
@@ -3672,6 +3678,44 @@ def find_tailscale():
     return None
 
 
+def tempo_facts(lib, client):
+    """Fakten vom Mac für den Tempo-Check: Weg zum Gerät, Festplatte, Auslastung."""
+    out = {"version": VERSION, "tracks": len(lib.data["music"]["tracks"]), "scanning": lib.scanning,
+           "scanSecs": getattr(lib, "scan_secs", None), "analysis": ANALYZER.status()["pending"] if ANALYZER.lib else 0,
+           "covers": ONLINE.pending, "way": "lan", "relay": "", "place": "mac"}
+    try:
+        out["load"] = round(os.getloadavg()[0] / (os.cpu_count() or 1), 2)
+    except OSError:
+        pass
+    if client.startswith("100."):
+        out["way"] = "tailscale"
+        ts = find_tailscale()
+        try:
+            st = json.loads(subprocess.run([ts, "status", "--json"], capture_output=True, text=True, timeout=6).stdout or "{}")
+            for p in (st.get("Peer") or {}).values():
+                if client in (p.get("TailscaleIPs") or []):
+                    out["way"] = "direkt" if p.get("CurAddr") else "umweg"
+                    out["relay"] = re.sub(r"[^a-z0-9]", "", str(p.get("Relay") or ""))[:8]
+        except Exception:
+            pass
+    with lib.lock:
+        paths = list(lib.files.values())
+    if paths:
+        real = os.path.realpath(paths[0])
+        out["place"] = "icloud" if real.startswith(ICLOUD_DIR) else "extern" if real.startswith("/Volumes/") else "mac"
+        ms = []
+        for p in [secrets.choice(paths) for _ in range(5)]:
+            t = time.time()
+            try:
+                with open(p, "rb") as fh:
+                    fh.read(262144)
+                ms.append(int((time.time() - t) * 1000))
+            except OSError:
+                pass
+        out["disk"], out["diskMax"] = (sorted(ms)[len(ms) // 2], max(ms)) if ms else (None, None)
+    return out
+
+
 def remote_status(port):
     ts = find_tailscale()
     out = {"installed": bool(ts), "running": False, "name": "", "dns": "", "ip": "", "https": False, "httpsUrl": "",
@@ -3803,6 +3847,7 @@ def main():
     print("  Musik: %s" % ("%d Titel vom letzten Mal, neue werden gleich gesucht" % n if n else "wird zum ersten Mal eingelesen …"))
 
     Handler.port = args.port
+    ThreadingHTTPServer.request_queue_size = 64      # viele Cover auf einmal: keine Anfrage abweisen
     server = ThreadingHTTPServer(("0.0.0.0", args.port), Handler)
     server.daemon_threads = True
     print("\n  Öffne auf iPhone, Mac oder PC (gleiches WLAN):")
