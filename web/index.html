@@ -1365,7 +1365,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const COFFEE = "https://buymeacoffee.com/borisenok";
-const VERSION = "2.90";
+const VERSION = "2.91";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1640,6 +1640,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.91", ["Domik merkt sich deine Liederliste auf dem Gerät und startet dadurch sofort; gerechnet wird nur noch nebenbei", "Domik хранит список песен на устройстве и запускается сразу; все расчёты идут в фоне"]],
   ["2.90", ["Für sehr große Sammlungen gemacht: Start, Herzen, Titelliste und Startseite sind viel schneller", "Сделано для очень больших коллекций: запуск, сердечки, список треков и главная намного быстрее"]],
   ["2.89", ["Tempo-Check in den Einstellungen zeigt, was Domik bremst; Cover und Listen kommen schneller vom Mac", "Проверка скорости в настройках показывает, что тормозит Domik; обложки и списки быстрее приходят с Mac"]],
   ["2.88", ["Domik läuft viel flüssiger: Hintergründe brauchen kaum noch Rechenleistung", "Domik работает намного плавнее: фон почти не нагружает телефон"]],
@@ -1721,32 +1722,95 @@ function checkChangelog() {
 }
 /* ---------------- Laden ---------------- */
 /* Wie lange dauert der Start? Für den Tempo-Check */
-const BOOT = {page:0, status:0, lib:0, ready:0};
+const BOOT = {page:0, status:0, lib:0, ready:0, mem:0};
 async function boot() {
   let st; const nav = performance.getEntriesByType("navigation")[0]; BOOT.page = Math.round(nav ? nav.responseEnd : 0);
   try { st = await (await fetch("/api/status")).json(); } catch (e) { app.innerHTML = `<div class="empty"><b>Server nicht erreichbar</b>Läuft Domik auf dem Mac mini?</div>`; return; }
   if (st.auth && !st.ok) return showLogin();
   BOOT.status = Math.round(performance.now());
-  await loadLib();
+  const c = await Promise.race([LC.get(), new Promise(r => setTimeout(r, 700))]);   // Liste vom letzten Mal: sofort zeigen, danach abgleichen
+  if (c) {
+    let lib = null, user = null;
+    try { [user, lib] = [await api("/api/user"), unpackLib(JSON.parse(c.text))]; } catch (e) { if (e.message === "auth") return; }
+    if (lib && user && lib.music.tracks.length) {
+      LC.tag = c.tag; LC.last = lib; BOOT.lib = Math.round(performance.now()); BOOT.mem = 1;
+      useLib(Object.assign(lib, c.live || {}, {scanning:st.scanning, fetching:0}), user); firstRender();
+    }
+  }
+  if (!S.lib) await loadLib(); else setTimeout(() => freshLib().catch(() => {}), 250);
   BOOT.ready = Math.round(performance.now());
   restorePlayer();
   checkChangelog();
 }
+/* Die Liederliste liegt zusätzlich im Gerät. Der Mac schickt sie nur neu, wenn sich etwas geändert hat. */
+const LC = {tag:"", last:null, db:null,
+  open() { return this.db || (this.db = new Promise((ok, no) => { const q = indexedDB.open("domik-liste", 1); q.onupgradeneeded = () => q.result.createObjectStore("kv"); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); })); },
+  async get() { try { const d = await this.open(); return await new Promise(ok => { const q = d.transaction("kv").objectStore("kv").get("lib"); q.onsuccess = () => ok(q.result && q.result.text ? q.result : null); q.onerror = () => ok(null); }); } catch (e) { return null; } },
+  async put(v) { try { const d = await this.open(); d.transaction("kv", "readwrite").objectStore("kv").put(v, "lib"); } catch (e) {} }};
+/* Kompakte Liste (Spalten statt einzelner Einträge) wieder auspacken */
+function unpackLib(p) {
+  if (p.v !== 2) return p;
+  const s = p.s, t = p.t, a = p.a, n = t.id.length, tracks = new Array(n), albums = new Array(a.id.length);
+  for (let i = 0; i < n; i++) { const k = i * 4, f = t.f[k];
+    tracks[i] = {id:t.id[i], title:t.title[i], artist:s[t.artist[i]], album:s[t.album[i]], albumId:a.id[t.alb[i]], track:t.track[i], disc:t.disc[i], cloud:false, genre:s[t.genre[i]], year:s[t.year[i]], added:t.added[i], ext:s[t.ext[i]], f:f ? [f, t.f[k + 1], t.f[k + 2], t.f[k + 3]] : null}; }
+  for (let i = 0; i < albums.length; i++) albums[i] = {id:a.id[i], title:a.title[i], artist:s[a.artist[i]], year:s[a.year[i]], tracks:a.tracks[i].map(x => t.id[x]), cover:!!a.cover[i], added:a.added[i], genre:s[a.genre[i]]};
+  for (const i in t.x) Object.assign(tracks[i], t.x[i]);
+  for (const i in a.x) Object.assign(albums[i], a.x[i]);
+  return Object.assign(p.o, {music:{tracks, albums}});
+}
+/* Liste holen; unverändert: dieselbe behalten, dann bleibt auch alles schon Berechnete gültig */
+async function getLib() {
+  const h = whoAmI(); if (LC.tag && LC.last) h["If-None-Match"] = LC.tag;
+  const q = await fetch("/api/library?f=2", {headers:h});
+  if (q.status === 401) { showLogin(); throw new Error("auth"); }
+  if (!q.ok && q.status !== 304) throw new Error("lib");
+  let live = {}; try { live = JSON.parse(q.headers.get("X-Domik-Live") || "{}"); } catch (e) {}
+  if (q.status === 304) return Object.assign(LC.last, live);
+  const text = await q.text(), tag = q.headers.get("ETag") || "", lib = Object.assign(unpackLib(JSON.parse(text)), live);
+  LC.tag = tag; LC.last = lib; if (tag && lib.music.tracks.length) setTimeout(() => LC.put({tag, text, live}), 1500);
+  return lib;
+}
+/* Liste (und Profil) übernehmen. Liefert true, wenn die Stimmungen neu berechnet werden müssen. */
+let MOODKEY = null;
+function useLib(lib, user) {
+  const neu = lib !== S.lib;
+  if (neu) { S.lib = lib; GENRE_CACHE = null; T = {}; A = {}; lib.music.tracks.forEach(t => T[t.id] = t); lib.music.albums.forEach(a => A[a.id] = a); }
+  if (user) { setUser(user); S._pArt = null; }
+  return neu || MOODKEY !== JSON.stringify(S.user.moods);
+}
+function libTimer() {
+  clearTimeout(S.coverTimer); const lib = S.lib;
+  if (lib.scanning) watchScan(); else if (lib.fetching > 0 || (lib.analysis && lib.analysis.pending > 0)) S.coverTimer = setTimeout(quietRefresh, refreshGap());
+}
+/* Arbeit in kleinen Häppchen, damit beim Scrollen und Tippen nichts hakt */
+const soft = (gen, ms = 6) => new Promise((ok, no) => { const go = () => { try { const t0 = performance.now(); let r; do { r = gen.next(); if (r.done) return ok(r.value); } while (performance.now() - t0 < ms); setTimeout(go, 10); } catch (e) { no(e); } }; go(); });
+const hard = gen => { let r; do r = gen.next(); while (!r.done); return r.value; };
+/* Beim Start: erst zeigen, dann Stimmungen ausrechnen und nur die Knöpfe nachziehen */
+function firstRender() {
+  MOODIX = {}; MOODS.forEach(m => MOODIX[m.k] = []); MOODKEY = null;
+  renderTabs(); render();
+  soft(moodsGen()).then(ok => { if (!ok) return; const v = cur().v;
+    if (v === "moods" || v === "mood") return renderStay();
+    document.querySelectorAll('#app .mood[data-mood]').forEach(b => b.classList.toggle("off", !(MOODIX[b.dataset.mood] || []).length));
+    const w = $("#app .wsub"); if (w && !S.wave.on) w.textContent = window.tr(waveLabel());
+  });
+}
 async function loadLib(quiet) {
-  const [lib, user] = await Promise.all([api("/api/library"), api("/api/user")]);
+  const [lib, user] = await Promise.all([getLib(), api("/api/user")]);
   if (!BOOT.lib) BOOT.lib = Math.round(performance.now());
-  S.lib = lib; GENRE_CACHE = null; setUser(user); S._pArt = null;
-  T = {}; A = {};
-  lib.music.tracks.forEach(t => T[t.id] = t);
-  lib.music.albums.forEach(a => A[a.id] = a);
-  if (!quiet && !BOOT.ready && lib.music.tracks.length > 3000) {
-    MOODIX = {}; MOODS.forEach(m => MOODIX[m.k] = []);
-    renderTabs(); render();
-    setTimeout(() => { computeMoods(); if (["home", "moods", "mood"].includes(cur().v)) renderStay(); }, 80);
-  } else { computeMoods(); if (!quiet) { renderTabs(); render(); } }
-  clearTimeout(S.coverTimer);
-  if (lib.scanning) watchScan(); else
-  if (lib.fetching > 0 || (lib.analysis && lib.analysis.pending > 0)) S.coverTimer = setTimeout(quietRefresh, refreshGap());
+  const moods = useLib(lib, user);
+  if (!quiet && !BOOT.ready && lib.music.tracks.length > 3000) firstRender();
+  else { if (moods) computeMoods(); if (!quiet) { renderTabs(); render(); } }
+  libTimer();
+}
+/* Abgleich im Hintergrund; neu gezeichnet wird nur, wenn sich wirklich etwas geändert hat */
+async function freshLib() {
+  const old = S.lib, lib = await getLib();
+  if (lib === old) return libTimer();
+  useLib(lib); if (!(await soft(moodsGen()))) return;
+  const v = cur().v;
+  if (!document.hidden && !$(".overlay:not(.closing)") && !$("#sheet").classList.contains("open") && ["home","moods","settings"].includes(v)) renderStay();
+  libTimer();
 }
 /* Domik liest gerade noch ein: still warten und danach auffrischen */
 let scanT = 0;
@@ -1757,19 +1821,10 @@ function watchScan() {
   }, 2000);
 }
 /* Hintergrund-Aktualisierung (Cover, Klanganalyse) ohne die Ansicht zu stören */
-const refreshGap = () => S.lib && S.lib.music.tracks.length > 10000 ? 900000 : S.lib.music.tracks.length > 1000 ? 180000 : 25000;   // große Sammlung: nicht ständig alles neu laden
+const refreshGap = () => S.lib.music.tracks.length > 1000 ? 180000 : 25000;   // kostet fast nichts, solange sich nichts ändert
 async function quietRefresh() {
   if (document.hidden || $("#sheet").classList.contains("open") || $(".overlay")) { clearTimeout(S.coverTimer); S.coverTimer = setTimeout(quietRefresh, 30000); return; }
-  try {
-    const lib = await api("/api/library");
-    S.lib = lib; GENRE_CACHE = null; T = {}; A = {};
-    lib.music.tracks.forEach(t => T[t.id] = t);
-    lib.music.albums.forEach(a => A[a.id] = a);
-    computeMoods();
-    const v = cur().v;
-    if (!document.hidden && !$(".overlay:not(.closing)") && ["home","moods","settings"].includes(v)) { const y = scrollY; render(); scrollTo(0, y); }
-    if (lib.fetching > 0 || (lib.analysis && lib.analysis.pending > 0)) S.coverTimer = setTimeout(quietRefresh, refreshGap());
-  } catch (e) { S.coverTimer = setTimeout(quietRefresh, 60000); }
+  try { await freshLib(); } catch (e) { S.coverTimer = setTimeout(quietRefresh, 60000); }
 }
 function setUser(u) {
   u = u || {}; const me = u.me || {};
@@ -2054,11 +2109,14 @@ function understand(q) {
 let TM = new Map();
 function trackMoods(t) { let m = TM.get(t.id); if (!m) TM.set(t.id, m = applyMoodEdits(trackBaseMoods(t), t.id)); return m; }
 let MOODIX = {};
-function computeMoods() {
-  TM = new Map(); PCOL = {at:0};
-  computeRanks();
-  MOODIX = {}; MOODS.forEach(m => MOODIX[m.k] = []);
-  S.lib.music.tracks.forEach(t => trackMoods(t).forEach(k => MOODIX[k] && MOODIX[k].push(t.id)));
+const computeMoods = () => hard(moodsGen());
+let MOODRUN = 0;
+function* moodsGen() {
+  const run = ++MOODRUN, lib = S.lib, key = JSON.stringify(S.user.moods), ix = {}; MOODS.forEach(m => ix[m.k] = []);
+  computeRanks(); TM = new Map(); PCOL = {at:0}; yield;
+  let n = 0;
+  for (const t of lib.music.tracks) { trackMoods(t).forEach(k => ix[k] && ix[k].push(t.id)); if (!(++n & 63)) { yield; if (run !== MOODRUN || lib !== S.lib) return false; } }
+  MOODIX = ix; MOODKEY = key; return true;
 }
 function suggestMood() {
   const d = new Date(), h = d.getHours(), wd = d.getDay();
@@ -2357,23 +2415,19 @@ function typoDist(a, b, max) {
   return p1[b.length];
 }
 let SIX = null;
-let SIXT = 0;
+let SIXRUN = null;
 function searchIndexSoft() {   // in kleinen Häppchen, damit die Tastatur nicht stockt
-  if (SIX && SIX.lib === S.lib) return;
-  clearTimeout(SIXT); const lib = S.lib, ts = lib.music.tracks; let i = 0;
-  const go = () => { if (S.lib !== lib || (SIX && SIX.lib === lib)) return; const t0 = performance.now();
-    while (i < ts.length && performance.now() - t0 < 12) { foldWords(ts[i].title); foldWords(ts[i].artist); i++; }
-    if (i < ts.length) SIXT = setTimeout(go, 16); else if (cur().v === "search") searchIndex(); };
-  go();
+  if ((SIX && SIX.lib === S.lib) || SIXRUN === S.lib) return; SIXRUN = S.lib; soft(sixGen()).catch(() => {}).then(() => SIXRUN = null);
 }
-function searchIndex() {
-  if (SIX && SIX.lib === S.lib) return SIX;
-  const voc = new Map(), ids = x => foldWords(x).map(w => { let i = voc.get(w); if (i == null) voc.set(w, i = voc.size); return i; }), memo = {};
-  const m = x => memo[x] || (memo[x] = ids(x));
-  const tr = S.lib.music.tracks.map(t => ({t, a:ids(t.title), b:m(t.artist), c:m(t.album + " " + String(t.year || "").slice(0, 4))}));
-  const ar = artists().map(a => ({a, w:m(a.name)}));
-  const al = S.lib.music.albums.map(a => ({a, w:m(a.title), b:m(a.artist)}));
-  return SIX = {lib:S.lib, tr, ar, al, words:[...voc.keys()]};
+const searchIndex = () => SIX && SIX.lib === S.lib ? SIX : hard(sixGen());
+function* sixGen() {
+  const lib = S.lib, voc = new Map(), ids = x => foldWords(x).map(w => { let i = voc.get(w); if (i == null) voc.set(w, i = voc.size); return i; }), memo = new Map();
+  const m = x => { let v = memo.get(x); if (!v) memo.set(x, v = ids(x)); return v; }, tr = [], ar = [], al = []; let n = 0;
+  for (const t of lib.music.tracks) { tr.push({t, a:ids(t.title), b:m(t.artist), c:m(t.album + " " + String(t.year || "").slice(0, 4))}); if (!(++n & 31)) yield; }
+  for (const a of artists()) { ar.push({a, w:m(a.name)}); if (!(++n & 31)) yield; }
+  for (const a of lib.music.albums) { al.push({a, w:m(a.title), b:m(a.artist)}); if (!(++n & 31)) yield; }
+  if (SIX && SIX.lib === lib) return SIX;
+  const six = {lib, tr, ar, al, words:[...voc.keys()]}; if (lib === S.lib) SIX = six; return six;
 }
 const decOf = y => { const n = +String(y || "").slice(0, 4); return n >= 1900 && n < 2100 ? Math.floor(n / 10) * 10 : 0; };
 function decades() {
@@ -2806,7 +2860,7 @@ async function tempoCheck() {
     add(L("Antwort vom Mac", "Ответ от Mac"), sec(m) + " (max " + sec(w) + ")", lv(m, 80, 200), L("der Weg zum Mac", "связь с Mac")); });
   add(L("Weg", "Путь"), {lan:L("WLAN direkt", "напрямую по Wi-Fi"), direkt:L("Tailscale direkt", "Tailscale напрямую"), umweg:L("Tailscale über Umweg", "Tailscale в обход") + (f.relay ? " (" + esc(f.relay) + ")" : ""), tailscale:"Tailscale"}[f.way] || "?", f.way === "umweg" ? 2 : 0, L("Tailscale läuft über einen Umweg", "Tailscale идёт в обход"));
   await step(async () => { const r = await get("/api/tempo/data"), mb = r.b.byteLength * 8 / r.ms / 1000; add(L("Datenrate", "Скорость"), mb.toFixed(mb < 10 ? 1 : 0).replace(".", ",") + " Mbit/s", mb >= 15 ? 0 : mb >= 4 ? 1 : 2, L("zu wenig Datenrate", "низкая скорость сети")); });
-  await step(async () => { const r = await get("/api/library"), t = now(); JSON.parse(new TextDecoder().decode(r.b)); add(L("Liederliste", "Список треков") + " (" + f.tracks + ")", sec(r.ms) + " + " + sec(now() - t), lv(r.ms, 1200, 3000), L("die Liederliste", "список треков")); });
+  await step(async () => { const r = await get("/api/library?f=2"), t = now(); JSON.parse(new TextDecoder().decode(r.b)); add(L("Liederliste", "Список треков") + " (" + f.tracks + ")", sec(r.ms) + " + " + sec(now() - t), lv(r.ms, 1200, 3000), L("die Liederliste", "список треков")); });
   const ids = S.lib.music.tracks.map(t => t.id), pick = () => ids[Math.random() * ids.length | 0];
   if (ids.length) await step(async () => { const a = []; for (let i = 0; i < 4; i++) a.push((await get("/api/file/" + pick(), {headers:{Range:"bytes=0-262143"}})).ms); add(L("Lied starten", "Запуск трека"), sec(med(a)) + " (max " + sec(Math.max(...a)) + ")", lv(med(a), 600, 1500), L("das Laden der Lieder", "загрузка треков")); });
   const cov = S.lib.music.albums.filter(a => a.cover); if (cov.length) await step(async () => { const t = now(); await Promise.all(Array.from({length:8}, () => get(coverUrl(cov[Math.random() * cov.length | 0].id, 320)))); add(L("8 Cover", "8 обложек"), sec(now() - t), lv(now() - t, 800, 2000), L("die Cover", "обложки")); });
@@ -3567,6 +3621,8 @@ function blob(ctx, cx, cy, rr, amp, t, i, steps) {
 function drawWave(now) {
   WAVE.raf = 0;
   const cv = WAVE.cv; if (!cv || !cv.isConnected || document.hidden) return;
+  if (now - (WAVE.look || 0) > 300) { WAVE.look = now;
+    if ($("#sheet").classList.contains("open") || cv.getBoundingClientRect().bottom < 0) { WAVE.look = 0; clearTimeout(WAVE.zz); WAVE.zz = setTimeout(mountWave, 350); return; } }
   if (now - WAVE.last < (isLite() ? 66 : 28)) { WAVE.raf = requestAnimationFrame(drawWave); return; }
   WAVE.last = now;
   const dpr = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight;
@@ -3632,15 +3688,16 @@ function noteSkip(id, bad) { const k = load(skKey()) || {}; if (bad) k[id] = Mat
 const cyr = t => /[а-яёіїқғңөұүһ]/i.test(t.title + t.artist);
 let TASTE = null;
 /* Für jeden Titel: Abstand zu den drei ähnlichsten Lieblingen (so werden auch mehrere Geschmäcker erkannt) */
-function taste() {
+const taste = () => hard(tasteGen());
+function* tasteGen() {
   const fav = S.user.favorites, key = [S.user.profile, fav.length, fav[0], DIS.size, KL.v, S.lib.music.tracks.length, new Date().toDateString()].join("|");
-  if (TASTE && (TASTE.key === key || (TASTE.who === S.user.profile && Date.now() - TASTE.at < 600000))) return TASTE;
+  if (TASTE && (TASTE.key === key || (TASTE.who === S.user.profile && TASTE.kl === KL.v && Date.now() - TASTE.at < 600000))) return TASTE;
   const pl = S.user.plays, sk = load(skKey()) || {}; let all = S.lib.music.tracks.filter(t => !isSpoken(t));
   const big = all.length > 9000;      // sehr viele Titel: jeden Tag eine andere Auswahl vergleichen, sonst rechnet das Handy zu lange
   if (big) { const q = dayRng(new Date().toDateString() + "auswahl"), k = 8000 / all.length; all = all.filter(t => q() < k || FAV.has(t.id) || DIS.has(t.id) || sk[t.id]); }
   const mk = (t, w) => ({t, w, z:KL.z[t.id], f:t.f ? feat(t.f) : null, g:genreKey(t.genre || ""), c:cyr(t)});
   const pos = fav.map(id => T[id]).filter(t => t && !isSpoken(t)).slice(0, big ? 90 : 220).map((t, i, a) => mk(t, 1 - .25 * i / a.length)), nF = pos.length;
-  if (nF < 3) return TASTE = {key, who:S.user.profile, at:Date.now(), nF, s:{}, why:{}, list:[]};
+  if (nF < 3) return TASTE = {key, kl:KL.v, who:S.user.profile, at:Date.now(), nF, s:{}, why:{}, list:[]};
   all.filter(t => !FAV.has(t.id) && pl[t.id] && pl[t.id].n >= 4 && !DIS.has(t.id)).sort((a, b) => pl[b.id].n - pl[a.id].n).slice(0, big ? 20 : 40).forEach(t => pos.push(mk(t, .6)));
   const neg = all.filter(t => DIS.has(t.id) || sk[t.id] >= 2).slice(0, big ? 30 : 80).map(t => mk(t, 1));
   const ar = {}, ge = {}; pos.slice(0, nF).forEach(p => { ar[p.t.artist] = (ar[p.t.artist] || 0) + 1; if (p.g) ge[p.g] = (ge[p.g] || 0) + 1 / nF; });
@@ -3650,8 +3707,9 @@ function taste() {
     if (a.f && b.f) { const r = Math.log2(a.f[0] / b.f[0]); df = Math.min(Math.abs(r), Math.abs(r - 1) + .15, Math.abs(r + 1) + .15) * 1.1 + Math.abs(a.f[1] - b.f[1]) * .9 + Math.abs(a.f[2] - b.f[2]) * .5 + Math.abs(a.f[3] - b.f[3]) * .6; }
     return ds * .58 + df * .42 - (a.g && a.g === b.g ? .16 : 0) - (a.c === b.c ? .07 : 0);
   };
-  const s = {}, why = {}, list = [];
+  const s = {}, why = {}, list = []; let cnt = 0; yield;
   for (const t of all) {
+    if (!(++cnt & 15)) yield;
     const a = mk(t, 1); let d1 = 9, d2 = 9, d3 = 9, w = null;
     for (const p of pos) { if (p.t === t) continue; const d = dist(a, p) + (1 - p.w) * .25; if (d < d1) { d3 = d2; d2 = d1; d1 = d; w = p.t; } else if (d < d2) { d3 = d2; d2 = d; } else if (d < d3) d3 = d; }
     let v = 1 - (d1 * .5 + d2 * .3 + d3 * .2), dn = 9;
@@ -3669,7 +3727,7 @@ function taste() {
   const r = dayRng(new Date().toDateString() + "like" + (S.user.profile || "")), per = {}, best = [];
   for (const [t, v] of list) { if ((per[t.artist] = (per[t.artist] || 0) + 1) > 3) continue; best.push([t.id, v + r() * .1]); if (best.length >= 90) break; }
   best.sort((a, b) => b[1] - a[1]);
-  return TASTE = {key, who:S.user.profile, at:Date.now(), nF, s, why, list:best.slice(0, 40).map(x => x[0])};
+  return TASTE = {key, kl:KL.v, who:S.user.profile, at:Date.now(), nF, s, why, list:best.slice(0, 40).map(x => x[0])};
 }
 const whyText = id => { const g = S.gen && S.gen.like, w = T[((g && g.why) || (TASTE && TASTE.why) || {})[id]]; return w ? (isRu() ? `Похоже на «${w.title}»` : `Ähnlich wie „${w.title}“`) : ""; };
 
@@ -3679,24 +3737,31 @@ function dayRng(seed) { let h = 2166136261; for (const ch of seed) h = Math.imul
 const GEN = {at:0, who:null, day:"", t:0};
 function computeMixes() {
   const who = S.user.profile || "", day = new Date().toDateString(), key = "gen:" + who;
-  if (GEN.who !== who || GEN.day !== day) {
-    const c = load(key); GEN.who = who; GEN.day = day; GEN.at = 0; GEN.v = -1;
-    S.gen = c && c.day === day ? c.gen : {};
+  const due = () => GEN.day !== day || Date.now() - GEN.at > 6 * 3600000 || GEN.n !== S.user.favorites.length + DIS.size;
+  if (GEN.who !== who) {   // Stand vom letzten Mal zeigen, auch wenn er von gestern ist – der neue kommt gleich
+    const c = load(key) || {}; GEN.who = who; GEN.day = c.day || ""; GEN.at = c.at || 0; GEN.n = c.n; GEN.run = 0; S.gen = c.gen || {};
   }
   // gelöschte und abgelehnte Titel sofort herausnehmen
   Object.keys(S.gen || {}).forEach(k => { const g = S.gen[k], ok = g.ids.filter(id => T[id] && !DIS.has(id)); if (ok.length < 5) delete S.gen[k]; else if (ok.length !== g.ids.length) S.gen[k] = Object.assign({}, g, {ids:ok}); });
-  if (GEN.t || (GEN.at && Date.now() - GEN.at < 600000)) return;
-  const run = (again) => {
-    GEN.t = 0; if (!S.lib || (S.user.profile || "") !== who) return;
-    const empty = !Object.keys(S.gen || {}).length;
-    mixesNew(); GEN.at = Date.now();
-    const gen = {}; Object.keys(S.gen).forEach(k => { gen[k] = S.gen[k]; }); store(key, {day, gen});
-    if ((empty || again) && cur().v === "home" && S.tab === "home" && !$(".overlay:not(.closing)") && scrollY < 200) renderStay();
-    loadKlang().then(() => { if (KL.v && GEN.v !== KL.v) { const first = GEN.v === -1; GEN.v = KL.v; TASTE = null; GEN.t = setTimeout(() => run(first), 300); } });
-  };
-  GEN.t = setTimeout(run, Object.keys(S.gen || {}).length ? 2500 : 200);   // erst nach computeMoods()
+  if (GEN.t || (GEN.run && Date.now() - GEN.run < 600000)) return;
+  const empty = !Object.keys(S.gen || {}).length;
+  GEN.t = setTimeout(async () => {
+    try {
+      await Promise.race([loadKlang(), new Promise(r => setTimeout(r, empty ? 2500 : 15000))]);
+      if (MOODKEY === null) await new Promise(r => setTimeout(r, 1500));
+      await soft(tasteGen());      // auch für „Meine Welle“ schon fertig
+      if (!S.lib || (S.user.profile || "") !== who) return;
+      GEN.run = Date.now();
+      if (!due() && !empty) return;
+      const neu = empty || GEN.day !== day;
+      await soft(mixesGen()); if ((S.user.profile || "") !== who) return;
+      GEN.at = Date.now(); GEN.day = day; GEN.n = S.user.favorites.length + DIS.size;
+      store(key, {day, at:GEN.at, n:GEN.n, gen:S.gen});
+      if (neu && cur().v === "home" && !$("#sheet").classList.contains("open") && !$(".overlay:not(.closing)") && scrollY < 200) renderStay();
+    } catch (e) { GEN.run = Date.now(); } finally { GEN.t = 0; if (S.lib && (S.user.profile || "") !== who) computeMixes(); }
+  }, empty ? 250 : 2500);
 }
-function mixesNew() {
+function* mixesGen() {
   const r = dayRng(new Date().toDateString() + (S.user.profile || ""));
   const sh = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const pl = S.user.plays, now = Date.now() / 1000;
@@ -3704,10 +3769,10 @@ function mixesNew() {
   const known = tr.filter(t => FAV.has(t.id) || (pl[t.id] && pl[t.id].n >= 2));
   const unknown = tr.filter(t => !pl[t.id]);
   let daily = sh(known).slice(0, 12).map(t => t.id);
-  const seed = known.length ? sh(known)[0] : sh(tr)[0];
+  const seed = known.length ? sh(known)[0] : sh(tr)[0]; yield;
   if (seed) daily.push(...radioFor(seed.id, 30).filter(id => !daily.includes(id)).slice(0, 12));
   daily.push(...sh(unknown).map(t => t.id).filter(id => !daily.includes(id)).slice(0, 30 - daily.length));
-  daily = sh(daily).slice(0, 30);
+  daily = sh(daily).slice(0, 30); yield;
   let deja = tr.filter(t => pl[t.id] && pl[t.id].n >= 2 && now - pl[t.id].t > 45 * 86400).sort((a, b) => pl[b.id].n - pl[a.id].n).map(t => t.id);
   if (deja.length < 8) deja = tr.filter(t => pl[t.id] && now - pl[t.id].t > 14 * 86400).map(t => t.id);
   const neu = [...tr].sort((a, b) => b.added - a.added).filter(t => !pl[t.id]).slice(0, 40).map(t => t.id);
@@ -3716,14 +3781,15 @@ function mixesNew() {
   if (hid.length < 10) hid = [...hid, ...sh(unknown).map(t => t.id).filter(id => !hid.includes(id))];
   const colsOf = ids => { const c = {}; ids.slice(0, 40).forEach(id => trackMoods(T[id]).forEach(k => c[k] = (c[k] || 0) + 1));
     const ks = Object.keys(c).sort((a, b) => c[b] - c[a]); return [MOODCOL[ks[0] || "party"], MOODCOL[ks[1] || "focus"]]; };
-  S.gen = {}; const ta = taste();
+  yield; const ta = taste(), gen = {};
   [["like", "Wie deine Lieblinge", "Lernt aus deinen Herzen und schlägt Ähnliches vor", ta.list],
    ["daily", "Playlist des Tages", "Lieblinge und Neues, jeden Tag frisch", daily],
    ["deja", "Déjà-vu", "Lange nicht gehört – erinnerst du dich?", deja.slice(0, 40)],
    ["new", "Neu bei dir", "Frisch hinzugefügt, noch nicht gehört", neu],
    ["hidden", "Versteck", "Ungehörte Schätze deiner Lieblingskünstler", hid.slice(0, 40)]].forEach(([k, n, d, ids]) => {
-    if (ids.length >= 5) { S.gen[k] = {k, n, d, ids, cols:colsOf(ids)}; if (k === "like") { S.gen[k].why = {}; ids.forEach(id => S.gen[k].why[id] = ta.why[id]); } }
+    if (ids.length >= 5) { gen[k] = {k, n, d, ids, cols:colsOf(ids)}; if (k === "like") { gen[k].why = {}; ids.forEach(id => gen[k].why[id] = ta.why[id]); } }
   });
+  S.gen = gen;
 }
 function likeInfo() {
   const n = taste().nF, ru = isRu(), rest = KL.total > 1 && KL.done < KL.total;

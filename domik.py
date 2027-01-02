@@ -43,7 +43,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "Domik"
-VERSION = "2.90"
+VERSION = "2.91"
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = os.path.join(HERE, "web")
 
@@ -3146,6 +3146,41 @@ class CoverWarmer:
 # HTTP-Server
 # ---------------------------------------------------------------------------
 
+def slim_library(d, feats, keys):
+    """Liederliste in Spalten statt einzelner Einträge: viel kleiner und auf dem Handy schneller gelesen."""
+    words, strings = {}, []
+
+    def w(x):
+        if x not in words:
+            words[x] = len(strings)
+            strings.append(x)
+        return words[x]
+    tracks, albums = d["music"]["tracks"], d["music"]["albums"]
+    ti = {t["id"]: i for i, t in enumerate(tracks)}
+    ai = {a["id"]: i for i, a in enumerate(albums)}
+    t_keys = {"id", "title", "artist", "album", "albumId", "track", "disc", "genre", "year", "added", "ext", "cloud"}
+    a_keys = {"id", "title", "artist", "year", "tracks", "cover", "added", "genre"}
+    f, tx, ax = [], {}, {}
+    for i, t in enumerate(tracks):
+        v = feats.get(keys.get(t["id"], ""))
+        f.extend(v if v and len(v) == 4 and v[0] else (0, 0, 0, 0))
+        x = {k: y for k, y in t.items() if k not in t_keys or (k == "cloud" and y)}
+        if x:
+            tx[i] = x
+    for i, a in enumerate(albums):
+        x = {k: y for k, y in a.items() if k not in a_keys}
+        if x:
+            ax[i] = x
+    return {"v": 2, "s": strings, "o": {k: v for k, v in d.items() if k != "music"},
+            "t": {"id": [t["id"] for t in tracks], "title": [t["title"] for t in tracks], "artist": [w(t["artist"]) for t in tracks],
+                  "album": [w(t["album"]) for t in tracks], "alb": [ai[t["albumId"]] for t in tracks], "track": [t["track"] for t in tracks],
+                  "disc": [t["disc"] for t in tracks], "genre": [w(t.get("genre") or "") for t in tracks], "year": [w(t.get("year") or "") for t in tracks],
+                  "added": [t["added"] for t in tracks], "ext": [w(t.get("ext") or "") for t in tracks], "f": f, "x": tx},
+            "a": {"id": [a["id"] for a in albums], "title": [a["title"] for a in albums], "artist": [w(a["artist"]) for a in albums],
+                  "year": [w(a.get("year") or "") for a in albums], "tracks": [[ti[i] for i in a["tracks"] if i in ti] for a in albums],
+                  "cover": [1 if a.get("cover") else 0 for a in albums], "added": [a["added"] for a in albums], "genre": [w(a.get("genre") or "") for a in albums], "x": ax}}
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "Domik/" + VERSION
     protocol_version = "HTTP/1.1"
@@ -3160,10 +3195,10 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     # ---- Hilfen ----
-    lib_cache = None
+    lib_cache = {}
     lib_rev = 0         # zählt hoch, wenn sich Cover oder Klangdaten ändern
 
-    def send_packed(self, body, ctype, ready=None):
+    def send_packed(self, body, ctype, ready=None, head=()):
         """Gepackt senden; hat das Gerät schon denselben Stand, nur kurz „unverändert“ antworten."""
         tag = ready["tag"] if ready else '"%s"' % hashlib.sha1(body).hexdigest()[:20]
         same = self.headers.get("If-None-Match", "").replace("W/", "") == tag
@@ -3173,6 +3208,8 @@ class Handler(BaseHTTPRequestHandler):
             body = ready["gz"] if ready else gzip.compress(body, 5)
             self.send_header("Content-Encoding", "gzip")
         self.send_header("ETag", tag)
+        for k, v in head:
+            self.send_header(k, v)
         self.send_header("Vary", "Accept-Encoding")
         self.send_header("Cache-Control", "private, no-cache")
         if not same:
@@ -3280,17 +3317,23 @@ class Handler(BaseHTTPRequestHandler):
             d["fetching"] = ONLINE.pending
             d["analysis"] = ANALYZER.status()
             feats, keys = ANALYZER.features, self.lib.keys
+            live = {k: d[k] for k in ("scanning", "fetching", "analysis", "scannedAt") if k in d}
+            slim = "f=2" in urllib.parse.urlparse(self.path).query.split("&")
             # Fertige Antwort merken: bei vielen Titeln dauert das Zusammenbauen und Packen sonst jedes Mal
-            state = (d["music"], keys, Handler.lib_rev, len(feats), d["scanning"], d["fetching"], tuple(sorted(d["analysis"].items())))
-            last = Handler.lib_cache
+            state = (d["music"], keys, Handler.lib_rev, len(feats), json.dumps([d.get("folders"), d.get("names"), len(d.get("hiddenTracks") or [])]), None if slim else json.dumps(live))
+            head = [("X-Domik-Live", json.dumps(live))]
+            last = Handler.lib_cache.get(slim)
             if last and last[0][0] is state[0] and last[0][1] is keys and last[0][2:] == state[2:]:
-                return self.send_packed(last[1], "application/json; charset=utf-8", last[2])
-            d["music"] = dict(d["music"])
-            d["music"]["tracks"] = [dict(t, f=feats.get(keys.get(t["id"], ""))) for t in d["music"]["tracks"]]
+                return self.send_packed(last[1], "application/json; charset=utf-8", last[2], head)
+            if slim:
+                d = slim_library({k: v for k, v in d.items() if k not in live}, feats, keys)
+            else:
+                d["music"] = dict(d["music"])
+                d["music"]["tracks"] = [dict(t, f=feats.get(keys.get(t["id"], ""))) for t in d["music"]["tracks"]]
             body = json.dumps(d, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-            ready = {"tag": '"%s"' % hashlib.sha1(body).hexdigest()[:20], "gz": gzip.compress(body, 5)}
-            Handler.lib_cache = (state, body, ready)
-            return self.send_packed(body, "application/json; charset=utf-8", ready)
+            ready = {"tag": '"%s"' % hashlib.sha1(body).hexdigest()[:20], "gz": gzip.compress(body, 6)}
+            Handler.lib_cache[slim] = (state, body, ready)
+            return self.send_packed(body, "application/json; charset=utf-8", ready, head)
         if path == "/api/settings":
             lib = self.lib
             return self.send_json({"root": lib.root, "online": ONLINE.enabled, "analysis": ANALYZER.enabled, "write": WRITER.status(lib), "folders": {
