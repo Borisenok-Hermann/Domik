@@ -1374,7 +1374,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const COFFEE = "https://buymeacoffee.com/borisenok";
-const VERSION = "2.94";
+const VERSION = "2.95";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1649,6 +1649,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.95", ["„Lied ausblenden“ wieder entfernt", "Пункт «Скрыть трек» убран"]],
   ["2.94", ["Duplikate als geprüft markieren: Alle Titel bleiben, die Gruppe verschwindet aus der Liste", "Дубликаты можно отметить как проверенные: все треки остаются, группа исчезает из списка"]],
   ["2.93", ["Lieder ausblenden, auch viele auf einmal. Duplikate: mehrere Titel markieren und zusammen löschen. Der Papierkorb trifft jetzt beim ersten Klick, und nichts verrutscht mehr", "Треки можно скрывать, даже много сразу. Дубликаты: можно выбрать несколько треков и удалить вместе. Корзина срабатывает с первого клика, и ничего не сдвигается"]],
   ["2.92", ["Duplikate: auch bei Tausenden flott, mit „Nur den besten behalten“ und Fortschritt beim Löschen", "Дубликаты: быстро даже при тысячах, кнопка «Оставить только лучший» и ход удаления"]],
@@ -2614,7 +2615,7 @@ function vSettings() {
   return backBtn() + `<h1>Einstellungen</h1>
     ${boss() ? `<h2>Bibliothek</h2><div class="list">
     <button class="li" data-act="openEnrich"><span class="ico" style="--h:210">${I.image}</span><div class="meta"><div class="a">Bibliothek verbessern</div><div class="b">Tags und Cover aus dem Netz abgleichen</div></div><span class="chev">${I.chev}</span></button>
-    <button class="li" data-act="open" data-v="cleanup"><span class="ico" style="--h:180">${I.broom}</span><div class="meta"><div class="a">Aufräumen (Doppelte)</div><div class="b">${duplicates().length ? plural(duplicates().length, "doppelter Titel", "doppelte Titel") : "Keine doppelten Titel"}</div></div><span class="chev">${I.chev}</span></button>${hiddenRow((S.lib.hiddenTracks || []).length)}${S.user.admin ? `<button class="li" data-act="open" data-v="trash"><span class="ico" style="--h:0">${I.trash}</span><div class="meta"><div class="a">${isRu() ? "Корзина" : "Papierkorb"}</div><div class="b">${isRu() ? "Вернуть удалённые треки или очистить" : "Gelöschte Lieder zurückholen oder leeren"}</div></div><span class="chev">${I.chev}</span></button>` : ""}</div>
+    <button class="li" data-act="open" data-v="cleanup"><span class="ico" style="--h:180">${I.broom}</span><div class="meta"><div class="a">Aufräumen (Doppelte)</div><div class="b">${duplicates().length ? plural(duplicates().length, "doppelter Titel", "doppelte Titel") : "Keine doppelten Titel"}</div></div><span class="chev">${I.chev}</span></button>${(S.lib.hiddenTracks || []).length ? hiddenRow(S.lib.hiddenTracks.length) : ""}${S.user.admin ? `<button class="li" data-act="open" data-v="trash"><span class="ico" style="--h:0">${I.trash}</span><div class="meta"><div class="a">${isRu() ? "Корзина" : "Papierkorb"}</div><div class="b">${isRu() ? "Вернуть удалённые треки или очистить" : "Gelöschte Lieder zurückholen oder leeren"}</div></div><span class="chev">${I.chev}</span></button>` : ""}</div>
     <h2>Cover</h2><div class="list">
     <button class="li" data-act="toggleOnline"><div class="meta"><div class="a">Cover aus dem Internet laden</div><div class="b">Fehlende Album-Cover von Apple holen</div></div><span class="switch ${S.set.online ? "on" : ""}"></span></button>
     <button class="li" data-act="retryCovers" style="color:var(--accent)"><div class="meta"><div class="a">Fehlende Cover erneut suchen</div><div class="b">${S.lib.fetching ? "Suche läuft … noch " + plural(S.lib.fetching, "Album", "Alben") : plural(S.lib.music.albums.filter(a => !a.cover).length, "Album", "Alben") + " ohne Cover"}</div></div></button></div>
@@ -2754,7 +2755,6 @@ function trackMenu(id, ctx) {
     OFF.has(id) ? {icon:I.trash, label:"Vom Gerät entfernen", fn:() => removeDownloads([id])} : {icon:I.download, label:"Aufs Gerät laden", fn:() => downloadTracks([id])},
     boss() && {icon:I.pencil, label:"Infos bearbeiten …", fn:() => editTrack(id)},
   ].filter(Boolean);
-  if (boss() && !DEL.ids.has(id)) items.push({icon:I.eyeOff, label:isRu() ? "Скрыть трек" : "Lied ausblenden", fn:() => delTrack(id, true)});
   if (S.user.admin && !DEL.ids.has(id)) items.push({icon:I.trash, label:isRu() ? "Удалить трек …" : "Lied löschen …", danger:true, fn:() => askDelTrack(id)});
   if (ctx && ctx.startsWith("pl:")) items.push({icon:I.trash, label:"Aus Playlist entfernen", danger:true, fn:() => removeFromPlaylist(ctx.slice(3), id)});
   openMenu(menuHead(smallAlbumArt(t.albumId), t.title, t.f ? t.artist + " · " + describeF(t.f) : t.artist + " · " + t.album), items);
@@ -3318,13 +3318,12 @@ async function unhide(el, ids) {
   const ok = await withBusy(el, "", async () => { const r = await api("/api/hide", {ids, on:false}); if (r.error) { toast(r.error, 3000); throw new Error(r.error); } ids.forEach(i => DEL.ids.delete(i)); await loadLib(true); });
   if (!ok) return; if (cur().v === "hidden") renderStay(); hideOn(); watchScan();
 }
-const delTrack = (id, hide) => goneTrack(id, hide);
-async function goneTrack(id, hide) {
+async function delTrack(id) {
   if (DEL.ids.has(id)) return;
   const now = S.queue[S.qi] === id;
   if (now && S.remote) return toast(isRu() ? "Трек сейчас играет на Mac – сначала включите другой" : "Das Lied läuft gerade am Mac – bitte erst ein anderes abspielen", 3000);
   DEL.ids.add(id);
-  const job = DEL.run.then(() => hide ? api("/api/hide", {ids:[id], on:true}) : api("/api/trash/delete", {pairs:[{id, single:true}]})).catch(() => ({error:"Das hat nicht geklappt – bitte noch einmal"}));
+  const job = DEL.run.then(() => api("/api/trash/delete", {pairs:[{id, single:true}]})).catch(() => ({error:"Das hat nicht geklappt – bitte noch einmal"}));
   DEL.run = job.catch(() => {});
   const r = await job, ok = (r.done || []).includes(id);
   if (!ok) { DEL.ids.delete(id); haptic("no"); return toast(window.tr(((r.failed || [])[0] || {}).why || r.error || "Das hat nicht geklappt – bitte noch einmal"), 3000); }
@@ -3338,7 +3337,7 @@ async function goneTrack(id, hide) {
   try { await loadLib(true); } catch (e) {}
   if (cur().v === "album" && !A[cur().id]) pop(); else renderStay();
   renderQueue(); savePlayer();
-  if (hide) toast(isRu() ? "✓ Скрыто. Вернуть: Настройки → Скрытые треки" : "✓ Ausgeblendet. Zurück: Einstellungen → Ausgeblendete Lieder", 3000); else toast(isRu() ? "✓ Трек в корзине" : "✓ Lied liegt im Papierkorb", 1800);
+  toast(isRu() ? "✓ Трек в корзине" : "✓ Lied liegt im Papierkorb", 1800);
 }
 async function loadTrash() { const t = await api("/api/trash", {}); if (!t.error) { S.trash = t; if (cur().v === "trash" && !S.busy) renderStay(); } }
 function confirmBox(title, text, okLabel, fn) {
@@ -3369,10 +3368,10 @@ document.addEventListener("click", e => {          // im Markier-Modus wählt ei
   else DSEL.add(id);
   haptic(); paintSel();
 }, true);
-async function delSel(el, hide) {
+async function delSel(el) {
   const ps = []; duplicates().forEach(g => { const rest = g.filter(t => !DSEL.has(t.id)); if (!rest.length || rest.length === g.length) return; const best = dupBest(rest); g.forEach(t => { if (DSEL.has(t.id)) ps.push({id:t.id, keep:best.id}); }); });
   if (!ps.length) return;
-  await delDups(el, ps, true, hide); DSEL = DSEL && new Set(); paintSel();
+  await delDups(el, ps, true); DSEL = DSEL && new Set(); paintSel();
 }
 /* Eine Gruppe gleicher Titel */
 function dupRow(t, best, first, alone) {
