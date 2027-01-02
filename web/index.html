@@ -743,7 +743,7 @@ button:not(.li):active{transform:scale(.94)}
 .dupg .li .more:active{transform:none;background:rgba(229,72,77,.3)}@media(hover:hover){.dupg .li .more:hover{background:rgba(229,72,77,.16)}}
 #dupBar{margin:14px 0 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .dupsel #dupBar{position:sticky;top:calc(env(safe-area-inset-top) + 8px);z-index:6;padding:10px;border-radius:18px;background:#2b2b36;box-shadow:0 8px 24px rgba(0,0,0,.45)}#dupBar .chip{min-height:40px;padding:9px 14px}#dupBar .chip.del{background:#e5484d;color:#fff}#dupBar .chip[disabled]{opacity:.4}#dupBar .chip svg{width:16px;height:16px}
-.dupsel .dupg [data-act=keepBest]{visibility:hidden}html.dupsel #toast{top:calc(var(--safe-t) + 76px)}@media(max-width:600px){html.dupsel #toast{top:calc(var(--safe-t) + 128px)}#dupBar [data-act=dselNone]{display:none}}.dupsel .dupg .li:not(.gone) .more svg{display:none}.dupsel .dupg .li:not(.gone) .more::after{content:"";width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.45)}
+.dupb{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.dupb .chip{min-height:38px}.dupb .chip svg{width:15px;height:15px}.dupg.ok .list,.dupg.ok h2{opacity:.5}.dupg.ok .more,.dupg.ok [data-act=keepBest],.dupg.ok [data-act=hideT]{visibility:hidden}.dupg.ok [data-act=dupOk]{color:#2fa84f}.dupsel .dupb{visibility:hidden}html.dupsel #toast{top:calc(var(--safe-t) + 76px)}@media(max-width:600px){html.dupsel #toast{top:calc(var(--safe-t) + 128px)}#dupBar [data-act=dselNone]{display:none}}.dupsel .dupg .li:not(.gone) .more svg{display:none}.dupsel .dupg .li:not(.gone) .more::after{content:"";width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.45)}
 .dupsel .dupg .li.sel{background:rgba(229,72,77,.16)}.dupsel .dupg .li.sel:not(.gone) .more::after{content:"✓";display:grid;place-items:center;background:#e5484d;color:#fff;font-weight:800;font-size:14px;box-shadow:none}.dupsel .dupg .li:not(.gone) .more{background:none}
 .dupg .li.gone{cursor:default;opacity:.45}.dupg .li.gone .a{text-decoration:line-through}.dupg .li.gone .more{display:grid;color:#2fa84f!important;background:none!important}
 .iconbtn:active,.chip:active,.btn:active,.tile:active,.mtile:active,.mix:active{transform:scale(.92)}
@@ -1374,7 +1374,7 @@ applyTheme();
 
 /* ---------------- Projekt-Infos ---------------- */
 const COFFEE = "https://buymeacoffee.com/borisenok";
-const VERSION = "2.93";
+const VERSION = "2.94";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -1649,6 +1649,7 @@ const favArt = () => iconArt(I.heartF, 340);
 
 /* ================= Changelog („Was ist neu“) ================= */
 const CHANGELOG = [
+  ["2.94", ["Duplikate als geprüft markieren: Alle Titel bleiben, die Gruppe verschwindet aus der Liste", "Дубликаты можно отметить как проверенные: все треки остаются, группа исчезает из списка"]],
   ["2.93", ["Lieder ausblenden, auch viele auf einmal. Duplikate: mehrere Titel markieren und zusammen löschen. Der Papierkorb trifft jetzt beim ersten Klick, und nichts verrutscht mehr", "Треки можно скрывать, даже много сразу. Дубликаты: можно выбрать несколько треков и удалить вместе. Корзина срабатывает с первого клика, и ничего не сдвигается"]],
   ["2.92", ["Duplikate: auch bei Tausenden flott, mit „Nur den besten behalten“ und Fortschritt beim Löschen", "Дубликаты: быстро даже при тысячах, кнопка «Оставить только лучший» и ход удаления"]],
   ["2.91", ["Domik merkt sich deine Liederliste auf dem Gerät und startet dadurch sofort; gerechnet wird nur noch nebenbei", "Domik хранит список песен на устройстве и запускается сразу; все расчёты идут в фоне"]],
@@ -1849,7 +1850,7 @@ function setUser(u) {
 const avaIn = p => p.photo ? `<img src="/api/profile/photo/${esc(p.photo)}" alt="" data-e="${esc(p.emoji)}" onerror="this.replaceWith(this.dataset.e)">` : esc(p.emoji);
 /* Darf dieses Profil die Bibliothek und den Mac verwalten? Der Mac prüft das selbst noch einmal. */
 const boss = () => S.user.admin || !S.user.hasAdmin;
-const BOSS_VIEWS = ["cleanup", "hidden", "trash", "enrich", "remoteAccess", "alarm", "browse"];
+const BOSS_VIEWS = ["cleanup", "dupok", "hidden", "trash", "enrich", "remoteAccess", "alarm", "browse"];
 const meProfile = () => (S.user.profiles || []).find(p => p.id === S.user.profile) || {name:"Ich", emoji:"🎧", color:340};
 function showLogin() {
   $("#dock").classList.add("hidden");
@@ -1905,7 +1906,7 @@ function render() {
   const v = cur();
   if (S.user.locked || ((S.user.profiles || []).length > 1 && !load("whoAsked"))) { app.innerHTML = vWho(); $("#dock").classList.add("hidden"); return; }
   $("#dock").classList.remove("hidden");
-  const views = {genmix:vGenMix, remoteAccess:vRemote, enrich:vEnrich, offline:vOffline, cleanup:vCleanup, hidden:vHidden, trash:vTrash, alarm:vAlarm, home:vHome, library:vLibrary, playlists:vPlaylists, search:vSearch, albums:vAlbums, artists:vArtists, tracks:vTracks,
+  const views = {genmix:vGenMix, remoteAccess:vRemote, enrich:vEnrich, offline:vOffline, cleanup:vCleanup, hidden:vHidden, dupok:vDupOk, trash:vTrash, alarm:vAlarm, home:vHome, library:vLibrary, playlists:vPlaylists, search:vSearch, albums:vAlbums, artists:vArtists, tracks:vTracks,
     genres:vGenres, genre:vGenre, moods:vMoods, mood:vMood, favorites:vFavorites, album:vAlbum, artist:vArtist, playlist:vPlaylist, recent:vRecent,
     settings:vSettings, browse:vBrowse};
   renderSide();
@@ -3216,8 +3217,33 @@ function pickCover(aid) {
 }
 
 /* ================= Aufräumen: doppelte Titel ================= */
+/* Geprüfte Gruppen: alle Titel bleiben, sie gelten nur nicht mehr als doppelt. Kommt eine neue Kopie dazu, taucht die Gruppe wieder auf. */
+let OKD = load("dupok") || {}, OKR = 0;
+const setOkd = m => { OKD = m || {}; OKR++; store("dupok", OKD); };
+const isOkd = g => { const k = OKD[g[0].id]; return !!k && g.every(t => OKD[t.id] === k); };
+const duplicates = () => allDups().filter(g => !isOkd(g));
+const checkedDups = () => allDups().filter(isOkd);
+async function markOk(groups, on) {
+  const ids = groups.map(g => g.map(t => t.id)), old = OKD, m = Object.assign({}, OKD);
+  ids.forEach((l, i) => l.forEach(x => { if (on) m[x] = "neu" + OKR + "-" + i; else delete m[x]; }));
+  setOkd(m); haptic("ok"); paintOk();
+  const r = await api("/api/dupok", {groups:ids, on}).catch(() => ({error:"Das hat nicht geklappt – bitte noch einmal"}));
+  if (r.error) { setOkd(old); paintOk(); toast(window.tr(r.error), 2600); return; }
+  setOkd(r.map); paintOk();
+}
+function paintOk() {
+  document.querySelectorAll(".dupg").forEach(box => { const g = [...box.querySelectorAll(".li[data-play]")].map(li => T[li.dataset.play]).filter(Boolean), b = box.querySelector("[data-act=dupOk]"); if (!g.length || !b) return;
+    const on = g.length > 1 && isOkd(g); box.classList.toggle("ok", on); b.innerHTML = okLabel(on); });
+  paintDupHead(); if (DSEL) paintSel();
+}
+const okLabel = on => on ? `${I.check}${isRu() ? "Проверено · вернуть" : "Geprüft · zurückholen"}` : `${I.check}${isRu() ? "Проверено, оставить все" : "Geprüft, alle behalten"}`;
+const okRow = n => `<button class="li" data-act="open" data-v="dupok"><span class="ico" style="--h:140">${I.check}</span><div class="meta"><div class="a">${isRu() ? "Проверенные" : "Geprüft"}</div><div class="b">${isRu() ? `Групп: ${n}` : n === 1 ? "1 Gruppe" : n + " Gruppen"}</div></div><span class="chev">${I.chev}</span></button>`;
+function vDupOk() {
+  const g = checkedDups(), ru = isRu();
+  return backBtn() + `<h1>${ru ? "Проверенные" : "Geprüft"}</h1><div class="sub" style="margin:-10px 0 4px">${ru ? "Эти треки остаются и больше не показываются как дубликаты." : "Diese Titel bleiben alle und zählen nicht mehr als Duplikate."}</div>` + (g.length ? lazy(lmap(g, dupGroup), 30) : `<div class="empty"><b>${ru ? "Пока ничего нет" : "Noch nichts geprüft"}</b></div>`);
+}
 /* Gruppen gleicher Titel: einmal je Musikliste ausrechnen, Gelöschtes nur noch herausnehmen */
-function duplicates() {
+function allDups() {
   const all = memo("dups", () => { const g = new Map();
     S.lib.music.tracks.forEach(t => { const k = norm2(t.title) + "|" + norm2(t.artist), x = g.get(k); x ? x.push(t) : g.set(k, [t]); });
     return [...g.values()].filter(x => x.length > 1).sort((a, b) => cmp(a[0].title, b[0].title)); });
@@ -3239,12 +3265,13 @@ const fullKey = t => (t.title + "|" + t.artist).toLowerCase().replace(/[^\p{L}\p
 /* Sicher doppelt: Name samt Klammern gleich UND gleicher Klang. Remix, Live usw. bleiben außen vor. */
 let SAFE = null;
 function safeDups() {
-  if (SAFE && SAFE.lib === S.lib && SAFE.dup === DUP && SAFE.n === DEL.ids.size) return SAFE.v;
+  if (SAFE && SAFE.lib === S.lib && SAFE.dup === DUP && SAFE.n === DEL.ids.size && SAFE.ok === OKR) return SAFE.v;
   const out = [];
   duplicates().forEach(g => { const best = dupBest(g); g.forEach(t => { if (t !== best && fullKey(t) === fullKey(best) && sameSound(t.id, best.id)) out.push({id:t.id, keep:best.id}); }); });
-  SAFE = {lib:S.lib, dup:DUP, n:DEL.ids.size, v:out}; return out;
+  SAFE = {lib:S.lib, ok:OKR, dup:DUP, n:DEL.ids.size, v:out}; return out;
 }
 async function loadDup() {
+  if (boss()) try { const k = await api("/api/dupok", {}); if (k.map && JSON.stringify(k.map) !== JSON.stringify(OKD)) { setOkd(k.map); if (!S.user.admin && cur().v === "cleanup") renderStay(); } } catch (e) {}
   if (!S.user.admin) return;
   const ids = duplicates().flat().map(t => t.id);
   const [i, tr] = await Promise.all([api("/api/trash/info", {ids}), api("/api/trash", {})]);
@@ -3325,7 +3352,7 @@ function dupBar() {
   const ru = isRu(), n = DSEL ? DSEL.size : 0;
   if (!S.user.admin || !duplicates().length) return "";
   if (!DSEL) return `<button class="chip" data-act="dselOn">${I.check}${ru ? "Выбрать несколько" : "Mehrere markieren"}</button>`;
-  return `<button class="chip del" data-act="dselDel" ${n ? "" : "disabled"}>${I.trash}<span>${ru ? "Удалить" : "Löschen"}: ${n}</span></button><button class="chip" data-act="dselHide" ${n ? "" : "disabled"}>${I.eyeOff}<span>${ru ? "Скрыть" : "Ausblenden"}: ${n}</span></button><button class="chip" data-act="dselAll">${ru ? "Все, кроме лучших" : "Alle außer den besten"}</button>${n ? `<button class="chip" data-act="dselNone">${ru ? "Снять выбор" : "Auswahl aufheben"}</button>` : ""}<button class="chip" data-act="dselOff">${ru ? "Готово" : "Fertig"}</button>`;
+  return `<button class="chip del" data-act="dselDel" ${n ? "" : "disabled"}>${I.trash}<span>${ru ? "Удалить" : "Löschen"}: ${n}</span></button><button class="chip" data-act="dselOk" ${n ? "" : "disabled"}>${I.check}<span>${ru ? "Проверено" : "Geprüft"}</span></button><button class="chip" data-act="dselAll">${ru ? "Все, кроме лучших" : "Alle außer den besten"}</button>${n ? `<button class="chip" data-act="dselNone">${ru ? "Снять выбор" : "Auswahl aufheben"}</button>` : ""}<button class="chip" data-act="dselOff">${ru ? "Готово" : "Fertig"}</button>`;
 }
 function paintSel() {
   document.documentElement.classList.toggle("dupsel", !!DSEL);
@@ -3334,7 +3361,7 @@ function paintSel() {
 }
 document.addEventListener("click", e => {          // im Markier-Modus wählt ein Tipp auf die Zeile aus; aufs Cover tippen spielt weiterhin
   if (!DSEL || cur().v !== "cleanup" || S.busy) return;
-  const li = e.target.closest && e.target.closest(".dupg .li[data-play]"); if (!li || e.target.closest(".art,.cov,img")) return;
+  const li = e.target.closest && e.target.closest(".dupg:not(.ok) .li[data-play]"); if (!li || e.target.closest(".art,.cov,img")) return;
   e.stopPropagation(); e.preventDefault();
   const id = li.dataset.play, g = [...li.closest(".dupg").querySelectorAll(".li[data-play]")].map(x => x.dataset.play);
   if (DSEL.has(id)) DSEL.delete(id);
@@ -3357,7 +3384,8 @@ function dupRow(t, best, first, alone) {
 }
 function dupGroup(grp) {
   const adm = S.user.admin, ru = isRu(), best = adm ? dupBest(grp) : null;
-  return `<div class="dupg"><h2 style="font-size:18px" translate="no">${esc(grp[0].title)} <span class="sub">${esc(grp[0].artist)}</span></h2><div class="list">${grp.map(t => dupRow(t, best, grp[0])).join("")}</div>${adm ? `<button class="chip" data-act="keepBest" data-id="${best.id}" style="margin-top:8px">${I.check}${ru ? "Оставить только лучший" : "Nur den besten behalten"}</button>` : ""}</div>`;
+  const okd = isOkd(grp);
+  return `<div class="dupg ${okd ? "ok" : ""}"><h2 style="font-size:18px" translate="no">${esc(grp[0].title)} <span class="sub">${esc(grp[0].artist)}</span></h2><div class="list">${grp.map(t => dupRow(t, best, grp[0])).join("")}</div><div class="dupb">${boss() ? `<button class="chip" data-act="dupOk">${okLabel(okd)}</button>` : ""}${adm ? `<button class="chip" data-act="keepBest" data-id="${best.id}">${I.trash}${ru ? "Оставить только лучший" : "Nur den besten behalten"}</button>` : ""}</div></div>`;
 }
 /* Nach dem Löschen bleibt alles an seinem Platz: Gelöschtes wird nur abgehakt, damit der nächste Klick nicht danebengeht */
 function paintDup(box) { paintDupBox(box); paintDupHead(); markPlaying(); }
@@ -3368,11 +3396,12 @@ function paintDupBox(box) {
   lis.forEach(li => { const x = id(li);
     if (DEL.ids.has(x)) { if (li.dataset.gone) return; li.dataset.gone = x; delete li.dataset.play; li.classList.add("gone"); li.classList.remove("playing"); const m = li.querySelector(".more"); if (m) { m.removeAttribute("data-act"); m.disabled = true; m.innerHTML = I.check; } }
     else if (T[x]) li.outerHTML = dupRow(T[x], best, live[0], live.length < 2); });
-  if (chip) { chip.style.visibility = live.length < 2 ? "hidden" : ""; if (best) chip.dataset.id = best.id; }
+  const bar = box.querySelector(".dupb"); if (bar) bar.style.visibility = live.length < 2 ? "hidden" : ""; if (chip && best) chip.dataset.id = best.id;
 }
 function dupHead() {
   const adm = S.user.admin, ru = isRu(), safe = adm ? safeDups() : []; let h = "";
   if (adm && S.trash && S.trash.items.length) h += `<div class="list" style="margin-top:12px"><button class="li" data-act="open" data-v="trash"><span class="ico" style="--h:0">${I.trash}</span><div class="meta"><div class="a">${ru ? "Корзина" : "Papierkorb"}</div><div class="b">${plural(S.trash.items.length, "Titel", "Titel")} · ${mb(S.trash.size)}</div></div><span class="chev">${I.chev}</span></button></div>`;
+  const kn = checkedDups().length; if (kn) h += `<div class="list" style="margin-top:12px">${okRow(kn)}</div>`;
   const hn = (S.lib.hiddenTracks || []).length;
   if (hn) h += `<div class="list" style="margin-top:12px">${hiddenRow(hn)}</div>`;
   if (safe.length) h += `<div class="aibox" style="margin-top:14px"><div style="font-weight:700">${ru ? `Точных дубликатов: ${safe.length} · ${mb(safe.reduce((n, p) => n + (DUP[p.id] || {}).size, 0))}` : `${safe.length} sichere Duplikate · ${mb(safe.reduce((n, p) => n + (DUP[p.id] || {}).size, 0))}`}</div>
@@ -4480,7 +4509,7 @@ document.addEventListener("click", async ev => {
     case "open":
       if (d.tabgo) { cur().y = scrollY; S.tab = d.tabgo; S.stacks[S.tab].length = 1; renderTabs(); render(); scrollTo(0, 0); }
       else push({v:d.v});
-      if (d.v === "cleanup") loadDup().catch(() => {}); if (d.v === "trash") loadTrash().catch(() => {}); break;
+      if (d.v === "cleanup" || d.v === "dupok") loadDup().catch(() => {}); if (d.v === "trash") loadTrash().catch(() => {}); break;
     case "sf": { const f = SF(), k = d.k; if (k === "kind") f.kind = d.val; else if (k === "fav") f.fav = !f.fav; else f.dec = f.dec === +d.val ? 0 : +d.val; searchRefresh(true); if (el.closest("#res")) scrollTo(0, 0); break; }
     case "recentQ": S.q = d.q; $("#q").value = d.q; saveRecent(d.q); searchRefresh(); break;
     case "recentClear": store(recKey(), []); searchRefresh(); break;
@@ -4530,7 +4559,8 @@ document.addEventListener("click", async ev => {
     case "dselOff": DSEL = null; paintSel(); break;
     case "dselNone": DSEL = new Set(); paintSel(); break;
     case "dselAll": DSEL = new Set(); duplicates().forEach(g => { const b = dupBest(g); g.forEach(t => { if (t !== b) DSEL.add(t.id); }); }); paintSel(); break;
-    case "dselHide": await delSel(el, true); break;
+    case "dselOk": { const g = duplicates().filter(x => x.some(t => DSEL.has(t.id))); DSEL = new Set(); await markOk(g, true); toast(isRu() ? `✓ Проверено групп: ${g.length}` : `✓ ${g.length} Gruppen geprüft`, 1800); break; }
+    case "dupOk": { const box = el.closest(".dupg"), g = [...box.querySelectorAll(".li[data-play]")].map(li => T[li.dataset.play]).filter(Boolean); if (g.length > 1) await markOk([g], !isOkd(g)); break; }
     case "unhideAll": await unhide(el, (S.lib.hiddenTracks || []).map(t => t.id)); break;
     case "dselDel": { const ru = isRu(), n = DSEL.size; confirmBox(ru ? `Удалить выбранные: ${n}?` : `${n} markierte Titel löschen?`, ru ? "Файлы попадут в корзину на диске, их можно вернуть." : "Die Dateien kommen in den Papierkorb auf der Festplatte und lassen sich zurückholen.", ru ? "Удалить" : "Löschen", () => delSel($("[data-act=dselDel]"))); break; }
     case "keepBest": { const g = duplicates().find(x => x.some(t => t.id === d.id)); if (!g) break; const best = dupBest(g), rest = g.filter(t => t !== best), ru = isRu();

@@ -43,7 +43,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 APP_NAME = "Domik"
-VERSION = "2.93"
+VERSION = "2.94"
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = os.path.join(HERE, "web")
 
@@ -1791,6 +1791,21 @@ class UserData:
                 self.data["overrides"].pop(tid, None)
             self.save()
 
+    def dup_ok(self, groups, on):
+        """Duplikate, die der Admin geprüft hat und behalten will: Titel -> Gruppe."""
+        with self.lock:
+            m = self.data.setdefault("dupok", {})
+            for g in groups if isinstance(groups, list) else ():
+                gid = secrets.token_hex(4)
+                for tid in [str(x)[:40] for x in g][:200] if isinstance(g, list) else ():
+                    if on:
+                        m[tid] = gid
+                    else:
+                        m.pop(tid, None)
+            if groups:
+                self.save()
+            return dict(m)
+
     def set_hidden(self, tids, on):
         with self.lock:
             h = set(self.data["hidden"])
@@ -3314,7 +3329,7 @@ class Handler(BaseHTTPRequestHandler):
         return USER.is_admin(urllib.parse.unquote(self.headers.get("X-Domik-Profil") or ""), self.headers.get("X-Domik-Token") or "")
 
     # Alles, was die gemeinsame Bibliothek oder den Mac verändert. Hören, Herzen, Playlists und das eigene Profil bleiben für alle.
-    ADMIN_POST = {"/api/override", "/api/hide", "/api/cover-upload", "/api/cover-reset", "/api/covers/retry", "/api/settings",
+    ADMIN_POST = {"/api/override", "/api/hide", "/api/dupok", "/api/cover-upload", "/api/cover-reset", "/api/covers/retry", "/api/settings",
                   "/api/analysis/restart", "/api/alarm", "/api/mac", "/api/remote/password", "/api/remote/https", "/api/user/mood"}
     ADMIN_GET = {"/api/enrich", "/api/remote", "/api/browse", "/api/alarm"}
 
@@ -3527,6 +3542,9 @@ class Handler(BaseHTTPRequestHandler):
             USER.set_override(str(b.get("id", "")), b.get("fields"))
             threading.Thread(target=self.lib.scan, daemon=True).start()
             return self.send_json({"ok": True})
+        if path == "/api/dupok":
+            b = self.read_body()
+            return self.send_json({"ok": True, "map": USER.dup_ok(b.get("groups") or [], bool(b.get("on")))})
         if path == "/api/hide":
             b = self.read_body()
             pairs = [x for x in (b.get("pairs") or []) if isinstance(x, dict)]
